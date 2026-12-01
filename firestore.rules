@@ -1,0 +1,456 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'e.iheanyinnamdi@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameId(username) {
+      return username is string && username.size() >= 3 && username.size() <= 24 && username.matches('^[a-z0-9_]{3,24}$');
+    }
+
+    function isValidDayId(dayId) {
+      return dayId is string && dayId.size() >= 1 && dayId.size() <= 4 && dayId.matches('^[0-9]+$');
+    }
+
+    function isValidTrackScope(scope) {
+      return scope in ['all', 'web', 'ai', 'design', 'cloud'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'displayName', 'email', 'completedDayNumbers',
+          'currentStreak', 'bestStreak', 'totalModulesCompleted', 'xp',
+          'lessonsPerDay', 'trackScope', 'startModule', 'planStartDate',
+          'learningGoals', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'displayName', 'email', 'completedDayNumbers',
+          'currentStreak', 'bestStreak', 'totalModulesCompleted', 'xp',
+          'lessonsPerDay', 'trackScope', 'startModule', 'planStartDate',
+          'learningGoals', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
+        isValidUsernameId(data.username) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.completedDayNumbers is list && data.completedDayNumbers.size() <= 365 &&
+        (data.completedDayNumbers.size() == 0 || data.completedDayNumbers[0] is int) &&
+        data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650 &&
+        data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 3650 &&
+        data.totalModulesCompleted is int && data.totalModulesCompleted >= 0 && data.totalModulesCompleted <= 50000 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+        data.lessonsPerDay is int && data.lessonsPerDay >= 1 && data.lessonsPerDay <= 12 &&
+        isValidTrackScope(data.trackScope) &&
+        data.startModule is int && data.startModule >= 1 && data.startModule <= 100 &&
+        data.planStartDate is string && data.planStartDate.size() >= 8 && data.planStartDate.size() <= 32 &&
+        data.learningGoals is string && data.learningGoals.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidUsernameClaim(data) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'createdAt']) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
+        isValidUsernameId(data.username) &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidUserDay(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'dayNumber', 'completedModuleIndices', 'targetLessonCount',
+          'isDayCompleted', 'briefingCompleted', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'dayNumber', 'completedModuleIndices', 'targetLessonCount',
+          'isDayCompleted', 'briefingCompleted', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == uid &&
+        data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 365 &&
+        data.completedModuleIndices is list && data.completedModuleIndices.size() <= 12 &&
+        (data.completedModuleIndices.size() == 0 || data.completedModuleIndices[0] is int) &&
+        data.targetLessonCount is int && data.targetLessonCount >= 1 && data.targetLessonCount <= 12 &&
+        data.isDayCompleted is bool &&
+        (!data.isDayCompleted || data.completedModuleIndices.size() >= data.targetLessonCount) &&
+        data.briefingCompleted is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSavedSpark(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'sparkId', 'topic', 'tipText', 'reference',
+          'commentary', 'saved', 'liked', 'note', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'sparkId', 'topic', 'tipText', 'reference',
+          'commentary', 'saved', 'liked', 'note', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == uid &&
+        isValidId(data.sparkId) &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 60 &&
+        data.tipText is string && data.tipText.size() >= 1 && data.tipText.size() <= 1000 &&
+        data.reference is string && data.reference.size() <= 200 &&
+        data.commentary is string && data.commentary.size() <= 1200 &&
+        data.saved is bool &&
+        data.liked is bool &&
+        data.note is string && data.note.size() <= 1500 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPublicStreak(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'displayName', 'currentStreak',
+          'bestStreak', 'totalModulesCompleted', 'xp', 'trackScope', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'displayName', 'currentStreak',
+          'bestStreak', 'totalModulesCompleted', 'xp', 'trackScope', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == request.auth.uid &&
+        isValidUsernameId(data.username) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650 &&
+        data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 3650 &&
+        data.totalModulesCompleted is int && data.totalModulesCompleted >= 0 && data.totalModulesCompleted <= 50000 &&
+        data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+        isValidTrackScope(data.trackScope) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidDailyRoll(data, uid) {
+      return data.keys().hasAll(['uid', 'username', 'dayNumber', 'trackScope', 'completedAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'dayNumber', 'trackScope', 'completedAt']) &&
+        data.uid is string && data.uid == uid &&
+        isValidUsernameId(data.username) &&
+        data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 365 &&
+        isValidTrackScope(data.trackScope) &&
+        data.completedAt is timestamp &&
+        data.completedAt == request.time;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll([
+          'commentId', 'uid', 'username', 'dayNumber', 'moduleTitle',
+          'category', 'text', 'likesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'commentId', 'uid', 'username', 'dayNumber', 'moduleTitle',
+          'category', 'text', 'likesCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.commentId) &&
+        data.uid is string && data.uid.size() <= 128 &&
+        isValidUsernameId(data.username) &&
+        data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 365 &&
+        data.moduleTitle is string && data.moduleTitle.size() >= 1 && data.moduleTitle.size() <= 120 &&
+        data.category in ['breakthrough', 'question', 'note'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCommentLike(data, uid, commentId) {
+      return data.keys().hasAll(['uid', 'commentId', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'commentId', 'createdAt']) &&
+        data.uid is string && data.uid == uid &&
+        data.commentId is string && data.commentId == commentId &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidLessonPresence(data) {
+      return data.keys().hasAll(['uid', 'moduleId', 'username', 'activeAt']) &&
+        data.keys().hasOnly(['uid', 'moduleId', 'username', 'activeAt']) &&
+        data.uid is string && data.uid == request.auth.uid &&
+        data.moduleId is string && data.moduleId.size() >= 1 && data.moduleId.size() <= 80 && data.moduleId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidUsernameId(data.username) &&
+        data.activeAt is timestamp &&
+        data.activeAt == request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+          'announcement', 'whatsappUrl', 'cohortBannerTitle',
+          'cohortBannerSubtitle', 'activeLearnersBaseline', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'announcement', 'whatsappUrl', 'cohortBannerTitle',
+          'cohortBannerSubtitle', 'activeLearnersBaseline', 'updatedAt'
+        ]) &&
+        data.announcement is string && data.announcement.size() <= 300 &&
+        data.whatsappUrl is string && data.whatsappUrl.size() <= 300 &&
+        data.cohortBannerTitle is string && data.cohortBannerTitle.size() <= 120 &&
+        data.cohortBannerSubtitle is string && data.cohortBannerSubtitle.size() <= 240 &&
+        data.activeLearnersBaseline is int && data.activeLearnersBaseline >= 0 && data.activeLearnersBaseline <= 1000000 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll(['visitId', 'uid', 'path', 'visitedAt']) &&
+        data.keys().hasOnly(['visitId', 'uid', 'path', 'visitedAt']) &&
+        isValidId(data.visitId) &&
+        data.uid is string && data.uid == request.auth.uid &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 120 &&
+        data.visitedAt is timestamp &&
+        data.visitedAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.grantedAt is timestamp &&
+        data.grantedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
+        isValidUserProfile(incoming()) && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(uid) && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'displayName', 'completedDayNumbers', 'currentStreak',
+              'bestStreak', 'totalModulesCompleted', 'xp', 'lessonsPerDay',
+              'trackScope', 'startModule', 'planStartDate', 'learningGoals', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+
+      match /days/{dayNumber} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidDayId(dayNumber) && (isOwner(uid) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(uid) || isAdmin());
+        allow create: if isVerifiedUser() && isValidId(uid) && isValidDayId(dayNumber) && isOwner(uid) &&
+          isValidUserDay(incoming(), uid) &&
+          exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isVerifiedUser() && isValidId(uid) && isValidDayId(dayNumber) &&
+          isValidUserDay(incoming(), uid) &&
+          exists(/databases/$(database)/documents/users/$(uid)) &&
+          (
+            isAdmin() ||
+            (
+              isOwner(uid) &&
+              incoming().uid == existing().uid &&
+              incoming().dayNumber == existing().dayNumber &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'completedModuleIndices', 'targetLessonCount', 'isDayCompleted',
+                'briefingCompleted', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isAdmin() && isValidId(uid) && isValidDayId(dayNumber);
+      }
+
+      match /sparksSaved/{sparkId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(sparkId) && (isOwner(uid) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(uid) || isAdmin());
+        allow create: if isVerifiedUser() && isValidId(uid) && isValidId(sparkId) && isOwner(uid) &&
+          isValidSavedSpark(incoming(), uid) &&
+          exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isVerifiedUser() && isValidId(uid) && isValidId(sparkId) &&
+          isValidSavedSpark(incoming(), uid) &&
+          exists(/databases/$(database)/documents/users/$(uid)) &&
+          (
+            isAdmin() ||
+            (
+              isOwner(uid) &&
+              incoming().uid == existing().uid &&
+              incoming().sparkId == existing().sparkId &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'topic', 'tipText', 'reference', 'commentary',
+                'saved', 'liked', 'note', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidId(uid) && isValidId(sparkId) && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    match /usernames/{username} {
+      allow get: if isValidUsernameId(username);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidUsernameId(username) &&
+        isValidUsernameClaim(incoming()) &&
+        incoming().username == username &&
+        !exists(/databases/$(database)/documents/usernames/$(username));
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidUsernameId(username) &&
+        (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /publicStreaks/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if existing().xp >= 0;
+      allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
+        isValidPublicStreak(incoming()) &&
+        exists(/databases/$(database)/documents/users/$(uid));
+      allow update: if isVerifiedUser() && isValidId(uid) &&
+        isValidPublicStreak(incoming()) &&
+        exists(/databases/$(database)/documents/users/$(uid)) &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().uid == existing().uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'displayName', 'currentStreak', 'bestStreak',
+              'totalModulesCompleted', 'xp', 'trackScope', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /dailyRolls/{dayNumber}/completions/{uid} {
+      allow get: if isValidDayId(dayNumber) && isValidId(uid);
+      allow list: if existing().dayNumber >= 1;
+      allow create: if isVerifiedUser() && isValidDayId(dayNumber) && isValidId(uid) && isOwner(uid) &&
+        isValidDailyRoll(incoming(), uid) &&
+        exists(/databases/$(database)/documents/users/$(uid));
+      allow update: if isVerifiedUser() && isValidDayId(dayNumber) && isValidId(uid) &&
+        isValidDailyRoll(incoming(), uid) &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().uid == existing().uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['username', 'dayNumber', 'trackScope', 'completedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidDayId(dayNumber) && isValidId(uid);
+    }
+
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if existing().dayNumber >= 1;
+      allow create: if isVerifiedUser() && isValidId(commentId) &&
+        isValidComment(incoming()) &&
+        incoming().commentId == commentId &&
+        incoming().uid == request.auth.uid &&
+        incoming().likesCount == 0 &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(commentId) &&
+        isValidComment(incoming()) &&
+        incoming().commentId == existing().commentId &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            existing().uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['text', 'category', 'updatedAt'])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (incoming().likesCount == existing().likesCount + 1 &&
+                existsAfter(/databases/$(database)/documents/comments/$(commentId)/likes/$(request.auth.uid))) ||
+              (incoming().likesCount == existing().likesCount - 1 &&
+                !existsAfter(/databases/$(database)/documents/comments/$(commentId)/likes/$(request.auth.uid)))
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(commentId) && (existing().uid == request.auth.uid || isAdmin());
+
+      match /likes/{uid} {
+        allow get: if isValidId(commentId) && isValidId(uid);
+        allow list: if existing().commentId == commentId;
+        allow create: if isVerifiedUser() && isValidId(commentId) && isValidId(uid) && isOwner(uid) &&
+          isValidCommentLike(incoming(), uid, commentId) &&
+          exists(/databases/$(database)/documents/comments/$(commentId));
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(commentId) && isValidId(uid) && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    match /lessonPresence/{presenceId} {
+      allow get: if isValidId(presenceId);
+      allow list: if existing().moduleId >= '';
+      allow create: if isVerifiedUser() && isValidId(presenceId) &&
+        isValidLessonPresence(incoming()) &&
+        incoming().uid == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(presenceId) &&
+        isValidLessonPresence(incoming()) &&
+        incoming().uid == existing().uid &&
+        (isOwner(existing().uid) || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['moduleId', 'username', 'activeAt']);
+      allow delete: if isVerifiedUser() && isValidId(presenceId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /appConfig/{docId} {
+      allow get: if docId == 'main';
+      allow list: if false;
+      allow create, update: if isAdmin() && docId == 'main' && isValidAppConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /siteVisits/{visitId} {
+      allow get: if isAdmin() && isValidId(visitId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(visitId) && isValidSiteVisit(incoming());
+      allow update, delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid) && isValidAdminDoc(incoming());
+    }
+  }
+}
