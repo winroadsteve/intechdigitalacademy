@@ -8,7 +8,10 @@ import {
   ClipboardCheck,
   Filter,
   GraduationCap,
+  Lock,
+  LogIn,
   RotateCcw,
+  ShieldCheck,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -24,6 +27,8 @@ import { ZipphoraAudioPlayer } from './ZipphoraAudioPlayer';
 interface Course01ViewProps {
   onAwardXp: (xp: number) => void;
   totalXp: number;
+  isSignedIn: boolean;
+  onOpenAuth: () => void;
   initialModuleId?: string | null;
   initialSetId?: CourseTestSetId | null;
 }
@@ -55,6 +60,8 @@ function loadAwardedSets(): Record<string, boolean> {
 export function Course01View({
   onAwardXp,
   totalXp,
+  isSignedIn,
+  onOpenAuth,
   initialModuleId = null,
   initialSetId = null,
 }: Course01ViewProps) {
@@ -65,7 +72,7 @@ export function Course01View({
   const [activeSetId, setActiveSetId] = useState<CourseTestSetId>(initialSetId || 'setA');
   const [quizMode, setQuizMode] = useState<QuizMode>('practice');
 
-  // Test session state keyed logically by `${moduleId}:${setId}`
+  // Test session state keyed separately for practice vs exam: `${moduleId}:${setId}:${quizMode}`
   const [answersBySet, setAnswersBySet] = useState<Record<string, Record<string, number>>>({});
   const [submittedBySet, setSubmittedBySet] = useState<Record<string, boolean>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -97,9 +104,11 @@ export function Course01View({
   );
 
   const questions = activeSetId === 'setA' ? activeModule.setA : activeModule.setB;
-  const sessionKey = `${activeModule.id}:${activeSetId}`;
+  const bestScoreKey = `${activeModule.id}:${activeSetId}`;
+  const sessionKey = `${activeModule.id}:${activeSetId}:${quizMode}`;
   const currentAnswers = answersBySet[sessionKey] ?? {};
   const isExamSubmitted = Boolean(submittedBySet[sessionKey]);
+  const requiresSignInForExam = quizMode === 'exam' && !isSignedIn;
 
   const answeredCount = Object.keys(currentAnswers).length;
   const correctCount = useMemo(
@@ -189,6 +198,10 @@ export function Course01View({
 
   const handleSelectOption = (optionIndex: number) => {
     if (!activeQuestion) return;
+    if (quizMode === 'exam' && !isSignedIn) {
+      onOpenAuth();
+      return;
+    }
     if (quizMode === 'practice' && currentAnswers[activeQuestion.id] !== undefined) {
       return;
     }
@@ -209,18 +222,12 @@ export function Course01View({
     if (quizMode === 'practice') {
       const isRight = optionIndex === activeQuestion.correctIndex;
       playTone(isRight ? 'success' : 'error', false);
-      const questionAwardKey = `${sessionKey}:${activeQuestion.id}`;
-      if (isRight && !xpAwardedThisSession[questionAwardKey]) {
-        onAwardXp(10);
-        setXpAwardedThisSession((prev) => ({ ...prev, [questionAwardKey]: true }));
-      }
-      // If all 50 answered in practice mode, record best score automatically
-      if (Object.keys(updatedAnswers).length === questions.length) {
-        const finalCorrect = questions.reduce(
-          (acc, q) => (updatedAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
-          0
-        );
-        persistBestScore(sessionKey, finalCorrect, questions.length);
+      if (isSignedIn) {
+        const questionAwardKey = `${bestScoreKey}:practice:${activeQuestion.id}`;
+        if (isRight && !xpAwardedThisSession[questionAwardKey]) {
+          onAwardXp(10);
+          setXpAwardedThisSession((prev) => ({ ...prev, [questionAwardKey]: true }));
+        }
       }
     } else {
       playTone('click', false);
@@ -228,6 +235,10 @@ export function Course01View({
   };
 
   const handleSubmitExam = () => {
+    if (!isSignedIn) {
+      onOpenAuth();
+      return;
+    }
     if (isExamSubmitted) return;
     setSubmittedBySet((prev) => ({ ...prev, [sessionKey]: true }));
     const score = questions.reduce(
@@ -240,7 +251,7 @@ export function Course01View({
     let newXp = 0;
     const nextXpFlags: Record<string, boolean> = {};
     for (const q of questions) {
-      const k = `${sessionKey}:${q.id}`;
+      const k = `${bestScoreKey}:exam:${q.id}`;
       if (currentAnswers[q.id] === q.correctIndex && !xpAwardedThisSession[k]) {
         newXp += 10;
         nextXpFlags[k] = true;
@@ -250,7 +261,7 @@ export function Course01View({
       onAwardXp(newXp);
       setXpAwardedThisSession((prev) => ({ ...prev, ...nextXpFlags }));
     }
-    persistBestScore(sessionKey, score, questions.length);
+    persistBestScore(bestScoreKey, score, questions.length);
     setCurrentIndex(0);
   };
 
@@ -275,11 +286,18 @@ export function Course01View({
     setOnlyShowWrong(false);
   };
 
-  const showResultsSummary =
-    (quizMode === 'exam' && isExamSubmitted) ||
-    (quizMode === 'practice' && answeredCount === questions.length);
+  const handleSwitchQuizMode = (nextMode: QuizMode) => {
+    setQuizMode(nextMode);
+    setCurrentIndex(0);
+    setOnlyShowWrong(false);
+  };
 
-  const currentBest = bestScores[sessionKey];
+  const showResultsSummary =
+    !requiresSignInForExam &&
+    ((quizMode === 'exam' && isExamSubmitted) ||
+      (quizMode === 'practice' && answeredCount === questions.length));
+
+  const currentBest = bestScores[bestScoreKey];
   const passThreshold = Math.ceil(questions.length * 0.7);
 
   return (
@@ -402,7 +420,7 @@ export function Course01View({
               }`}
             >
               <ClipboardCheck className="w-4 h-4" />
-              <span>Test Set A (50 Qs)</span>
+              <span>Set A (50 Qs)</span>
             </button>
             <button
               type="button"
@@ -414,7 +432,7 @@ export function Course01View({
               }`}
             >
               <GraduationCap className="w-4 h-4" />
-              <span>Test Set B (50 Qs)</span>
+              <span>Set B (50 Qs)</span>
             </button>
           </div>
         </div>
@@ -520,26 +538,32 @@ export function Course01View({
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-bold font-display">
-                  Ready to verify your mastery of Module {activeModule.romanNumeral}?
+                  Ready to check your understanding of Module {activeModule.romanNumeral}?
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Complete both 50-question sets (70%+ passes) to earn +150 XP bonus per set.
+                  Practice Questions are open to everyone without signing in. Sign in to take the graded 50-question test for XP and completion.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2.5">
                 <button
                   type="button"
-                  onClick={() => handleSwitchSet('setA')}
+                  onClick={() => {
+                    setQuizMode('practice');
+                    handleSwitchSet('setA');
+                  }}
                   className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
                 >
-                  Start Set A (50 Questions)
+                  Open Set A (50 Qs)
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSwitchSet('setB')}
+                  onClick={() => {
+                    setQuizMode('practice');
+                    handleSwitchSet('setB');
+                  }}
                   className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold hover:border-emerald-500/60 transition-colors"
                 >
-                  Start Set B (50 Questions)
+                  Open Set B (50 Qs)
                 </button>
               </div>
             </div>
@@ -553,13 +577,19 @@ export function Course01View({
             <div className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#080D0B] p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="font-bold text-slate-900 dark:text-slate-100">
-                  {activeSetId === 'setA' ? 'Assessment Set A' : 'Assessment Set B'} · 50 Questions
+                  {activeSetId === 'setA' ? 'Set A' : 'Set B'} · 50 Questions
                 </span>
                 <span aria-hidden="true" className="text-slate-400">
                   ·
                 </span>
                 <span className="tabular-nums text-slate-600 dark:text-slate-300">
-                  Answered: <strong>{answeredCount}</strong> / {questions.length}
+                  {requiresSignInForExam ? (
+                    'Sign in required for graded test'
+                  ) : (
+                    <>
+                      Answered: <strong>{answeredCount}</strong> / {questions.length}
+                    </>
+                  )}
                 </span>
                 {currentBest && (
                   <>
@@ -567,7 +597,7 @@ export function Course01View({
                       ·
                     </span>
                     <span className="tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
-                      Best: {currentBest.bestScore}/{currentBest.total}
+                      Best Test Score: {currentBest.bestScore}/{currentBest.total}
                     </span>
                   </>
                 )}
@@ -577,117 +607,184 @@ export function Course01View({
                 <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-1">
                   <button
                     type="button"
-                    onClick={() => setQuizMode('practice')}
+                    onClick={() => handleSwitchQuizMode('practice')}
                     className={`min-h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
                       quizMode === 'practice'
                         ? 'bg-emerald-500 text-slate-950'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Practice (Instant)
+                    Practice Questions
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQuizMode('exam')}
-                    className={`min-h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    onClick={() => handleSwitchQuizMode('exam')}
+                    className={`min-h-8 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                       quizMode === 'exam'
                         ? 'bg-emerald-500 text-slate-950'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Exam (Submit All)
+                    {!isSignedIn ? (
+                      <Lock className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>Take Test</span>
                   </button>
                 </div>
 
-                {quizMode === 'exam' && !isExamSubmitted && (
+                {quizMode === 'exam' && isSignedIn && !isExamSubmitted && (
                   <button
                     type="button"
                     onClick={handleSubmitExam}
                     className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
                   >
-                    Submit 50-Q Exam ({answeredCount}/50)
+                    Submit 50-Q Test ({answeredCount}/50)
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleResetSet}
-                  className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
-                </button>
+                {!requiresSignInForExam && (
+                  <button
+                    type="button"
+                    onClick={handleResetSet}
+                    className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            {/* Score Summary Card (once graded or all 50 completed in Practice) */}
-            {showResultsSummary && (
-              <div
-                className={`rounded-xl border p-5 flex flex-wrap items-center justify-between gap-4 ${
-                  correctCount >= passThreshold
-                    ? 'border-emerald-500/50 bg-emerald-500/10'
-                    : 'border-amber-500/40 bg-amber-500/10'
-                }`}
-              >
-                <div className="flex items-center gap-3.5">
-                  {correctCount >= passThreshold ? (
-                    <Trophy className="w-7 h-7 text-emerald-500 shrink-0" />
-                  ) : (
-                    <Award className="w-7 h-7 text-amber-500 shrink-0" />
-                  )}
+            {/* Sign-In Gate for Graded Test Mode */}
+            {requiresSignInForExam ? (
+              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-6 md:p-8 flex flex-col items-start gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5 text-emerald-500" />
+                  </div>
                   <div>
-                    <p className="text-base font-bold font-display tabular-nums">
-                      Score: {correctCount} / {questions.length} (
-                      {Math.round((correctCount / questions.length) * 100)}%) —{' '}
-                      {correctCount >= passThreshold ? 'Passed' : 'Keep Practicing (70% to pass)'}
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Module {activeModule.romanNumeral} ·{' '}
-                      {activeSetId === 'setA' ? 'Set A' : 'Set B'} recorded to your Academy profile.
+                    <h3 className="text-base md:text-lg font-bold font-display">
+                      Sign in required before taking the test
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Module {activeModule.romanNumeral} · {activeSetId === 'setA' ? 'Set A' : 'Set B'} (50 Questions)
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {correctCount < questions.length && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOnlyShowWrong((w) => !w);
-                        if (!onlyShowWrong) {
-                          const firstWrong = questions.findIndex(
-                            (q) =>
-                              currentAnswers[q.id] !== undefined &&
-                              currentAnswers[q.id] !== q.correctIndex
-                          );
-                          if (firstWrong >= 0) setCurrentIndex(firstWrong);
-                        }
-                      }}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                        onlyShowWrong
-                          ? 'border-emerald-500 bg-emerald-500 text-slate-950'
-                          : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F]'
-                      }`}
-                    >
-                      <Filter className="w-3.5 h-3.5" />
-                      <span>
-                        {onlyShowWrong ? 'Showing Missed Only' : 'Review Missed Questions'}
-                      </span>
-                    </button>
-                  )}
+                <p className="text-sm text-slate-700 dark:text-slate-300 max-w-2xl leading-relaxed">
+                  Please sign in to your Intech Digital Academy account before starting the graded module test so your official score, pass badge, and XP rewards are verified. Practice questions remain available without signing in.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleSwitchSet(activeSetId === 'setA' ? 'setB' : 'setA')}
-                    className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
+                    onClick={onOpenAuth}
+                    className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors flex items-center gap-2"
                   >
-                    Try {activeSetId === 'setA' ? 'Set B (50 Qs)' : 'Set A (50 Qs)'}
+                    <LogIn className="w-4 h-4" />
+                    <span>Sign In to Take Test</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchQuizMode('practice')}
+                    className="min-h-11 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold hover:border-emerald-500/60 transition-colors"
+                  >
+                    Use Practice Questions (No Sign-In)
                   </button>
                 </div>
               </div>
-            )}
+            ) : (
+              <>
+                {/* Score Summary Card (once graded or all 50 completed in Practice) */}
+                {showResultsSummary && (
+                  <div
+                    className={`rounded-xl border p-5 flex flex-wrap items-center justify-between gap-4 ${
+                      correctCount >= passThreshold
+                        ? 'border-emerald-500/50 bg-emerald-500/10'
+                        : 'border-amber-500/40 bg-amber-500/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      {correctCount >= passThreshold ? (
+                        <Trophy className="w-7 h-7 text-emerald-500 shrink-0" />
+                      ) : (
+                        <Award className="w-7 h-7 text-amber-500 shrink-0" />
+                      )}
+                      <div>
+                        <p className="text-base font-bold font-display tabular-nums">
+                          {quizMode === 'practice' ? 'Practice Score' : 'Test Score'}: {correctCount} / {questions.length} (
+                          {Math.round((correctCount / questions.length) * 100)}%) —{' '}
+                          {correctCount >= passThreshold ? 'Passed' : 'Keep Practicing (70% to pass)'}
+                        </p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                          {quizMode === 'exam'
+                            ? `Module ${activeModule.romanNumeral} · ${activeSetId === 'setA' ? 'Set A' : 'Set B'} recorded to your Academy profile.`
+                            : isSignedIn
+                            ? 'Practice complete — switch to Take Test whenever you are ready for official grading.'
+                            : 'Practice complete — sign in and take the graded test to save official scores.'}
+                        </p>
+                      </div>
+                    </div>
 
-            {/* Main Test Grid: Question Card + 1..50 Navigator */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {correctCount < questions.length && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOnlyShowWrong((w) => !w);
+                            if (!onlyShowWrong) {
+                              const firstWrong = questions.findIndex(
+                                (q) =>
+                                  currentAnswers[q.id] !== undefined &&
+                                  currentAnswers[q.id] !== q.correctIndex
+                              );
+                              if (firstWrong >= 0) setCurrentIndex(firstWrong);
+                            }
+                          }}
+                          className={`min-h-10 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                            onlyShowWrong
+                              ? 'border-emerald-500 bg-emerald-500 text-slate-950'
+                              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F]'
+                          }`}
+                        >
+                          <Filter className="w-3.5 h-3.5" />
+                          <span>
+                            {onlyShowWrong ? 'Showing Missed Only' : 'Review Missed Questions'}
+                          </span>
+                        </button>
+                      )}
+                      {quizMode === 'practice' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isSignedIn) {
+                              handleSwitchQuizMode('exam');
+                            } else {
+                              onOpenAuth();
+                            }
+                          }}
+                          className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
+                        >
+                          {isSignedIn ? 'Take Graded Test' : 'Sign In to Take Test'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchSet(activeSetId === 'setA' ? 'setB' : 'setA')}
+                          className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
+                        >
+                          Try {activeSetId === 'setA' ? 'Set B (50 Qs)' : 'Set A (50 Qs)'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Main Test Grid: Question Card + 1..50 Navigator */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Active Question Card */}
               <div className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 md:p-6 space-y-5">
                 {activeQuestion && (
@@ -847,10 +944,16 @@ export function Course01View({
                   <span>·</span>
                   <span>Red: Missed</span>
                   <span>·</span>
-                  <span>+10 XP / Q · +150 XP Pass</span>
+                  <span>
+                    {isSignedIn
+                      ? '+10 XP / Q · +150 XP Pass'
+                      : 'Sign in & take test to earn XP'}
+                  </span>
                 </div>
               </aside>
             </div>
+              </>
+            )}
           </div>
         )}
       </section>

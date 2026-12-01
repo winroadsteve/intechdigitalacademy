@@ -1439,6 +1439,8 @@ export default function App() {
           <Course01View
             onAwardXp={(xp) => handleAwardXp(xp)}
             totalXp={totalXp}
+            isSignedIn={Boolean(firebaseUser)}
+            onOpenAuth={() => setAuthModalOpen(true)}
             initialModuleId={courseInitialModuleId}
             initialSetId={courseInitialSetId}
           />
