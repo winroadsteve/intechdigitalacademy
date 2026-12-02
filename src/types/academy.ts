@@ -73,6 +73,8 @@ export interface UserProfile {
   startModule: number;
   planStartDate: string;
   learningGoals: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
 }
 
 export interface UserDayProgress {
@@ -207,4 +209,41 @@ export interface CourseTestBestScores {
     attempts: number;
   };
 }
+
+export interface TestAttemptRecord {
+  attemptId: string;
+  uid: string;
+  studentName: string;
+  studentEmail: string;
+  username: string;
+  courseCode: string;
+  courseTitle: string;
+  moduleId: string;
+  moduleTitle: string;
+  setId: CourseTestSetId;
+  mode: 'exam' | 'practice';
+  score: number;
+  total: number;
+  percentage: number;
+  passed: boolean;
+  submittedAt?: unknown;
+}
+
+export interface StudentActivityRecord {
+  uid: string;
+  displayName: string;
+  email: string;
+  username: string;
+  activeTrack: TrackScope;
+  currentCourseCode: string;
+  currentCourseTitle: string;
+  currentModuleTitle: string;
+  enrolledCourses: string[];
+  testsCompletedCount: number;
+  latestTestScorePct: number;
+  latestTestTitle: string;
+  createdAt?: unknown;
+  lastActiveAt?: unknown;
+}
+
 

@@ -247,6 +247,67 @@ service cloud.firestore {
         data.grantedAt == request.time;
     }
 
+    function isValidTestAttempt(data) {
+      return data.keys().hasAll([
+          'attemptId', 'uid', 'studentName', 'studentEmail', 'username',
+          'courseCode', 'courseTitle', 'moduleId', 'moduleTitle', 'setId',
+          'mode', 'score', 'total', 'percentage', 'passed', 'submittedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'attemptId', 'uid', 'studentName', 'studentEmail', 'username',
+          'courseCode', 'courseTitle', 'moduleId', 'moduleTitle', 'setId',
+          'mode', 'score', 'total', 'percentage', 'passed', 'submittedAt'
+        ]) &&
+        isValidId(data.attemptId) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+        data.studentEmail is string && data.studentEmail.size() <= 160 &&
+        data.username is string && data.username.size() <= 24 &&
+        data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 40 &&
+        data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 140 &&
+        isValidId(data.moduleId) &&
+        data.moduleTitle is string && data.moduleTitle.size() >= 1 && data.moduleTitle.size() <= 120 &&
+        data.setId in ['setA', 'setB'] &&
+        data.mode in ['exam', 'practice'] &&
+        data.score is int && data.score >= 0 && data.score <= 200 &&
+        data.total is int && data.total >= 1 && data.total <= 200 && data.score <= data.total &&
+        data.percentage is int && data.percentage >= 0 && data.percentage <= 100 &&
+        data.passed is bool &&
+        data.submittedAt is timestamp &&
+        data.submittedAt == request.time;
+    }
+
+    function isValidStudentActivity(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'username', 'activeTrack',
+          'currentCourseCode', 'currentCourseTitle', 'currentModuleTitle',
+          'enrolledCourses', 'testsCompletedCount', 'latestTestScorePct',
+          'latestTestTitle', 'createdAt', 'lastActiveAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'username', 'activeTrack',
+          'currentCourseCode', 'currentCourseTitle', 'currentModuleTitle',
+          'enrolledCourses', 'testsCompletedCount', 'latestTestScorePct',
+          'latestTestTitle', 'createdAt', 'lastActiveAt'
+        ]) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.username is string && data.username.size() <= 24 &&
+        isValidTrackScope(data.activeTrack) &&
+        data.currentCourseCode is string && data.currentCourseCode.size() <= 40 &&
+        data.currentCourseTitle is string && data.currentCourseTitle.size() <= 140 &&
+        data.currentModuleTitle is string && data.currentModuleTitle.size() <= 120 &&
+        data.enrolledCourses is list && data.enrolledCourses.size() <= 20 &&
+        (data.enrolledCourses.size() == 0 || data.enrolledCourses[0] is string) &&
+        data.testsCompletedCount is int && data.testsCompletedCount >= 0 && data.testsCompletedCount <= 10000 &&
+        data.latestTestScorePct is int && data.latestTestScorePct >= 0 && data.latestTestScorePct <= 100 &&
+        data.latestTestTitle is string && data.latestTestTitle.size() <= 140 &&
+        data.createdAt is timestamp &&
+        data.lastActiveAt is timestamp &&
+        data.lastActiveAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -451,6 +512,42 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
       allow list: if isAdmin();
       allow create, update, delete: if isAdmin() && isValidId(uid) && isValidAdminDoc(incoming());
+    }
+
+    match /testAttempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(attemptId) &&
+        isValidTestAttempt(incoming()) &&
+        incoming().attemptId == attemptId &&
+        incoming().uid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(attemptId);
+    }
+
+    match /studentActivity/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
+        isValidStudentActivity(incoming(), uid) &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(uid) &&
+        isValidStudentActivity(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'email', 'username', 'activeTrack',
+              'currentCourseCode', 'currentCourseTitle', 'currentModuleTitle',
+              'enrolledCourses', 'testsCompletedCount', 'latestTestScorePct',
+              'latestTestTitle', 'lastActiveAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(uid);
     }
   }
 }

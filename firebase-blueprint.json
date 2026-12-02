@@ -480,6 +480,173 @@
         }
       },
       "required": ["uid", "email", "grantedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Recorded module test or practice completion score for a verified student.",
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "courseCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "courseTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "moduleId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moduleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "setId": {
+          "type": "string",
+          "enum": ["setA", "setB"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["exam", "practice"]
+        },
+        "score": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "percentage": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "attemptId",
+        "uid",
+        "studentName",
+        "studentEmail",
+        "username",
+        "courseCode",
+        "courseTitle",
+        "moduleId",
+        "moduleTitle",
+        "setId",
+        "mode",
+        "score",
+        "total",
+        "percentage",
+        "passed",
+        "submittedAt"
+      ]
+    },
+    "StudentActivity": {
+      "title": "StudentActivity",
+      "description": "Live per-student enrollment, currently active course/module, and latest test summary for admin tracking.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "activeTrack": {
+          "type": "string",
+          "enum": ["all", "web", "ai", "design", "cloud"]
+        },
+        "currentCourseCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "currentCourseTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "currentModuleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "enrolledCourses": {
+          "type": "array"
+        },
+        "testsCompletedCount": {
+          "type": "integer"
+        },
+        "latestTestScorePct": {
+          "type": "integer"
+        },
+        "latestTestTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "username",
+        "activeTrack",
+        "currentCourseCode",
+        "currentCourseTitle",
+        "currentModuleTitle",
+        "enrolledCourses",
+        "testsCompletedCount",
+        "latestTestScorePct",
+        "latestTestTitle",
+        "createdAt",
+        "lastActiveAt"
+      ]
     }
   },
   "firestore": {
@@ -530,6 +697,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Admin role grant records."
+    },
+    "/testAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Student test and practice score submissions readable by owner or admin."
+    },
+    "/studentActivity/{uid}": {
+      "schema": { "$ref": "#/entities/StudentActivity" },
+      "description": "Student active course/module tracking and signup timestamp readable by owner or admin."
     }
   }
 }

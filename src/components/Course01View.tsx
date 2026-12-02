@@ -23,6 +23,7 @@ import type {
   CourseTestSetId,
 } from '../types/academy';
 import { ZipphoraAudioPlayer } from './ZipphoraAudioPlayer';
+import type { RecordTestAttemptInput } from '../lib/studentTracking';
 
 interface Course01ViewProps {
   onAwardXp: (xp: number) => void;
@@ -31,6 +32,8 @@ interface Course01ViewProps {
   onOpenAuth: () => void;
   initialModuleId?: string | null;
   initialSetId?: CourseTestSetId | null;
+  onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
+  onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
 
 type ModuleViewMode = 'study' | 'test';
@@ -64,6 +67,8 @@ export function Course01View({
   onOpenAuth,
   initialModuleId = null,
   initialSetId = null,
+  onStudyModuleChange,
+  onTestSubmitted,
 }: Course01ViewProps) {
   const [selectedModuleId, setSelectedModuleId] = useState<string>(
     initialModuleId || COURSE_01_MODULES[0].id
@@ -75,6 +80,7 @@ export function Course01View({
   // Test session state keyed separately for practice vs exam: `${moduleId}:${setId}:${quizMode}`
   const [answersBySet, setAnswersBySet] = useState<Record<string, Record<string, number>>>({});
   const [submittedBySet, setSubmittedBySet] = useState<Record<string, boolean>>({});
+  const [recordedPracticeRuns, setRecordedPracticeRuns] = useState<Record<string, boolean>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [onlyShowWrong, setOnlyShowWrong] = useState(false);
 
@@ -102,6 +108,14 @@ export function Course01View({
     () => COURSE_01_MODULES.find((m) => m.id === selectedModuleId) ?? COURSE_01_MODULES[0],
     [selectedModuleId]
   );
+
+  useEffect(() => {
+    onStudyModuleChange?.(
+      COURSE_01_INFO.code,
+      COURSE_01_INFO.title,
+      `Module ${activeModule.romanNumeral}: ${activeModule.title}`
+    );
+  }, [activeModule, onStudyModuleChange]);
 
   const questions = activeSetId === 'setA' ? activeModule.setA : activeModule.setB;
   const bestScoreKey = `${activeModule.id}:${activeSetId}`;
@@ -228,6 +242,28 @@ export function Course01View({
           onAwardXp(10);
           setXpAwardedThisSession((prev) => ({ ...prev, [questionAwardKey]: true }));
         }
+        if (
+          Object.keys(updatedAnswers).length === questions.length &&
+          !recordedPracticeRuns[sessionKey]
+        ) {
+          const practiceScore = questions.reduce(
+            (acc, q) => (updatedAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+            0
+          );
+          const practicePassed = practiceScore >= Math.ceil(questions.length * 0.7);
+          setRecordedPracticeRuns((prev) => ({ ...prev, [sessionKey]: true }));
+          onTestSubmitted?.({
+            courseCode: COURSE_01_INFO.code,
+            courseTitle: COURSE_01_INFO.title,
+            moduleId: activeModule.id,
+            moduleTitle: `Module ${activeModule.romanNumeral}: ${activeModule.title}`,
+            setId: activeSetId,
+            mode: 'practice',
+            score: practiceScore,
+            total: questions.length,
+            passed: practicePassed,
+          });
+        }
       }
     } else {
       playTone('click', false);
@@ -262,12 +298,24 @@ export function Course01View({
       setXpAwardedThisSession((prev) => ({ ...prev, ...nextXpFlags }));
     }
     persistBestScore(bestScoreKey, score, questions.length);
+    onTestSubmitted?.({
+      courseCode: COURSE_01_INFO.code,
+      courseTitle: COURSE_01_INFO.title,
+      moduleId: activeModule.id,
+      moduleTitle: `Module ${activeModule.romanNumeral}: ${activeModule.title}`,
+      setId: activeSetId,
+      mode: 'exam',
+      score,
+      total: questions.length,
+      passed,
+    });
     setCurrentIndex(0);
   };
 
   const handleResetSet = () => {
     setAnswersBySet((prev) => ({ ...prev, [sessionKey]: {} }));
     setSubmittedBySet((prev) => ({ ...prev, [sessionKey]: false }));
+    setRecordedPracticeRuns((prev) => ({ ...prev, [sessionKey]: false }));
     setCurrentIndex(0);
     setOnlyShowWrong(false);
     playTone('click', false);

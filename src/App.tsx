@@ -43,6 +43,11 @@ import {
   touchSessionWindow,
 } from './lib/firebase';
 import {
+  recordTestAttempt,
+  syncStudentActivity,
+  type RecordTestAttemptInput,
+} from './lib/studentTracking';
+import {
   CURRICULUM_MODULES,
   getAssignedModulesForDay,
   getDailyBriefingText,
@@ -133,6 +138,7 @@ export default function App() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
+  const [pendingAdminDeepLink, setPendingAdminDeepLink] = useState(false);
 
   // App Config & Live Cohort Metrics
   const [appConfig, setAppConfig] = useState<AppConfig>(DEFAULT_CONFIG);
@@ -257,6 +263,8 @@ export default function App() {
       setActiveTab('arcade');
     } else if (viewParam === 'plan') {
       setActiveTab('plan');
+    } else if (viewParam === 'admin') {
+      setPendingAdminDeepLink(true);
     }
   }, []);
 
@@ -330,24 +338,20 @@ export default function App() {
 
       touchSessionWindow();
 
-      // Check admin status
-      let adminFlag =
-        user.emailVerified && user.email === ADMIN_EMAIL;
-      if (!adminFlag && user.emailVerified) {
-        try {
-          const adminSnap = await getDoc(doc(db, 'admins', user.uid));
-          adminFlag = adminSnap.exists();
-        } catch {
-          adminFlag = false;
-        }
-      }
+      // Strict Admin Check: only verified e.iheanyinnamdi@gmail.com may access Admin Dashboard
+      const adminFlag = Boolean(
+        user.emailVerified &&
+          (user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      );
       setIsAdminUser(adminFlag);
 
       // Load user profile if exists
+      let loadedProfile: UserProfile | null = null;
       try {
         const userSnap = await getDoc(doc(db, 'users', user.uid));
         if (userSnap.exists()) {
           const p = userSnap.data() as UserProfile;
+          loadedProfile = p;
           setProfile(p);
           setPlan({
             lessonsPerDay: p.lessonsPerDay,
@@ -369,9 +373,31 @@ export default function App() {
           // Allow guest state fallback
         }
       }
+
+      if (!adminFlag && user.emailVerified) {
+        void syncStudentActivity(
+          user,
+          loadedProfile,
+          loadedProfile?.trackScope ?? 'all'
+        );
+      }
     });
     return () => unsub();
   }, []);
+
+  // Honor ?view=admin deep link only after verified admin status is confirmed, and guard route
+  useEffect(() => {
+    if (isAdminUser && pendingAdminDeepLink) {
+      setActiveTab('admin');
+      setPendingAdminDeepLink(false);
+    }
+  }, [isAdminUser, pendingAdminDeepLink]);
+
+  useEffect(() => {
+    if (activeTab === 'admin' && !isAdminUser) {
+      setActiveTab('home');
+    }
+  }, [activeTab, isAdminUser]);
 
   // Load cloud-synced Saved Sparks when signed-in user has profile
   useEffect(() => {
@@ -404,9 +430,11 @@ export default function App() {
     return () => unsub();
   }, [firebaseUser, profile]);
 
-  // Log authenticated site visit for admin analytics
+  // Log authenticated student site visit for admin traffic analytics (exclude admin clicks)
   useEffect(() => {
     if (!firebaseUser) return;
+    if (activeTab === 'admin') return;
+    if ((firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
     const visitId = `v_${Date.now()}_${firebaseUser.uid.slice(0, 6)}`;
     setDoc(doc(db, 'siteVisits', visitId), {
       visitId,
@@ -530,6 +558,11 @@ export default function App() {
       startModule: nextPlan.startModule,
       planStartDate: nextPlan.planStartDate,
     });
+    if (firebaseUser && firebaseUser.emailVerified && !isAdminUser) {
+      void syncStudentActivity(firebaseUser, profile, nextPlan.trackScope, {
+        activeTrack: nextPlan.trackScope,
+      });
+    }
   };
 
   const handleUpdateGoals = (goals: string) => {
@@ -800,7 +833,36 @@ export default function App() {
 
   const openModuleById = (mod: LessonModule) => {
     setActiveLessonModule(mod);
+    if (firebaseUser && firebaseUser.emailVerified && !isAdminUser) {
+      void syncStudentActivity(firebaseUser, profile, plan.trackScope, {
+        currentCourseCode: mod.trackLabel,
+        currentCourseTitle: 'Daily Learning Quest',
+        currentModuleTitle: mod.title,
+        enrolledCourseLabel: 'Daily Learning Quest',
+      });
+    }
   };
+
+  const handleCourseStudyModuleChange = useCallback(
+    (courseCode: string, courseTitle: string, moduleTitle: string) => {
+      if (!firebaseUser || !firebaseUser.emailVerified || isAdminUser) return;
+      void syncStudentActivity(firebaseUser, profile, plan.trackScope, {
+        currentCourseCode: courseCode,
+        currentCourseTitle: courseTitle,
+        currentModuleTitle: moduleTitle,
+        enrolledCourseLabel: `${courseCode}: ${courseTitle}`,
+      });
+    },
+    [firebaseUser, isAdminUser, profile, plan.trackScope]
+  );
+
+  const handleCourseTestSubmitted = useCallback(
+    (payload: RecordTestAttemptInput) => {
+      if (!firebaseUser || !firebaseUser.emailVerified) return;
+      void recordTestAttempt(firebaseUser, profile, plan.trackScope, payload);
+    },
+    [firebaseUser, profile, plan.trackScope]
+  );
 
   const activeModuleCompleted = activeLessonModule
     ? questAssignedModules.findIndex((m) => m.id === activeLessonModule.id) >= 0 &&
@@ -1443,6 +1505,8 @@ export default function App() {
             onOpenAuth={() => setAuthModalOpen(true)}
             initialModuleId={courseInitialModuleId}
             initialSetId={courseInitialSetId}
+            onStudyModuleChange={handleCourseStudyModuleChange}
+            onTestSubmitted={handleCourseTestSubmitted}
           />
         )}
 
@@ -1489,10 +1553,12 @@ export default function App() {
           <AboutView whatsappUrl={appConfig.whatsappUrl} onNavigate={setActiveTab} />
         )}
 
-        {activeTab === 'admin' && (
+        {activeTab === 'admin' && isAdminUser && (
           <AdminPortalView
             config={appConfig}
             isAdmin={isAdminUser}
+            adminEmail={firebaseUser?.email ?? null}
+            adminUid={firebaseUser?.uid ?? null}
             onConfigSaved={setAppConfig}
           />
         )}
@@ -1661,12 +1727,22 @@ export default function App() {
         <AuthProfileModal
           firebaseUser={firebaseUser}
           profile={profile}
+          isAdmin={isAdminUser}
+          onOpenAdmin={() => {
+            setAuthModalOpen(false);
+            setActiveTab('admin');
+          }}
           savedSparks={savedSparksList}
           localStreak={currentStreak}
           localBestStreak={bestStreak}
           localCompletedDays={completedDayNumbers}
           localXp={totalXp}
-          onProfileUpdated={(nextProfile) => setProfile(nextProfile)}
+          onProfileUpdated={(nextProfile) => {
+            setProfile(nextProfile);
+            if (firebaseUser && firebaseUser.emailVerified && !isAdminUser) {
+              void syncStudentActivity(firebaseUser, nextProfile, nextProfile.trackScope);
+            }
+          }}
           onClose={() => setAuthModalOpen(false)}
         />
       )}

@@ -80,4 +80,18 @@ export const dirtyDozenSecurityVectors = [
     payload: { whatsappUrl: 'https://evil.example' },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: 'TestAttempt Score Exceeds Total',
+    collection: 'testAttempts/att_1',
+    auth: { uid: 'user_1', token: { email_verified: true } },
+    payload: { uid: 'user_1', score: 99, total: 50 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'StudentActivity Cross-User List Scrape',
+    collection: 'studentActivity',
+    auth: { uid: 'user_1', token: { email: 'user@example.com', email_verified: true } },
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
 ];

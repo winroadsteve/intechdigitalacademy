@@ -6,6 +6,7 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  Shield,
   ShieldCheck,
   Trophy,
   UserCheck,
@@ -45,6 +46,8 @@ import type { PublicStreak, SavedSparkState, UserProfile } from '../types/academ
 interface AuthProfileModalProps {
   firebaseUser: User | null;
   profile: UserProfile | null;
+  isAdmin?: boolean;
+  onOpenAdmin?: () => void;
   savedSparks: SavedSparkState[];
   localStreak: number;
   localBestStreak: number;
@@ -75,6 +78,8 @@ const MILESTONES = [
 export function AuthProfileModal({
   firebaseUser,
   profile,
+  isAdmin = false,
+  onOpenAdmin,
   savedSparks,
   localStreak,
   localBestStreak,
@@ -348,6 +353,29 @@ export function AuthProfileModal({
 
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-6">
+          {isAdmin && onOpenAdmin && (
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Shield className="w-5 h-5 text-emerald-500 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Administrator Verified ({firebaseUser?.email})
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    Access live student roster, test scores, course activity, and growth analytics.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
+              >
+                Open Admin Dashboard
+              </button>
+            </div>
+          )}
+
           {activeSection === 'profile' && (
             <>
               {!firebaseUser ? (
