@@ -3,7 +3,7 @@ import {
   ArrowRight,
   Bookmark,
   BookOpen,
-  Gamepad2,
+  ClipboardCheck,
   Loader2,
   MessageCircle,
   NotebookPen,
@@ -28,24 +28,23 @@ interface DailySparkModalProps {
   onGenerateFreshSparks: (topic: string) => Promise<void>;
   isGenerating: boolean;
   generationError: string;
-  currentDayNumber: number;
-  isSignedIn: boolean;
   whatsappUrl: string;
-  onActionChallenge: () => void;
-  onActionOpenLesson: () => void;
-  onActionPlayArcade: () => void;
+  onActionOpenCourse: () => void;
+  onActionPracticeTest: () => void;
   onClose: () => void;
 }
 
 const TOPICS: Array<'All' | 'Saved' | SparkTopic> = [
   'All',
   'Saved',
-  'Frontend',
-  'AI Systems',
-  'Career',
-  'Productivity',
-  'Design',
-  'Cloud',
+  'Computer Basics',
+  'Windows OS',
+  'MS Word',
+  'MS Excel',
+  'PowerPoint',
+  'HTML & CSS',
+  'JavaScript & React',
+  'Digital Career',
 ];
 
 export function DailySparkModal({
@@ -61,12 +60,9 @@ export function DailySparkModal({
   onGenerateFreshSparks,
   isGenerating,
   generationError,
-  currentDayNumber,
-  isSignedIn,
   whatsappUrl,
-  onActionChallenge,
-  onActionOpenLesson,
-  onActionPlayArcade,
+  onActionOpenCourse,
+  onActionPracticeTest,
   onClose,
 }: DailySparkModalProps) {
   const [selectedTopic, setSelectedTopic] = useState<'All' | 'Saved' | SparkTopic>('All');
@@ -110,37 +106,35 @@ export function DailySparkModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Daily Spark Micro-Learning Feed"
     >
-      <div className="max-w-4xl w-full rounded-2xl border border-slate-200 dark:border-emerald-950/80 bg-white dark:bg-[#0B110F] text-slate-900 dark:text-slate-100 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-200 dark:border-slate-800/80">
+      <div className="max-w-4xl w-full rounded-2xl border-2 border-slate-200 dark:border-emerald-900/70 bg-white dark:bg-[#0B110F] text-slate-900 dark:text-slate-100 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800/80">
           <div>
-            <h2 className="text-xl font-bold font-display">
-              {isLockedSingleSpark ? 'Shared Daily Spark' : 'Daily Spark Feed'}
+            <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
+              {isLockedSingleSpark ? 'Shared Daily Spark' : 'Daily Spark Tips'}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isLockedSingleSpark
-                ? 'Focused insight view · Click "View Other Sparks" below to browse the full feed'
-                : 'Bite-sized engineering, AI, and design mental models'}
+                ? 'Focused tip view · Tap "View All Sparks" below for more'
+                : 'Practical Computer, Windows, MS-Office & Web Development shortcuts for Nigerian learners'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Daily Spark modal"
-            className="min-h-10 min-w-10 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
+            className="min-h-11 min-w-11 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Filter & AI Controls (hidden in focused single-spark lock mode) */}
         {!isLockedSingleSpark && (
-          <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] space-y-3">
             <div className="flex flex-wrap gap-1.5">
               {TOPICS.map((topic) => {
                 const active = selectedTopic === topic;
@@ -149,10 +143,10 @@ export function DailySparkModal({
                     key={topic}
                     type="button"
                     onClick={() => setSelectedTopic(topic)}
-                    className={`min-h-9 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-emerald-500 text-slate-950 font-semibold'
-                        : 'bg-white dark:bg-[#0D1512] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-white dark:bg-[#0D1512] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50'
                     }`}
                   >
                     {topic}
@@ -161,11 +155,11 @@ export function DailySparkModal({
               })}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShuffleSeed((s) => s + 1)}
-                className="min-h-9 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Shuffle</span>
@@ -175,17 +169,17 @@ export function DailySparkModal({
                 type="button"
                 disabled={isGenerating}
                 onClick={() => onGenerateFreshSparks(selectedTopic === 'Saved' ? 'All' : selectedTopic)}
-                className="min-h-9 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition-colors flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
+                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-500/25 transition-colors flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0"
               >
                 {isGenerating ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Generating</span>
+                    <span>Generating Tips...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Generate Fresh Sparks</span>
+                    <span>Get Fresh Tips</span>
                   </>
                 )}
               </button>
@@ -193,8 +187,7 @@ export function DailySparkModal({
           </div>
         )}
 
-        {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
           {generationError && (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
               {generationError}
@@ -203,13 +196,13 @@ export function DailySparkModal({
 
           {visibleSparks.length === 0 ? (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 No Sparks matched this filter yet.
               </p>
               <button
                 type="button"
                 onClick={() => setSelectedTopic('All')}
-                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold"
+                className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold"
               >
                 Show All Sparks
               </button>
@@ -225,29 +218,22 @@ export function DailySparkModal({
               return (
                 <article
                   key={spark.id}
-                  className="relative rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-slate-50/50 dark:bg-[#080D0B] p-6 space-y-4"
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-5 sm:p-6 space-y-4"
                 >
-                  {/* Card Header with Floating Quick-Save Button */}
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
                         {spark.topic}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{spark.reference}</span>
-                      {spark.isAiGenerated && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>Fresh AI Insight</span>
-                        </>
-                      )}
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onToggleSave(spark)}
                       aria-pressed={isSaved}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                         isSaved
                           ? 'bg-emerald-500 text-slate-950 border-emerald-500'
                           : 'bg-white dark:bg-[#0D1512] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-emerald-500/60'
@@ -258,7 +244,7 @@ export function DailySparkModal({
                     </button>
                   </div>
 
-                  <h3 className="text-lg md:text-xl font-bold font-display text-slate-900 dark:text-slate-50 leading-snug">
+                  <h3 className="text-lg sm:text-xl font-extrabold font-display text-slate-900 dark:text-slate-50 leading-snug">
                     {spark.tipText}
                   </h3>
 
@@ -272,53 +258,51 @@ export function DailySparkModal({
                     </pre>
                   )}
 
-                  {/* Card Actions */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => onToggleLike(spark)}
                       aria-pressed={isLiked}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
+                      className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 ${
                         isLiked
-                          ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-white dark:bg-[#0D1512] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+                          : 'bg-white dark:bg-[#0D1512] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500/50'
                       }`}
                     >
-                      <ThumbsUp className="w-3.5 h-3.5" />
-                      <span>{isLiked ? 'Endorsed' : 'Amen / Upvote'}</span>
+                      <ThumbsUp className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
+                      <span>{isLiked ? 'Upvoted' : 'Upvote'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleOpenNoteDrawer(spark)}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
+                      className={`min-h-11 px-4 py-2 rounded-xl text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
                         hasNote || noteOpen
-                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-white dark:bg-[#0D1512] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-white dark:bg-[#0D1512] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500/50'
                       }`}
                     >
                       <NotebookPen className="w-3.5 h-3.5" />
-                      <span>{hasNote ? 'Edit Study Note' : 'Reflect / Study Note'}</span>
+                      <span>{hasNote ? 'Edit Note' : 'Add Study Note'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onOpenShareStudio(spark)}
-                      className="min-h-10 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 transition-colors flex items-center gap-1.5"
+                      className="min-h-11 px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-slate-700 dark:text-slate-200 hover:border-emerald-500/50 transition-colors flex items-center gap-1.5"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      <span>Share Studio</span>
+                      <span>Share</span>
                     </button>
                   </div>
 
-                  {/* Personal Study Reflection Drawer */}
                   {noteOpen && (
                     <div className="pt-3 border-t border-slate-200 dark:border-slate-800/80 space-y-2.5">
                       <label
                         htmlFor={`spark-note-${spark.id}`}
-                        className="block text-xs font-medium text-slate-600 dark:text-slate-400"
+                        className="block text-xs font-semibold text-slate-600 dark:text-slate-400"
                       >
-                        Personal Study Reflection (synced to your vault)
+                        Personal Study Note
                       </label>
                       <textarea
                         id={`spark-note-${spark.id}`}
@@ -328,14 +312,14 @@ export function DailySparkModal({
                         onChange={(e) =>
                           setNoteDrafts((prev) => ({ ...prev, [spark.id]: e.target.value }))
                         }
-                        placeholder="Write how you'll apply this insight in your current build..."
+                        placeholder="Write how you'll use this tip at school, NYSC, office work, or business..."
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setOpenNoteId(null)}
-                          className="min-h-9 px-3 py-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800"
+                          className="min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-slate-800"
                         >
                           Cancel
                         </button>
@@ -345,7 +329,7 @@ export function DailySparkModal({
                             onSaveNote(spark, noteDrafts[spark.id] ?? '');
                             setOpenNoteId(null);
                           }}
-                          className="min-h-9 px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400"
+                          className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400"
                         >
                           Save Note
                         </button>
@@ -357,66 +341,52 @@ export function DailySparkModal({
             })
           )}
 
-          {/* Focused Single-Spark "What would you like to do next?" Action Deck */}
           {isLockedSingleSpark && (
-            <section className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6 space-y-4">
+            <section className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-5 sm:p-6 space-y-4">
               <div>
-                <h3 className="text-base font-bold font-display text-slate-900 dark:text-slate-100">
-                  What would you like to do next?
+                <h3 className="text-base font-extrabold font-display text-slate-900 dark:text-slate-100">
+                  Continue Learning on Intech Digital Academy
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Continue your daily tech mastery across Intech Digital Academy.
+                  Build practical Computer, Windows OS, MS-Office &amp; Web Development skills step by step.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={onActionChallenge}
-                  className="min-h-11 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 transition-colors flex items-center justify-between gap-2"
+                  onClick={onActionOpenCourse}
+                  className="min-h-12 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 transition-colors flex items-center justify-between gap-2"
                 >
-                  <span>
-                    {isSignedIn
-                      ? `Continue Day ${currentDayNumber} Quest`
-                      : 'Join the Learning Challenge'}
-                  </span>
+                  <span>Open Recommended Course 01</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
 
                 <button
                   type="button"
                   onClick={onUnlockFeed}
-                  className="min-h-11 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-sm font-semibold hover:border-emerald-500/50 transition-colors flex items-center justify-between gap-2"
+                  className="min-h-12 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-sm font-bold hover:border-emerald-500/50 transition-colors flex items-center justify-between gap-2"
                 >
-                  <span>View Other Sparks</span>
-                  <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onActionOpenLesson}
-                  className="min-h-11 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-sm font-medium hover:border-emerald-500/50 transition-colors flex items-center justify-between gap-2"
-                >
-                  <span>Open Today&apos;s Lesson &amp; Voice Tutor</span>
+                  <span>View All Daily Sparks</span>
                   <BookOpen className="w-4 h-4 text-emerald-500 shrink-0" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={onActionPlayArcade}
-                  className="min-h-11 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-sm font-medium hover:border-emerald-500/50 transition-colors flex items-center justify-between gap-2"
+                  onClick={onActionPracticeTest}
+                  className="min-h-12 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0D1512] text-sm font-semibold hover:border-emerald-500/50 transition-colors flex items-center justify-between gap-2"
                 >
-                  <span>Play Tech Arcade Games</span>
-                  <Gamepad2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Practice 50 Module Questions</span>
+                  <ClipboardCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                 </button>
 
                 <a
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="sm:col-span-2 min-h-11 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-sm font-semibold hover:bg-emerald-500/20 transition-colors flex items-center justify-between gap-2"
+                  className="min-h-12 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 text-sm font-bold hover:bg-emerald-500/25 transition-colors flex items-center justify-between gap-2"
                 >
-                  <span>Join Our Official WhatsApp Community</span>
+                  <span>Join Nigerian WhatsApp Group</span>
                   <MessageCircle className="w-4 h-4 shrink-0" />
                 </a>
               </div>

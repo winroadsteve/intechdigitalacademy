@@ -370,10 +370,10 @@ export function AdminPortalView({
         username: u.username || '',
         email: u.email || '',
         activeTrack: u.trackScope || 'all',
-        currentCourseCode: 'QUEST',
-        currentCourseTitle: 'Daily Learning Quest',
-        currentModuleTitle: TRACK_LABELS[u.trackScope || 'all'],
-        enrolledCourses: ['Daily Learning Quest'],
+        currentCourseCode: 'COURSE 01',
+        currentCourseTitle: 'Introduction to Computer, Windows OS & MS-Office Software',
+        currentModuleTitle: 'Module I: Basic of Computer',
+        enrolledCourses: ['COURSE 01: Introduction to Computer, Windows OS & MS-Office Software'],
         xp: u.xp || 0,
         currentStreak: u.currentStreak || 0,
         bestStreak: u.bestStreak || 0,
@@ -422,13 +422,15 @@ export function AdminPortalView({
           username: act.username || '',
           email: act.email || '',
           activeTrack: act.activeTrack || 'all',
-          currentCourseCode: act.currentCourseCode || 'QUEST',
-          currentCourseTitle: act.currentCourseTitle || 'Daily Learning Quest',
-          currentModuleTitle: act.currentModuleTitle || 'Getting Started',
+          currentCourseCode: act.currentCourseCode || 'COURSE 01',
+          currentCourseTitle:
+            act.currentCourseTitle ||
+            'Introduction to Computer, Windows OS & MS-Office Software',
+          currentModuleTitle: act.currentModuleTitle || 'Module I: Basic of Computer',
           enrolledCourses:
             Array.isArray(act.enrolledCourses) && act.enrolledCourses.length > 0
               ? act.enrolledCourses
-              : ['Daily Learning Quest'],
+              : ['COURSE 01: Introduction to Computer, Windows OS & MS-Office Software'],
           xp: 0,
           currentStreak: 0,
           bestStreak: 0,

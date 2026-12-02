@@ -9,7 +9,7 @@ export const COURSE_01_INFO = {
   code: 'Course: 01',
   title: 'Introduction to Computer, Windows OS & MS-Office Software',
   subtitle:
-    'Complete 5-module foundational curriculum with structured study notes, Zipphora audio narration, and two full 50-question assessment sets (Set A & Set B) per module.',
+    'Complete 5-module foundational curriculum with structured study notes, built-in audio playback, and two full 50-question assessment sets (Set A & Set B) per module.',
   totalModules: 5,
   questionsPerSet: 50,
   setsPerModule: 2,

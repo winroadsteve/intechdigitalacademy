@@ -1,25 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Award,
   Bookmark,
   BookOpen,
-  Compass,
-  Flame,
-  Gamepad2,
+  ClipboardCheck,
   GraduationCap,
   Home,
+  Info,
   MessageCircle,
   Moon,
-  RefreshCw,
   Search,
   Share2,
   Shield,
   Sparkles,
   Sun,
-  Trophy,
+  ThumbsUp,
   User as UserIcon,
-  Users,
 } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
@@ -27,10 +23,8 @@ import {
   doc,
   getDoc,
   onSnapshot,
-  query,
   serverTimestamp,
   setDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -48,60 +42,40 @@ import {
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
 import {
-  CURRICULUM_MODULES,
-  getAssignedModulesForDay,
-  getDailyBriefingText,
-  getShuffledPreviewModules,
-  TRACK_OPTIONS,
-} from './data/curriculum';
-import { COURSE_01_INFO, COURSE_01_MODULES } from './data/course01/course01Data';
+  COURSES_CATALOG,
+  getCourseById,
+  TOTAL_ACADEMY_QUESTIONS,
+} from './data/coursesCatalog';
 import { CURATED_SPARKS } from './data/sparks';
 import { playTone } from './lib/soundFx';
 import type {
   AppConfig,
-  ArcadeGameId,
+  CourseCatalogItem,
   CourseTestSetId,
   DailySpark,
-  LearningPlanConfig,
-  LessonModule,
   NavTab,
   SavedSparkState,
-  TrackScope,
-  UserDayProgress,
   UserProfile,
 } from './types/academy';
-import { DailyQuestView } from './components/DailyQuestView';
-import { Course01View } from './components/Course01View';
-import { LearningPlanView } from './components/LearningPlanView';
-import { TechArcadeView } from './components/TechArcadeView';
+import { CourseWorkspaceView } from './components/CourseWorkspaceView';
 import { AboutView } from './components/AboutView';
 import { AdminPortalView } from './components/AdminPortalView';
-import { LessonReaderModal } from './components/LessonReaderModal';
-import { DailyBriefingModal } from './components/DailyBriefingModal';
 import { DailySparkModal } from './components/DailySparkModal';
 import { ShareStudioModal } from './components/ShareStudioModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { AuthProfileModal } from './components/AuthProfileModal';
 
 const DEFAULT_CONFIG: AppConfig = {
-  announcement: 'Cohort 14 Daily Learning Quest is live — build 20 minutes every day.',
+  announcement:
+    'Start with Course 01 (Recommended Starter & Skill Refresher) or advance into Web Development Courses 02 & 03.',
   whatsappUrl: 'https://chat.whatsapp.com/',
-  cohortBannerTitle: 'Join Our Official WhatsApp Community',
+  cohortBannerTitle: 'Join Our Nigerian Student WhatsApp Community',
   cohortBannerSubtitle:
-    'Drop your daily "Day X done ✅" check-in, ask technical questions, and stay accountable with fellow builders.',
+    'Connect with learners across Lagos, Abuja, Port Harcourt, Enugu, Kano, and beyond. Ask questions, share test scores, and grow together.',
   activeLearnersBaseline: 428,
 };
 
-const DEFAULT_PLAN: LearningPlanConfig = {
-  lessonsPerDay: 3,
-  trackScope: 'all',
-  startModule: 1,
-  planStartDate: new Date().toISOString().slice(0, 10),
-  hasStartedPlan: false,
-};
-
 export default function App() {
-  // Theme (dark-first Obsidian Tech Sanctuary)
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('intech_theme');
@@ -125,67 +99,27 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Navigation & Deep Linking (?view=spark&spark=<id>)
   const [activeTab, setActiveTab] = useState<NavTab>('home');
-  const [arcadeInitialGame, setArcadeInitialGame] = useState<ArcadeGameId | null>(null);
+  const [homeSelectedCourseId, setHomeSelectedCourseId] =
+    useState<CourseCatalogItem['id']>('course01');
+  const [courseInitialCourseId, setCourseInitialCourseId] =
+    useState<CourseCatalogItem['id'] | null>(null);
   const [courseInitialModuleId, setCourseInitialModuleId] = useState<string | null>(null);
   const [courseInitialSetId, setCourseInitialSetId] = useState<CourseTestSetId | null>(null);
+  const [courseInitialQuizMode, setCourseInitialQuizMode] = useState<'practice' | 'exam' | null>(
+    null
+  );
+
   const [sparkModalOpen, setSparkModalOpen] = useState(false);
   const [focusedSparkId, setFocusedSparkId] = useState<string | null>(null);
   const [isLockedSingleSpark, setIsLockedSingleSpark] = useState(false);
 
-  // Auth & Profile
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [pendingAdminDeepLink, setPendingAdminDeepLink] = useState(false);
 
-  // App Config & Live Cohort Metrics
   const [appConfig, setAppConfig] = useState<AppConfig>(DEFAULT_CONFIG);
-  const [todayRollCount, setTodayRollCount] = useState(0);
-
-  // Local + Cloud Learning State
-  const [plan, setPlan] = useState<LearningPlanConfig>(() => {
-    try {
-      const raw = localStorage.getItem('intech_plan_config');
-      return raw ? { ...DEFAULT_PLAN, ...(JSON.parse(raw) as Partial<LearningPlanConfig>) } : DEFAULT_PLAN;
-    } catch {
-      return DEFAULT_PLAN;
-    }
-  });
-
-  const [learningGoals, setLearningGoals] = useState<string>(() => {
-    try {
-      return localStorage.getItem('intech_learning_goals') || '';
-    } catch {
-      return '';
-    }
-  });
-
-  const [completedDayNumbers, setCompletedDayNumbers] = useState<number[]>(() => {
-    try {
-      const raw = localStorage.getItem('intech_completed_days');
-      return raw ? (JSON.parse(raw) as number[]) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [currentStreak, setCurrentStreak] = useState<number>(() => {
-    try {
-      return Number(localStorage.getItem('intech_current_streak')) || 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  const [bestStreak, setBestStreak] = useState<number>(() => {
-    try {
-      return Number(localStorage.getItem('intech_best_streak')) || 0;
-    } catch {
-      return 0;
-    }
-  });
 
   const [totalXp, setTotalXp] = useState<number>(() => {
     try {
@@ -195,31 +129,23 @@ export default function App() {
     }
   });
 
-  const currentDayNumber = Math.max(completedDayNumbers.length + 1, 1);
-
-  const [dayProgress, setDayProgress] = useState<UserDayProgress>(() => {
-    try {
-      const raw = localStorage.getItem(`intech_day_progress_${currentDayNumber}`);
-      if (raw) return JSON.parse(raw) as UserDayProgress;
-    } catch {
-      // Ignore
-    }
-    return {
-      uid: 'local',
-      dayNumber: currentDayNumber,
-      completedModuleIndices: [],
-      targetLessonCount: plan.lessonsPerDay,
-      isDayCompleted: false,
-      briefingCompleted: false,
-    };
-  });
-
-  // Sparks & Saved Sparks State
   const [sparks, setSparks] = useState<DailySpark[]>(() => {
     try {
       const raw = localStorage.getItem('intech_generated_sparks');
       const extra = raw ? (JSON.parse(raw) as DailySpark[]) : [];
-      return [...extra, ...CURATED_SPARKS];
+      const validExtra = extra.filter((s) =>
+        [
+          'Computer Basics',
+          'Windows OS',
+          'MS Word',
+          'MS Excel',
+          'PowerPoint',
+          'HTML & CSS',
+          'JavaScript & React',
+          'Digital Career',
+        ].includes(s.topic)
+      );
+      return [...validExtra, ...CURATED_SPARKS];
     } catch {
       return CURATED_SPARKS;
     }
@@ -237,32 +163,33 @@ export default function App() {
   const [isGeneratingSparks, setIsGeneratingSparks] = useState(false);
   const [sparkGenError, setSparkGenError] = useState('');
 
-  // Modals & Preview Shuffle
-  const [previewSeed, setPreviewSeed] = useState(1);
-  const [activeLessonModule, setActiveLessonModule] = useState<LessonModule | null>(null);
-  const [briefingModalOpen, setBriefingModalOpen] = useState(false);
   const [shareStudioSpark, setShareStudioSpark] = useState<DailySpark | null>(null);
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [milestoneBannerDays, setMilestoneBannerDays] = useState<number | null>(null);
+  const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
 
-  // Parse URL deep link (?view=spark&spark=<id>) on mount
+  const openAuthModal = useCallback((mode: 'signin' | 'signup' = 'signin') => {
+    setAuthInitialMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  // URL Deep Linking (?view=courses&course=course02 | ?view=spark&spark=<id> | ?view=about | ?view=admin)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get('view');
     const sparkParam = params.get('spark');
+    const courseParam = params.get('course');
     if (viewParam === 'spark' && sparkParam) {
       setFocusedSparkId(sparkParam);
       setIsLockedSingleSpark(true);
       setSparkModalOpen(true);
     } else if (viewParam === 'courses') {
+      if (courseParam && COURSES_CATALOG.some((c) => c.id === courseParam)) {
+        setCourseInitialCourseId(courseParam as CourseCatalogItem['id']);
+      }
       setActiveTab('courses');
-    } else if (viewParam === 'quest') {
-      setActiveTab('quest');
-    } else if (viewParam === 'arcade') {
-      setActiveTab('arcade');
-    } else if (viewParam === 'plan') {
-      setActiveTab('plan');
+    } else if (viewParam === 'about') {
+      setActiveTab('about');
     } else if (viewParam === 'admin') {
       setPendingAdminDeepLink(true);
     }
@@ -294,31 +221,13 @@ export default function App() {
         }
       },
       () => {
-        // Use default config smoothly if doc doesn't exist yet
+        // Default config fallback
       }
     );
     return () => unsub();
   }, []);
 
-  // Listen to today's Daily Roll count
-  useEffect(() => {
-    const q = query(
-      collection(db, 'dailyRolls', String(currentDayNumber), 'completions'),
-      where('dayNumber', '>=', 1)
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setTodayRollCount(snap.size);
-      },
-      () => {
-        // Non-fatal
-      }
-    );
-    return () => unsub();
-  }, [currentDayNumber]);
-
-  // Firebase Auth listener + 90-day sliding window check
+  // Firebase Auth listener + 90-day session window + strict admin check
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user && !isSessionWithin90Days()) {
@@ -338,14 +247,12 @@ export default function App() {
 
       touchSessionWindow();
 
-      // Strict Admin Check: only verified e.iheanyinnamdi@gmail.com may access Admin Dashboard
       const adminFlag = Boolean(
         user.emailVerified &&
           (user.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()
       );
       setIsAdminUser(adminFlag);
 
-      // Load user profile if exists
       let loadedProfile: UserProfile | null = null;
       try {
         const userSnap = await getDoc(doc(db, 'users', user.uid));
@@ -353,17 +260,6 @@ export default function App() {
           const p = userSnap.data() as UserProfile;
           loadedProfile = p;
           setProfile(p);
-          setPlan({
-            lessonsPerDay: p.lessonsPerDay,
-            trackScope: p.trackScope,
-            startModule: p.startModule,
-            planStartDate: p.planStartDate,
-            hasStartedPlan: true,
-          });
-          setLearningGoals(p.learningGoals || '');
-          setCompletedDayNumbers(p.completedDayNumbers || []);
-          setCurrentStreak(p.currentStreak || 0);
-          setBestStreak(p.bestStreak || 0);
           setTotalXp(p.xp || 0);
         }
       } catch (err) {
@@ -385,7 +281,6 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Honor ?view=admin deep link only after verified admin status is confirmed, and guard route
   useEffect(() => {
     if (isAdminUser && pendingAdminDeepLink) {
       setActiveTab('admin');
@@ -430,7 +325,7 @@ export default function App() {
     return () => unsub();
   }, [firebaseUser, profile]);
 
-  // Log authenticated student site visit for admin traffic analytics (exclude admin clicks)
+  // Log authenticated student visits for admin traffic analytics (exclude admin clicks)
   useEffect(() => {
     if (!firebaseUser) return;
     if (activeTab === 'admin') return;
@@ -446,45 +341,13 @@ export default function App() {
     });
   }, [firebaseUser, activeTab]);
 
-  // Persist local learning states
   useEffect(() => {
     try {
-      localStorage.setItem('intech_plan_config', JSON.stringify(plan));
-      localStorage.setItem('intech_learning_goals', learningGoals);
-      localStorage.setItem('intech_completed_days', JSON.stringify(completedDayNumbers));
-      localStorage.setItem('intech_current_streak', String(currentStreak));
-      localStorage.setItem('intech_best_streak', String(bestStreak));
       localStorage.setItem('intech_total_xp', String(totalXp));
-      localStorage.setItem(
-        `intech_day_progress_${currentDayNumber}`,
-        JSON.stringify(dayProgress)
-      );
     } catch {
-      // Ignore storage errors
+      // Ignore storage error
     }
-  }, [
-    plan,
-    learningGoals,
-    completedDayNumbers,
-    currentStreak,
-    bestStreak,
-    totalXp,
-    currentDayNumber,
-    dayProgress,
-  ]);
-
-  // Computed Modules for Today (shuffled preview before starting plan; deterministic locked schedule once started)
-  const heroRecommendedModules = useMemo(() => {
-    if (!plan.hasStartedPlan) {
-      return getShuffledPreviewModules(plan.lessonsPerDay, plan.trackScope, previewSeed);
-    }
-    return getAssignedModulesForDay(plan, currentDayNumber);
-  }, [plan, previewSeed, currentDayNumber]);
-
-  const questAssignedModules = useMemo(
-    () => getAssignedModulesForDay(plan, currentDayNumber),
-    [plan, currentDayNumber]
-  );
+  }, [totalXp]);
 
   const featuredSpark = sparks[0] ?? CURATED_SPARKS[0];
 
@@ -493,24 +356,12 @@ export default function App() {
     [savedSparksMap]
   );
 
-  // Sync user profile + publicStreaks helper
-  const syncUserCloudStats = useCallback(
-    async (nextStats: {
-      completedDayNumbers?: number[];
-      currentStreak?: number;
-      bestStreak?: number;
-      totalModulesCompleted?: number;
-      xp?: number;
-      lessonsPerDay?: number;
-      trackScope?: TrackScope;
-      startModule?: number;
-      planStartDate?: string;
-      learningGoals?: string;
-    }) => {
+  const syncUserXp = useCallback(
+    async (nextXp: number) => {
       if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
       const merged: UserProfile = {
         ...profile,
-        ...nextStats,
+        xp: nextXp,
       };
       setProfile(merged);
 
@@ -523,7 +374,7 @@ export default function App() {
           currentStreak: merged.currentStreak,
           bestStreak: merged.bestStreak,
           totalModulesCompleted: merged.totalModulesCompleted,
-          xp: merged.xp,
+          xp: nextXp,
           lessonsPerDay: merged.lessonsPerDay,
           trackScope: merged.trackScope,
           startModule: merged.startModule,
@@ -538,7 +389,7 @@ export default function App() {
           currentStreak: merged.currentStreak,
           bestStreak: merged.bestStreak,
           totalModulesCompleted: merged.totalModulesCompleted,
-          xp: merged.xp,
+          xp: nextXp,
           trackScope: merged.trackScope,
           updatedAt: serverTimestamp(),
         });
@@ -550,169 +401,17 @@ export default function App() {
     [firebaseUser, profile]
   );
 
-  const handleUpdatePlan = (nextPlan: LearningPlanConfig) => {
-    setPlan(nextPlan);
-    void syncUserCloudStats({
-      lessonsPerDay: nextPlan.lessonsPerDay,
-      trackScope: nextPlan.trackScope,
-      startModule: nextPlan.startModule,
-      planStartDate: nextPlan.planStartDate,
-    });
-    if (firebaseUser && firebaseUser.emailVerified && !isAdminUser) {
-      void syncStudentActivity(firebaseUser, profile, nextPlan.trackScope, {
-        activeTrack: nextPlan.trackScope,
-      });
-    }
-  };
-
-  const handleUpdateGoals = (goals: string) => {
-    setLearningGoals(goals);
-    void syncUserCloudStats({ learningGoals: goals });
-  };
-
   const handleAwardXp = useCallback(
     (amount: number) => {
       setTotalXp((prev) => {
         const nextXp = prev + amount;
-        void syncUserCloudStats({ xp: nextXp });
+        void syncUserXp(nextXp);
         return nextXp;
       });
     },
-    [syncUserCloudStats]
+    [syncUserXp]
   );
 
-  const handleToggleModuleIndex = async (idx: number) => {
-    const exists = dayProgress.completedModuleIndices.includes(idx);
-    const nextIndices = exists
-      ? dayProgress.completedModuleIndices.filter((i) => i !== idx)
-      : [...dayProgress.completedModuleIndices, idx];
-
-    const targetCount = questAssignedModules.length || plan.lessonsPerDay;
-    const isNowDayComplete = nextIndices.length >= targetCount;
-    const nextDayProgress: UserDayProgress = {
-      ...dayProgress,
-      uid: firebaseUser?.uid ?? 'local',
-      dayNumber: currentDayNumber,
-      completedModuleIndices: nextIndices,
-      targetLessonCount: targetCount,
-      isDayCompleted: isNowDayComplete,
-    };
-
-    setDayProgress(nextDayProgress);
-
-    const moduleXp = questAssignedModules[idx]?.xpReward ?? 120;
-    const nextXp = Math.max(0, totalXp + (exists ? -moduleXp : moduleXp));
-    setTotalXp(nextXp);
-
-    if (!exists) {
-      playTone('success', false);
-    }
-
-    let nextCompletedDays = completedDayNumbers;
-    let nextStreak = currentStreak;
-    let nextBest = bestStreak;
-
-    if (isNowDayComplete && !completedDayNumbers.includes(currentDayNumber)) {
-      nextCompletedDays = [...completedDayNumbers, currentDayNumber];
-      nextStreak = currentStreak + 1;
-      nextBest = Math.max(bestStreak, nextStreak);
-      setCompletedDayNumbers(nextCompletedDays);
-      setCurrentStreak(nextStreak);
-      setBestStreak(nextBest);
-
-      if (nextStreak === 7 || nextStreak === 30 || nextStreak === 100) {
-        playTone('milestone', false);
-        setMilestoneBannerDays(nextStreak);
-      }
-    }
-
-    if (!plan.hasStartedPlan) {
-      setPlan((prev) => ({ ...prev, hasStartedPlan: true }));
-    }
-
-    // Cloud Sync Day + Profile + Daily Roll
-    if (firebaseUser && firebaseUser.emailVerified && profile) {
-      try {
-        const batch = writeBatch(db);
-        batch.set(
-          doc(db, 'users', firebaseUser.uid, 'days', String(currentDayNumber)),
-          {
-            uid: firebaseUser.uid,
-            dayNumber: currentDayNumber,
-            completedModuleIndices: nextIndices,
-            targetLessonCount: targetCount,
-            isDayCompleted: isNowDayComplete,
-            briefingCompleted: nextDayProgress.briefingCompleted,
-            updatedAt: serverTimestamp(),
-          }
-        );
-
-        if (isNowDayComplete) {
-          batch.set(
-            doc(db, 'dailyRolls', String(currentDayNumber), 'completions', firebaseUser.uid),
-            {
-              uid: firebaseUser.uid,
-              username: profile.username,
-              dayNumber: currentDayNumber,
-              trackScope: plan.trackScope,
-              completedAt: serverTimestamp(),
-            }
-          );
-        }
-        await batch.commit();
-
-        await syncUserCloudStats({
-          completedDayNumbers: nextCompletedDays,
-          currentStreak: nextStreak,
-          bestStreak: nextBest,
-          totalModulesCompleted:
-            (profile.totalModulesCompleted || 0) + (exists ? -1 : 1),
-          xp: nextXp,
-        });
-      } catch (err) {
-        handleFirestoreError(
-          err,
-          OperationType.WRITE,
-          `users/${firebaseUser.uid}/days/${currentDayNumber}`
-        );
-      }
-    }
-  };
-
-  const handleCompleteBriefing = async () => {
-    if (dayProgress.briefingCompleted) return;
-    const nextProgress = { ...dayProgress, briefingCompleted: true };
-    setDayProgress(nextProgress);
-    const nextXp = totalXp + 25;
-    setTotalXp(nextXp);
-    playTone('success', false);
-
-    if (firebaseUser && firebaseUser.emailVerified && profile) {
-      try {
-        await setDoc(
-          doc(db, 'users', firebaseUser.uid, 'days', String(currentDayNumber)),
-          {
-            uid: firebaseUser.uid,
-            dayNumber: currentDayNumber,
-            completedModuleIndices: nextProgress.completedModuleIndices,
-            targetLessonCount: questAssignedModules.length || plan.lessonsPerDay,
-            isDayCompleted: nextProgress.isDayCompleted,
-            briefingCompleted: true,
-            updatedAt: serverTimestamp(),
-          }
-        );
-        await syncUserCloudStats({ xp: nextXp });
-      } catch (err) {
-        handleFirestoreError(
-          err,
-          OperationType.WRITE,
-          `users/${firebaseUser.uid}/days/${currentDayNumber}`
-        );
-      }
-    }
-  };
-
-  // Spark Save / Like / Note Persistence (Local + Cloud)
   const persistSparkState = async (spark: DailySpark, patch: Partial<SavedSparkState>) => {
     const existing: SavedSparkState = savedSparksMap[spark.id] ?? {
       sparkId: spark.id,
@@ -798,7 +497,7 @@ export default function App() {
       });
       if (!response.ok) {
         const errBody = (await response.json().catch(() => ({}))) as { error?: string };
-        setSparkGenError(errBody.error || 'Could not generate fresh Sparks right now.');
+        setSparkGenError(errBody.error || 'Could not generate fresh tips right now.');
         return;
       }
       const data = (await response.json()) as { sparks?: DailySpark[] };
@@ -818,101 +517,80 @@ export default function App() {
         playTone('success', false);
       }
     } catch {
-      setSparkGenError('Network error while generating fresh Sparks.');
+      setSparkGenError('Network error while generating fresh tips.');
     } finally {
       setIsGeneratingSparks(false);
-    }
-  };
-
-  const activeBriefing = useMemo(
-    () => getDailyBriefingText(currentDayNumber, questAssignedModules),
-    [currentDayNumber, questAssignedModules]
-  );
-
-  const liveActiveLearners = appConfig.activeLearnersBaseline + todayRollCount;
-
-  const openModuleById = (mod: LessonModule) => {
-    setActiveLessonModule(mod);
-    if (firebaseUser && firebaseUser.emailVerified && !isAdminUser) {
-      void syncStudentActivity(firebaseUser, profile, plan.trackScope, {
-        currentCourseCode: mod.trackLabel,
-        currentCourseTitle: 'Daily Learning Quest',
-        currentModuleTitle: mod.title,
-        enrolledCourseLabel: 'Daily Learning Quest',
-      });
     }
   };
 
   const handleCourseStudyModuleChange = useCallback(
     (courseCode: string, courseTitle: string, moduleTitle: string) => {
       if (!firebaseUser || !firebaseUser.emailVerified || isAdminUser) return;
-      void syncStudentActivity(firebaseUser, profile, plan.trackScope, {
+      void syncStudentActivity(firebaseUser, profile, 'all', {
         currentCourseCode: courseCode,
         currentCourseTitle: courseTitle,
         currentModuleTitle: moduleTitle,
         enrolledCourseLabel: `${courseCode}: ${courseTitle}`,
       });
     },
-    [firebaseUser, isAdminUser, profile, plan.trackScope]
+    [firebaseUser, isAdminUser, profile]
   );
 
   const handleCourseTestSubmitted = useCallback(
     (payload: RecordTestAttemptInput) => {
       if (!firebaseUser || !firebaseUser.emailVerified) return;
-      void recordTestAttempt(firebaseUser, profile, plan.trackScope, payload);
+      void recordTestAttempt(firebaseUser, profile, 'all', payload);
     },
-    [firebaseUser, profile, plan.trackScope]
+    [firebaseUser, profile]
   );
 
-  const activeModuleCompleted = activeLessonModule
-    ? questAssignedModules.findIndex((m) => m.id === activeLessonModule.id) >= 0 &&
-      dayProgress.completedModuleIndices.includes(
-        questAssignedModules.findIndex((m) => m.id === activeLessonModule.id)
-      )
-    : false;
-
-  const handleToggleActiveModalModule = () => {
-    if (!activeLessonModule) return;
-    const idxInQuest = questAssignedModules.findIndex((m) => m.id === activeLessonModule.id);
-    if (idxInQuest >= 0) {
-      void handleToggleModuleIndex(idxInQuest);
-    } else {
-      handleAwardXp(activeLessonModule.xpReward);
-      playTone('success', false);
-    }
+  const openCourseAt = (
+    courseId: CourseCatalogItem['id'] = 'course01',
+    moduleId: string | null = null,
+    setId: CourseTestSetId | null = null,
+    quizMode: 'practice' | 'exam' | null = null
+  ) => {
+    const targetCourse = getCourseById(courseId);
+    setCourseInitialCourseId(targetCourse.id);
+    setCourseInitialModuleId(moduleId ?? targetCourse.modules[0].id);
+    setCourseInitialSetId(setId);
+    setCourseInitialQuizMode(quizMode);
+    setActiveTab('courses');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navItems: Array<{ id: NavTab; label: string }> = [
+  const navLinks: Array<{ id: NavTab; label: string }> = [
     { id: 'home', label: 'Home' },
-    { id: 'courses', label: 'Course 01' },
-    { id: 'quest', label: "Today's Quest" },
-    { id: 'plan', label: 'My Plan' },
-    { id: 'arcade', label: 'Arcade' },
+    { id: 'courses', label: 'Courses' },
     { id: 'about', label: 'About' },
     ...(isAdminUser ? [{ id: 'admin' as NavTab, label: 'Admin' }] : []),
   ];
 
+  const featuredLiked = Boolean(savedSparksMap[featuredSpark.id]?.liked);
+  const starterCourse = COURSES_CATALOG[0];
+  const activeHomeCourse = getCourseById(homeSelectedCourseId);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#050807] dark:text-slate-100 pb-16 md:pb-0">
-      {/* Top Announcement Strip (subtle, no pulsing dots or fake telemetry) */}
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#050807] dark:text-slate-100 pb-20 md:pb-0">
+      {/* Subtle Top Announcement Strip */}
       {appConfig.announcement && (
-        <div className="border-b border-slate-200 dark:border-emerald-950/60 bg-emerald-500/10 px-4 py-1.5 text-center text-xs text-emerald-900 dark:text-emerald-200">
+        <div className="border-b border-slate-200 dark:border-emerald-950/60 bg-emerald-500/10 px-4 py-2 text-center text-xs font-medium text-emerald-900 dark:text-emerald-200">
           {appConfig.announcement}
         </div>
       )}
 
-      {/* Top Navigation Bar (Strict 3-Zone Contract) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/90 dark:bg-[#050807]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Crisp minimal brand mark + wordmark */}
+      {/* Clean 3-Zone Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-8">
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('home')}
             className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
           >
             <svg
-              width="26"
-              height="26"
+              width="28"
+              height="28"
               viewBox="0 0 28 28"
               fill="none"
               aria-hidden="true"
@@ -924,28 +602,28 @@ export default function App() {
                 width="24"
                 height="24"
                 rx="6"
-                className="fill-emerald-500/15 stroke-emerald-500"
-                strokeWidth="1.75"
+                className="fill-emerald-500/20 stroke-emerald-500"
+                strokeWidth="2"
               />
               <path
                 d="M9 18.5V9.5M14 18.5V12.5M19 18.5V9.5L14 13.5"
                 className="stroke-emerald-500"
-                strokeWidth="2"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="text-base md:text-lg font-bold font-display tracking-tight whitespace-nowrap shrink-0">
+            <span className="text-base sm:text-lg font-extrabold font-display tracking-tight whitespace-nowrap shrink-0">
               Intech Digital Academy
             </span>
           </button>
 
-          {/* Zone 2: Clean single-line text nav links */}
+          {/* Zone 2: Clean Single-Line Nav Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-6 text-sm font-semibold"
           >
-            {navItems.map((item) => {
+            {navLinks.map((item) => {
               const active = activeTab === item.id;
               return (
                 <button
@@ -954,7 +632,7 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                   className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                     active
-                      ? 'border-emerald-500 text-slate-900 dark:text-white font-semibold'
+                      ? 'border-emerald-500 text-slate-900 dark:text-white'
                       : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -962,20 +640,6 @@ export default function App() {
                 </button>
               );
             })}
-          </nav>
-
-          {/* Zone 3: Utility triggers + Primary Profile/Quest Action */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCmdKOpen(true)}
-              aria-label="Open Search Command Palette"
-              className="min-h-10 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-emerald-500/50 transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline font-mono">Cmd+K</span>
-            </button>
-
             <button
               type="button"
               onClick={() => {
@@ -983,374 +647,340 @@ export default function App() {
                 setFocusedSparkId(null);
                 setSparkModalOpen(true);
               }}
-              aria-label={`Saved Sparks (${savedSparksList.length})`}
-              className="min-h-10 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] text-xs font-medium hover:border-emerald-500/50 transition-colors flex items-center gap-1.5 tabular-nums whitespace-nowrap shrink-0"
+              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
             >
-              <Bookmark className="w-3.5 h-3.5 text-emerald-500" />
-              <span>{savedSparksList.length}</span>
+              Daily Sparks
+            </button>
+          </nav>
+
+          {/* Zone 3: Compact Utility + Primary Sign-In Action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCmdKOpen(true)}
+              aria-label="Search modules and tips"
+              className="min-h-10 min-w-10 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-500/60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Search className="w-4 h-4" />
+              <span className="hidden lg:inline font-mono">Search</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
               aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="min-h-10 min-w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] flex items-center justify-center hover:border-emerald-500/50 transition-colors shrink-0"
+              className="min-h-10 min-w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] flex items-center justify-center hover:border-emerald-500/60 transition-colors shrink-0"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
             <button
               type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              onClick={() => openAuthModal('signin')}
+              className="min-h-10 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <UserIcon className="w-3.5 h-3.5" />
-              <span>{profile ? `@${profile.username}` : firebaseUser ? 'Profile' : 'Sign In'}</span>
+              <UserIcon className="w-4 h-4" />
+              <span>{profile ? `@${profile.username}` : firebaseUser ? 'Account' : 'Sign In'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Milestone Celebration Banner */}
-      {milestoneBannerDays !== null && (
-        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 pt-4">
-          <div className="rounded-2xl border border-emerald-500/50 bg-emerald-500/15 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Award className="w-6 h-6 text-emerald-500 shrink-0" />
-              <div>
-                <p className="text-sm font-bold font-display">
-                  Milestone Unlocked: {milestoneBannerDays}-Day Streak Badge
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Share your milestone with the Intech Digital Academy WhatsApp cohort!
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Day ${milestoneBannerDays} done ✅ — just unlocked my ${milestoneBannerDays}-Day Badge on Intech Digital Academy!`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-9 px-3.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold"
-              >
-                Share on WhatsApp
-              </a>
-              <button
-                type="button"
-                onClick={() => setMilestoneBannerDays(null)}
-                className="min-h-9 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300"
-              >
-                Dismiss
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 md:py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 md:py-10">
         {activeTab === 'home' && (
-          <div className="space-y-12">
-            {/* 1. Futuristic Hero Sanctuary Split */}
+          <div className="space-y-10 sm:space-y-12">
+            {/* 1. Bold Hero Sanctuary */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 md:p-10 flex flex-col justify-between gap-6">
+              <div className="lg:col-span-7 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6">
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                      Daily Learning Sanctuary
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      Nigeria Digital &amp; Web Skills Academy
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {liveActiveLearners.toLocaleString()} active learners
+                    <span className="tabular-nums font-medium">
+                      {appConfig.activeLearnersBaseline.toLocaleString()}+ Nigerian learners
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {todayRollCount} completed Day {currentDayNumber} today
+                    <span className="tabular-nums font-medium">
+                      3 Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Qs
                     </span>
                   </div>
 
-                  <h1 className="text-3xl md:text-5xl font-bold font-display tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]">
-                    Master modern tech skills through one focused daily quest.
+                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+                    Start with Computer &amp; Office Mastery. Advance into Web Development.
                   </h1>
 
-                  <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                    Build durable fluency across Web Development, AI Engineering, UI/UX Design, and Cloud Systems. Pick 1 to 12 modules per day, listen with the Zipphora Voice Tutor, and test recall in the Tech Arcade.
+                  <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                    Built for Nigerian students, NYSC corps members, job seekers, and business owners. New to tech or updating your skills? Start with our recommended{' '}
+                    <strong className="text-slate-900 dark:text-white">Course 01</strong> (Computer, Windows OS &amp; MS-Office), then level up into{' '}
+                    <strong className="text-slate-900 dark:text-white">Courses 02 &amp; 03</strong> (HTML5, CSS3, JavaScript &amp; React).
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!plan.hasStartedPlan) {
-                        handleUpdatePlan({ ...plan, hasStartedPlan: true });
-                      }
-                      setActiveTab('quest');
-                    }}
-                    className="min-h-11 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
-                  >
-                    <span>
-                      {plan.hasStartedPlan
-                        ? `Continue Day ${currentDayNumber} Quest`
-                        : 'Start My Learning Plan'}
-                    </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+                  {firebaseUser ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
+                        className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <span>Start Course 01 (Recommended)</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt('course02', COURSES_CATALOG[1].modules[0].id, null, null)
+                        }
+                        className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <BookOpen className="w-4 h-4 text-emerald-500" />
+                        <span>Explore Web Dev Courses</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openAuthModal('signup')}
+                        className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <span>Sign Up to Start Learning</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
+                        className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <BookOpen className="w-4 h-4 text-emerald-500" />
+                        <span>Preview Course 01 (Recommended)</span>
+                      </button>
+                    </>
+                  )}
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsLockedSingleSpark(false);
-                      setFocusedSparkId(null);
-                      setSparkModalOpen(true);
-                    }}
-                    className="min-h-11 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-sm font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-2"
+                    onClick={() =>
+                      openCourseAt('course01', starterCourse.modules[0].id, 'setA', 'practice')
+                    }
+                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
                   >
-                    <Sparkles className="w-4 h-4 text-emerald-500" />
-                    <span>Explore Daily Sparks</span>
+                    <ClipboardCheck className="w-4 h-4 text-emerald-500" />
+                    <span>Practice Questions Free</span>
                   </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden relative min-h-[280px] bg-slate-900">
+              <div className="lg:col-span-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 overflow-hidden relative min-h-[240px] sm:min-h-[300px] bg-slate-900">
                 <img
                   src="/src/assets/images/hero_sanctuary_academy_1796045092101.jpg"
-                  alt="Intech Digital Academy Obsidian Study Sanctuary"
+                  alt="Intech Digital Academy Nigeria Study Sanctuary"
                   referrerPolicy="no-referrer"
                   className="w-full h-full lg:h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5 space-y-1 text-white">
-                  <p className="text-xs font-semibold text-emerald-400">
-                    Day {currentDayNumber} Snapshot
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 space-y-1.5 text-white">
+                  <p className="text-xs font-bold text-emerald-400">
+                    Recommended Starting Course · Course 01
                   </p>
-                  <p className="text-sm font-medium text-slate-100">
-                    {plan.hasStartedPlan
-                      ? `Locked to ${TRACK_OPTIONS.find((t) => t.id === plan.trackScope)?.label} · ${plan.lessonsPerDay}/day`
-                      : 'Previewing randomized daily modules — customize your track below.'}
+                  <p className="text-base sm:text-lg font-extrabold font-display leading-snug">
+                    {starterCourse.title}
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    Best starter &amp; skill refresher · Plus Web Dev Courses 02 &amp; 03 (HTML5, CSS3, JS &amp; React)
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* 2. Live Recommended Lessons Preview + Plan Customizer */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 md:p-8 space-y-6">
+            {/* 2. Academy Course Catalog (3 Courses + Module Quick-Launch) */}
+            <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-bold font-display">
-                    {plan.hasStartedPlan
-                      ? `Today's Assigned Quest (Day ${currentDayNumber})`
-                      : "Today's Recommended Lesson Preview"}
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    Academy Curriculum · 3 Structured Courses
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
+                    Start with Course 01 (Recommended) or Advance into Web Development
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {plan.hasStartedPlan
-                      ? 'Your daily modules are locked to your active track. Switch plans anytime.'
-                      : 'Randomized preview until you lock your plan — shuffle or adjust pace below.'}
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Every course includes full syllabus notes, built-in audio lessons, and two 50-question sets (Set A &amp; Set B) per module.
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {!plan.hasStartedPlan && (
-                    <button
-                      type="button"
-                      onClick={() => setPreviewSeed((s) => s + 1)}
-                      className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Shuffle Preview</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('plan')}
-                    className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
-                  >
-                    Full Plan Customizer
-                  </button>
-                </div>
-              </div>
-
-              {/* Inline Plan Controls (1-12 Pace & Track Switcher) */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#080D0B] p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="home-track-select"
-                    className="block text-xs font-semibold text-slate-500 dark:text-slate-400"
-                  >
-                    Active Track
-                  </label>
-                  <select
-                    id="home-track-select"
-                    value={plan.trackScope}
-                    onChange={(e) =>
-                      handleUpdatePlan({
-                        ...plan,
-                        trackScope: e.target.value as TrackScope,
-                        startModule: 1,
-                      })
-                    }
-                    className="w-full min-h-10 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] px-3 text-xs font-medium"
-                  >
-                    {TRACK_OPTIONS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs font-semibold">
-                    <span className="text-slate-500 dark:text-slate-400">Daily Pace (1–12)</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {plan.lessonsPerDay} modules/day
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={12}
-                    value={plan.lessonsPerDay}
-                    onChange={(e) =>
-                      handleUpdatePlan({
-                        ...plan,
-                        lessonsPerDay: Number(e.target.value),
-                      })
-                    }
-                    aria-label="Daily modules pace"
-                    className="w-full accent-emerald-500"
-                  />
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleUpdatePlan({ ...plan, hasStartedPlan: !plan.hasStartedPlan });
-                    }}
-                    className="w-full md:w-auto min-h-10 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/25 transition-colors"
-                  >
-                    {plan.hasStartedPlan ? 'Unlock & Switch Plan' : 'Lock This Plan'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Preview Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {heroRecommendedModules.map((mod) => (
-                  <article
-                    key={mod.id}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          Module {mod.moduleNumber}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{mod.trackLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{mod.durationMinutes} min</span>
-                      </div>
-                      <h3 className="text-base font-bold font-display">{mod.title}</h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {mod.summary}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => openModuleById(mod)}
-                      className="min-h-10 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center justify-center gap-2"
-                    >
-                      <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Read &amp; Listen</span>
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {/* 2b. Course 01: Introduction to Computer, Windows OS & MS-Office Software */}
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 md:p-8 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    {COURSE_01_INFO.code} · 5 Modules · 500 Test Questions (Set A &amp; B)
-                  </p>
-                  <h2 className="text-xl font-bold font-display">{COURSE_01_INFO.title}</h2>
-                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCourseInitialModuleId(null);
-                    setCourseInitialSetId(null);
-                    setActiveTab('courses');
-                  }}
-                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
+                  onClick={() =>
+                    firebaseUser
+                      ? openCourseAt('course01', starterCourse.modules[0].id, null, null)
+                      : openAuthModal('signup')
+                  }
+                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>Open Course 01</span>
+                  <span>{firebaseUser ? 'Open Course Workspace' : 'Sign Up to Start Course'}</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {COURSE_01_MODULES.map((cm) => (
-                  <button
-                    key={cm.id}
-                    type="button"
-                    onClick={() => {
-                      setCourseInitialModuleId(cm.id);
-                      setCourseInitialSetId(null);
-                      setActiveTab('courses');
-                    }}
-                    className="text-left rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-4 hover:border-emerald-500/60 transition-colors flex flex-col justify-between gap-2 min-h-11"
+              {/* 3 Course Cards */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {COURSES_CATALOG.map((course) => (
+                  <article
+                    key={course.id}
+                    className={`rounded-2xl border-2 p-5 flex flex-col justify-between gap-4 transition-colors ${
+                      course.recommended
+                        ? 'border-emerald-500 bg-emerald-500/5 dark:bg-emerald-500/8'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500/60'
+                    }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                          Module {cm.romanNumeral}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          {course.code} · {course.recommended ? 'Recommended Starter & Refresher' : course.trackLabel}
                         </span>
-                        <span className="tabular-nums font-mono">p. {cm.pageRef}</span>
+                        <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                          {course.totalModules} Mods · {course.totalQuestions} Qs
+                        </span>
                       </div>
-                      <p className="text-sm font-bold font-display leading-snug">{cm.title}</p>
+                      <h3 className="text-lg font-extrabold font-display leading-snug text-slate-900 dark:text-white">
+                        {course.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {course.audienceNote}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      Set A (50 Qs) · Set B (50 Qs)
-                    </p>
-                  </button>
+
+                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 dark:border-slate-800/80">
+                      <button
+                        type="button"
+                        onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
+                        className="min-h-10 px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>{firebaseUser ? 'Study Course' : 'Preview Course'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
+                        }
+                        className="min-h-10 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors flex items-center justify-center"
+                      >
+                        Practice Qs
+                      </button>
+                    </div>
+                  </article>
                 ))}
+              </div>
+
+              {/* Quick Module Browser for Selected Course */}
+              <div className="pt-2 space-y-4 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    {COURSES_CATALOG.map((course) => {
+                      const active = course.id === activeHomeCourse.id;
+                      return (
+                        <button
+                          key={course.id}
+                          type="button"
+                          onClick={() => setHomeSelectedCourseId(course.id)}
+                          className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
+                            active
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-slate-700 dark:text-slate-300 hover:border-emerald-500/60'
+                          }`}
+                        >
+                          {course.code}: {course.shortTitle}
+                          {course.recommended ? ' (Recommended)' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    Showing {activeHomeCourse.totalModules} modules ·{' '}
+                    {activeHomeCourse.totalQuestions} questions
+                  </span>
+                </div>
+
+                <div
+                  className={`grid grid-cols-1 md:grid-cols-2 ${
+                    activeHomeCourse.modules.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5'
+                  } gap-3.5`}
+                >
+                  {activeHomeCourse.modules.map((cm) => (
+                    <article
+                      key={cm.id}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/70 transition-colors"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                            Module {cm.romanNumeral}
+                          </span>
+                          <span className="tabular-nums font-mono">100 Qs</span>
+                        </div>
+                        <h3 className="text-base font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                          {cm.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {cm.subtitle}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => openCourseAt(activeHomeCourse.id, cm.id, null, null)}
+                          className="min-h-10 px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>{firebaseUser ? 'Study' : 'Preview'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt(activeHomeCourse.id, cm.id, 'setA', 'practice')
+                          }
+                          className="min-h-10 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors flex items-center justify-center"
+                        >
+                          Practice
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
             </section>
 
-            {/* 3. Featured Daily Spark Preview Card (with Floating Quick-Save Button in Header) + Games Spotlight */}
+            {/* 3. Featured Daily Spark + Nigerian WhatsApp Community */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Featured Micro-Lesson Daily Spark Card */}
-              <article className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
+              {/* Featured Daily Spark */}
+              <article className="lg:col-span-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
                 <div className="relative h-44 bg-slate-900">
                   <img
                     src="/src/assets/images/spark_sanctuary_backdrop_1796045093921.jpg"
-                    alt="Daily Spark Obsidian Sanctuary Backdrop"
+                    alt="Daily Spark Tip Backdrop"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/30" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/35" />
 
-                  {/* Floating Quick-Save Button in Card Header */}
-                  <div className="absolute top-4 left-5 right-5 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-emerald-300">
-                      Featured Daily Spark · {featuredSpark.topic}
+                  <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-emerald-300">
+                      Daily Spark · {featuredSpark.topic}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleToggleSparkSave(featuredSpark)}
                       aria-pressed={Boolean(savedSparksMap[featuredSpark.id]?.saved)}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-lg ${
+                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shadow-lg ${
                         savedSparksMap[featuredSpark.id]?.saved
                           ? 'bg-emerald-500 text-slate-950'
-                          : 'bg-black/75 text-white border border-white/20 hover:border-emerald-400'
+                          : 'bg-black/80 text-white border border-white/25 hover:border-emerald-400'
                       }`}
                     >
                       <Bookmark
@@ -1364,14 +994,14 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="absolute bottom-4 left-5 right-5">
-                    <p className="text-xs text-slate-300">{featuredSpark.reference}</p>
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <p className="text-xs font-medium text-slate-300">{featuredSpark.reference}</p>
                   </div>
                 </div>
 
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-2">
-                    <h2 className="text-lg md:text-xl font-bold font-display leading-snug">
+                    <h2 className="text-lg sm:text-xl font-extrabold font-display leading-snug">
                       {featuredSpark.tipText}
                     </h2>
                     <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -1382,19 +1012,34 @@ export default function App() {
                   <div className="flex flex-wrap gap-2.5 pt-2">
                     <button
                       type="button"
+                      onClick={() => handleToggleSparkLike(featuredSpark)}
+                      aria-pressed={featuredLiked}
+                      className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 ${
+                        featuredLiked
+                          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] hover:border-emerald-500/60'
+                      }`}
+                    >
+                      <ThumbsUp className={`w-3.5 h-3.5 ${featuredLiked ? 'fill-current' : ''}`} />
+                      <span>{featuredLiked ? 'Upvoted' : 'Upvote'}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => {
                         setIsLockedSingleSpark(false);
                         setFocusedSparkId(null);
                         setSparkModalOpen(true);
                       }}
-                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
+                      className="min-h-11 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
                     >
-                      Open Sparks Feed
+                      Browse All Sparks
                     </button>
+
                     <button
                       type="button"
                       onClick={() => setShareStudioSpark(featuredSpark)}
-                      className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
+                      className="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
                     >
                       <Share2 className="w-3.5 h-3.5" />
                       <span>Share Card</span>
@@ -1403,154 +1048,76 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Games Spotlight Banner */}
-              <article className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
-                <div className="relative h-44 bg-slate-900">
-                  <img
-                    src="/src/assets/images/game_banner_code_completion_1796045092722.jpg"
-                    alt="Tech Arcade Spotlight Banner"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                  <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-slate-200">
-                    <span className="font-semibold text-emerald-400">
-                      Gamified Tech Arcade
-                    </span>
-                    <span>3 Playable Skill Modes</span>
-                  </div>
+              {/* Dedicated Nigerian WhatsApp Community Card */}
+              <article className="lg:col-span-6 rounded-2xl border-2 border-emerald-500/45 bg-emerald-500/10 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div className="space-y-3">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Nigeria Student Study Group
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-slate-50 leading-tight">
+                    {appConfig.cohortBannerTitle}
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {appConfig.cohortBannerSubtitle}
+                  </p>
                 </div>
 
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <h2 className="text-lg md:text-xl font-bold font-display">
-                      Turn syntax &amp; architecture recall into high-momentum play.
-                    </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Challenge yourself in Fill the Stack (Beginner to Architect), 60-Second Tech Blitz, and the 3-lane Skill Surf quiz runner.
-                    </p>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <div className="rounded-xl border border-emerald-500/30 bg-white/70 dark:bg-[#080D0B] p-3.5">
+                      Ask questions on MS Office, HTML/CSS, JavaScript &amp; Windows
+                    </div>
+                    <div className="rounded-xl border border-emerald-500/30 bg-white/70 dark:bg-[#080D0B] p-3.5">
+                      Share your 50-question module test milestones
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2.5 pt-2">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <a
+                      href={appConfig.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto min-h-12 px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Join WhatsApp Community</span>
+                    </a>
                     <button
                       type="button"
-                      onClick={() => {
-                        setArcadeInitialGame(null);
-                        setActiveTab('arcade');
-                      }}
-                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
+                      onClick={() => openAuthModal(firebaseUser ? 'signin' : 'signup')}
+                      className="w-full sm:w-auto min-h-12 px-5 py-3 rounded-xl border-2 border-emerald-500/40 bg-white/80 dark:bg-[#0B110F] text-sm font-bold hover:border-emerald-500 transition-colors"
                     >
-                      <Gamepad2 className="w-4 h-4" />
-                      <span>Enter Tech Arcade</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setArcadeInitialGame('skill-surf');
-                        setActiveTab('arcade');
-                      }}
-                      className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold hover:border-emerald-500/60 transition-colors"
-                    >
-                      Play Skill Surf
+                      {firebaseUser ? 'View Student Account' : 'Create Free Account'}
                     </button>
                   </div>
                 </div>
               </article>
             </section>
-
-            {/* 4. Dedicated Official WhatsApp Community Section */}
-            <section className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-6 md:p-8 flex flex-wrap items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl">
-                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  Daily Accountability Cohort
-                </p>
-                <h2 className="text-xl md:text-2xl font-bold font-display text-slate-900 dark:text-slate-50">
-                  {appConfig.cohortBannerTitle}
-                </h2>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {appConfig.cohortBannerSubtitle}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={appConfig.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Join Our WhatsApp Community</span>
-                </a>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `Day ${currentDayNumber} check-in ✅ — building my daily tech skills at Intech Digital Academy!`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-11 px-4 py-2.5 rounded-xl border border-emerald-500/40 bg-white/70 dark:bg-[#0B110F] text-sm font-semibold hover:border-emerald-500 transition-colors flex items-center gap-2"
-                >
-                  <span>Share Check-In</span>
-                </a>
-              </div>
-            </section>
           </div>
         )}
 
         {activeTab === 'courses' && (
-          <Course01View
+          <CourseWorkspaceView
             onAwardXp={(xp) => handleAwardXp(xp)}
             totalXp={totalXp}
             isSignedIn={Boolean(firebaseUser)}
-            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
+            initialCourseId={courseInitialCourseId}
             initialModuleId={courseInitialModuleId}
             initialSetId={courseInitialSetId}
+            initialQuizMode={courseInitialQuizMode}
             onStudyModuleChange={handleCourseStudyModuleChange}
             onTestSubmitted={handleCourseTestSubmitted}
           />
         )}
 
-        {activeTab === 'quest' && (
-          <DailyQuestView
-            dayNumber={currentDayNumber}
-            assignedModules={questAssignedModules}
-            completedModuleIndices={dayProgress.completedModuleIndices}
-            briefingCompleted={dayProgress.briefingCompleted}
-            currentStreak={currentStreak}
-            bestStreak={bestStreak}
-            totalXp={totalXp}
-            isSignedIn={Boolean(firebaseUser)}
-            emailVerified={Boolean(firebaseUser?.emailVerified)}
-            userId={firebaseUser?.uid ?? null}
-            username={profile?.username ?? null}
-            onOpenModule={openModuleById}
-            onToggleModuleIndex={(idx) => void handleToggleModuleIndex(idx)}
-            onOpenBriefing={() => setBriefingModalOpen(true)}
-            onOpenAuth={() => setAuthModalOpen(true)}
-          />
-        )}
-
-        {activeTab === 'plan' && (
-          <LearningPlanView
-            plan={plan}
-            learningGoals={learningGoals}
-            onUpdatePlan={handleUpdatePlan}
-            onUpdateGoals={handleUpdateGoals}
-            onOpenModule={openModuleById}
-            onGoToQuest={() => setActiveTab('quest')}
-          />
-        )}
-
-        {activeTab === 'arcade' && (
-          <TechArcadeView
-            initialGame={arcadeInitialGame}
-            onAwardXp={(xp) => handleAwardXp(xp)}
-            totalXp={totalXp}
-          />
-        )}
-
         {activeTab === 'about' && (
-          <AboutView whatsappUrl={appConfig.whatsappUrl} onNavigate={setActiveTab} />
+          <AboutView
+            whatsappUrl={appConfig.whatsappUrl}
+            isSignedIn={Boolean(firebaseUser)}
+            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
+            onNavigate={setActiveTab}
+          />
         )}
 
         {activeTab === 'admin' && isAdminUser && (
@@ -1567,7 +1134,9 @@ export default function App() {
       {/* Quiet Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>Intech Digital Academy · Daily Tech Learning Sanctuary</span>
+          <span>
+            Intech Digital Academy Nigeria · Computer, MS-Office &amp; Web Development Training
+          </span>
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => setActiveTab('about')} className="hover:text-emerald-500">
               About
@@ -1581,7 +1150,11 @@ export default function App() {
               WhatsApp Community
             </a>
             {isAdminUser && (
-              <button type="button" onClick={() => setActiveTab('admin')} className="hover:text-emerald-500 inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('admin')}
+                className="hover:text-emerald-500 inline-flex items-center gap-1"
+              >
                 <Shield className="w-3 h-3" />
                 Admin
               </button>
@@ -1590,33 +1163,35 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Thumb-Friendly Mobile Bottom Navigation Bar (< 15% mobile height) */}
+      {/* Bold Thumb-Friendly Mobile Bottom Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md grid grid-cols-5"
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 h-15 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md grid ${
+          isAdminUser ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
       >
-        {[
-          { id: 'home', label: 'Home', icon: Home },
-          { id: 'courses', label: 'Course 01', icon: GraduationCap },
-          { id: 'quest', label: 'Quest', icon: Flame },
-          { id: 'arcade', label: 'Arcade', icon: Gamepad2 },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id as NavTab)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                active ? 'text-emerald-500 font-semibold' : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          onClick={() => setActiveTab('home')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+            activeTab === 'home' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Home className="w-5 h-5" />
+          <span>Home</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('courses')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+            activeTab === 'courses' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <GraduationCap className="w-5 h-5" />
+          <span>Courses</span>
+        </button>
+
         <button
           type="button"
           onClick={() => {
@@ -1624,37 +1199,40 @@ export default function App() {
             setFocusedSparkId(null);
             setSparkModalOpen(true);
           }}
-          className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+            sparkModalOpen ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+          }`}
         >
-          <Sparkles className="w-4 h-4 text-emerald-500" />
+          <Sparkles className="w-5 h-5 text-emerald-500" />
           <span>Sparks</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('about')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+            activeTab === 'about' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <Info className="w-5 h-5" />
+          <span>About</span>
+        </button>
+
+        {isAdminUser && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('admin')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+              activeTab === 'admin' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <Shield className="w-5 h-5" />
+            <span>Admin</span>
+          </button>
+        )}
       </nav>
 
       {/* Modals */}
-      {activeLessonModule && (
-        <LessonReaderModal
-          module={activeLessonModule}
-          isCompleted={activeModuleCompleted}
-          onToggleComplete={handleToggleActiveModalModule}
-          userId={firebaseUser?.uid ?? null}
-          username={profile?.username ?? null}
-          emailVerified={Boolean(firebaseUser?.emailVerified)}
-          onClose={() => setActiveLessonModule(null)}
-        />
-      )}
-
-      {briefingModalOpen && (
-        <DailyBriefingModal
-          dayNumber={currentDayNumber}
-          title={activeBriefing.title}
-          body={activeBriefing.body}
-          isCompleted={dayProgress.briefingCompleted}
-          onMarkComplete={() => void handleCompleteBriefing()}
-          onClose={() => setBriefingModalOpen(false)}
-        />
-      )}
-
       {sparkModalOpen && (
         <DailySparkModal
           sparks={sparks}
@@ -1669,24 +1247,14 @@ export default function App() {
           onGenerateFreshSparks={handleGenerateFreshSparks}
           isGenerating={isGeneratingSparks}
           generationError={sparkGenError}
-          currentDayNumber={currentDayNumber}
-          isSignedIn={Boolean(firebaseUser)}
           whatsappUrl={appConfig.whatsappUrl}
-          onActionChallenge={() => {
+          onActionOpenCourse={() => {
             setSparkModalOpen(false);
-            if (!plan.hasStartedPlan) {
-              handleUpdatePlan({ ...plan, hasStartedPlan: true });
-            }
-            setActiveTab('quest');
+            openCourseAt('course01', starterCourse.modules[0].id, null, null);
           }}
-          onActionOpenLesson={() => {
+          onActionPracticeTest={() => {
             setSparkModalOpen(false);
-            const firstMod = questAssignedModules[0] ?? CURRICULUM_MODULES[0];
-            if (firstMod) setActiveLessonModule(firstMod);
-          }}
-          onActionPlayArcade={() => {
-            setSparkModalOpen(false);
-            setActiveTab('arcade');
+            openCourseAt('course01', starterCourse.modules[0].id, 'setA', 'practice');
           }}
           onClose={() => setSparkModalOpen(false)}
         />
@@ -1701,23 +1269,15 @@ export default function App() {
 
       {cmdKOpen && (
         <CommandPaletteModal
-          modules={CURRICULUM_MODULES}
           sparks={sparks}
           onNavigate={(tab) => setActiveTab(tab)}
-          onSelectModule={(mod) => setActiveLessonModule(mod)}
-          onSelectCourseModule={(moduleId, setId) => {
-            setCourseInitialModuleId(moduleId);
-            setCourseInitialSetId(setId ?? null);
-            setActiveTab('courses');
+          onSelectCourseModule={(courseId, moduleId, setId) => {
+            openCourseAt(courseId, moduleId ?? null, setId ?? null, setId ? 'practice' : null);
           }}
           onSelectSpark={(s) => {
             setFocusedSparkId(s.id);
             setIsLockedSingleSpark(true);
             setSparkModalOpen(true);
-          }}
-          onSelectGame={(gameId) => {
-            setArcadeInitialGame(gameId);
-            setActiveTab('arcade');
           }}
           onClose={() => setCmdKOpen(false)}
         />
@@ -1728,14 +1288,12 @@ export default function App() {
           firebaseUser={firebaseUser}
           profile={profile}
           isAdmin={isAdminUser}
+          initialMode={authInitialMode}
           onOpenAdmin={() => {
             setAuthModalOpen(false);
             setActiveTab('admin');
           }}
           savedSparks={savedSparksList}
-          localStreak={currentStreak}
-          localBestStreak={bestStreak}
-          localCompletedDays={completedDayNumbers}
           localXp={totalXp}
           onProfileUpdated={(nextProfile) => {
             setProfile(nextProfile);

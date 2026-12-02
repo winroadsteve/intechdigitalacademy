@@ -1,32 +1,16 @@
 export type TrackScope = 'all' | 'web' | 'ai' | 'design' | 'cloud';
 
-export type NavTab = 'home' | 'courses' | 'quest' | 'plan' | 'arcade' | 'about' | 'admin';
-
-export type VoicePresetId = 'cyber-oracle' | 'quest-commander' | 'arcade-hype' | 'warm-classic';
+export type NavTab = 'home' | 'courses' | 'about' | 'admin';
 
 export type SparkTopic =
-  | 'Frontend'
-  | 'AI Systems'
-  | 'Career'
-  | 'Productivity'
-  | 'Design'
-  | 'Cloud';
-
-export interface LessonModule {
-  id: string;
-  moduleNumber: number;
-  track: Exclude<TrackScope, 'all'>;
-  trackLabel: string;
-  title: string;
-  summary: string;
-  durationMinutes: number;
-  xpReward: number;
-  keyTakeaways: string[];
-  deepDive: string[];
-  codeExample: string;
-  practicePrompt: string;
-  reflectionQuestion: string;
-}
+  | 'Computer Basics'
+  | 'Windows OS'
+  | 'MS Word'
+  | 'MS Excel'
+  | 'PowerPoint'
+  | 'HTML & CSS'
+  | 'JavaScript & React'
+  | 'Digital Career';
 
 export interface DailySpark {
   id: string;
@@ -50,14 +34,6 @@ export interface SavedSparkState {
   updatedAt?: string;
 }
 
-export interface LearningPlanConfig {
-  lessonsPerDay: number;
-  trackScope: TrackScope;
-  startModule: number;
-  planStartDate: string;
-  hasStartedPlan: boolean;
-}
-
 export interface UserProfile {
   uid: string;
   username: string;
@@ -77,15 +53,6 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
-export interface UserDayProgress {
-  uid: string;
-  dayNumber: number;
-  completedModuleIndices: number[];
-  targetLessonCount: number;
-  isDayCompleted: boolean;
-  briefingCompleted: boolean;
-}
-
 export interface PublicStreak {
   uid: string;
   username: string;
@@ -95,27 +62,6 @@ export interface PublicStreak {
   totalModulesCompleted: number;
   xp: number;
   trackScope: TrackScope;
-}
-
-export interface DailyRollEntry {
-  uid: string;
-  username: string;
-  dayNumber: number;
-  trackScope: TrackScope;
-}
-
-export type CommentCategory = 'breakthrough' | 'question' | 'note';
-
-export interface StudyComment {
-  commentId: string;
-  uid: string;
-  username: string;
-  dayNumber: number;
-  moduleTitle: string;
-  category: CommentCategory;
-  text: string;
-  likesCount: number;
-  createdAt?: unknown;
 }
 
 export interface AppConfig {
@@ -131,40 +77,6 @@ export interface SiteVisitRecord {
   uid: string;
   path: string;
   visitedAt?: unknown;
-}
-
-export type ArcadeGameId = 'fill-stack' | 'tech-blitz' | 'skill-surf';
-
-export type DifficultyTier = 'Beginner' | 'Pro' | 'Architect';
-
-export interface FillStackQuestion {
-  id: string;
-  difficulty: DifficultyTier;
-  topic: string;
-  prompt: string;
-  codeBefore: string;
-  codeAfter: string;
-  blankLabel: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export interface BlitzQuestion {
-  id: string;
-  category: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export interface SkillSurfGate {
-  id: string;
-  question: string;
-  lanes: [string, string, string];
-  correctLane: 0 | 1 | 2;
-  topic: string;
 }
 
 export type CourseTestSetId = 'setA' | 'setB';
@@ -200,6 +112,23 @@ export interface CourseModuleData {
   sections: CourseModuleSection[];
   setA: ModuleQuizQuestion[];
   setB: ModuleQuizQuestion[];
+}
+
+export interface CourseCatalogItem {
+  id: 'course01' | 'course02' | 'course03';
+  code: string;
+  shortTitle: string;
+  title: string;
+  subtitle: string;
+  trackLabel: string;
+  audienceNote: string;
+  recommended?: boolean;
+  recommendedLabel?: string;
+  totalModules: number;
+  questionsPerSet: number;
+  setsPerModule: number;
+  totalQuestions: number;
+  modules: CourseModuleData[];
 }
 
 export interface CourseTestBestScores {
@@ -245,5 +174,3 @@ export interface StudentActivityRecord {
   createdAt?: unknown;
   lastActiveAt?: unknown;
 }
-
-

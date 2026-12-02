@@ -50,7 +50,7 @@ export async function syncStudentActivity(
       if (patch.enrolledCourseLabel) {
         initialCourses.push(patch.enrolledCourseLabel.slice(0, 120));
       } else {
-        initialCourses.push('Daily Learning Quest');
+        initialCourses.push('COURSE 01: Introduction to Computer, Windows OS & MS-Office Software');
       }
 
       await setDoc(ref, {
@@ -59,9 +59,12 @@ export async function syncStudentActivity(
         email,
         username,
         activeTrack: resolvedTrack,
-        currentCourseCode: (patch.currentCourseCode || 'QUEST').slice(0, 40),
-        currentCourseTitle: (patch.currentCourseTitle || 'Daily Learning Quest').slice(0, 140),
-        currentModuleTitle: (patch.currentModuleTitle || 'Getting Started').slice(0, 120),
+        currentCourseCode: (patch.currentCourseCode || 'COURSE 01').slice(0, 40),
+        currentCourseTitle: (
+          patch.currentCourseTitle ||
+          'Introduction to Computer, Windows OS & MS-Office Software'
+        ).slice(0, 140),
+        currentModuleTitle: (patch.currentModuleTitle || 'Module I: Basic of Computer').slice(0, 120),
         enrolledCourses: initialCourses,
         testsCompletedCount: Math.max(0, patch.incrementTestsBy ?? 0),
         latestTestScorePct: Math.max(0, Math.min(100, Math.round(patch.latestTestScorePct ?? 0))),

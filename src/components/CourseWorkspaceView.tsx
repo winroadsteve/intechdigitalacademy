@@ -15,23 +15,26 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { COURSE_01_INFO, COURSE_01_MODULES } from '../data/course01/course01Data';
+import { COURSES_CATALOG, getCourseById } from '../data/coursesCatalog';
 import { playTone } from '../lib/soundFx';
 import type {
+  CourseCatalogItem,
   CourseModuleData,
   CourseTestBestScores,
   CourseTestSetId,
 } from '../types/academy';
-import { ZipphoraAudioPlayer } from './ZipphoraAudioPlayer';
+import { LessonAudioPlayer } from './LessonAudioPlayer';
 import type { RecordTestAttemptInput } from '../lib/studentTracking';
 
-interface Course01ViewProps {
+interface CourseWorkspaceViewProps {
   onAwardXp: (xp: number) => void;
   totalXp: number;
   isSignedIn: boolean;
-  onOpenAuth: () => void;
+  onOpenAuth: (mode?: 'signin' | 'signup') => void;
+  initialCourseId?: CourseCatalogItem['id'] | null;
   initialModuleId?: string | null;
   initialSetId?: CourseTestSetId | null;
+  initialQuizMode?: 'practice' | 'exam' | null;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
@@ -60,22 +63,31 @@ function loadAwardedSets(): Record<string, boolean> {
   }
 }
 
-export function Course01View({
+export function CourseWorkspaceView({
   onAwardXp,
   totalXp,
   isSignedIn,
   onOpenAuth,
+  initialCourseId = null,
   initialModuleId = null,
   initialSetId = null,
+  initialQuizMode = null,
   onStudyModuleChange,
   onTestSubmitted,
-}: Course01ViewProps) {
+}: CourseWorkspaceViewProps) {
+  const startingCourse = getCourseById(initialCourseId);
+
+  const [selectedCourseId, setSelectedCourseId] = useState<CourseCatalogItem['id']>(
+    startingCourse.id
+  );
   const [selectedModuleId, setSelectedModuleId] = useState<string>(
-    initialModuleId || COURSE_01_MODULES[0].id
+    initialModuleId && startingCourse.modules.some((m) => m.id === initialModuleId)
+      ? initialModuleId
+      : startingCourse.modules[0].id
   );
   const [viewMode, setViewMode] = useState<ModuleViewMode>(initialSetId ? 'test' : 'study');
   const [activeSetId, setActiveSetId] = useState<CourseTestSetId>(initialSetId || 'setA');
-  const [quizMode, setQuizMode] = useState<QuizMode>('practice');
+  const [quizMode, setQuizMode] = useState<QuizMode>(initialQuizMode || 'practice');
 
   // Test session state keyed separately for practice vs exam: `${moduleId}:${setId}:${quizMode}`
   const [answersBySet, setAnswersBySet] = useState<Record<string, Record<string, number>>>({});
@@ -91,31 +103,57 @@ export function Course01View({
   const [xpAwardedThisSession, setXpAwardedThisSession] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (initialModuleId && COURSE_01_MODULES.some((m) => m.id === initialModuleId)) {
-      setSelectedModuleId(initialModuleId);
+    const targetCourse = initialCourseId ? getCourseById(initialCourseId) : null;
+    if (targetCourse) {
+      setSelectedCourseId(targetCourse.id);
+      if (initialModuleId && targetCourse.modules.some((m) => m.id === initialModuleId)) {
+        setSelectedModuleId(initialModuleId);
+      } else {
+        setSelectedModuleId(targetCourse.modules[0].id);
+      }
       setCurrentIndex(0);
       setOnlyShowWrong(false);
+    } else if (initialModuleId) {
+      const ownerCourse = COURSES_CATALOG.find((c) =>
+        c.modules.some((m) => m.id === initialModuleId)
+      );
+      if (ownerCourse) {
+        setSelectedCourseId(ownerCourse.id);
+        setSelectedModuleId(initialModuleId);
+        setCurrentIndex(0);
+        setOnlyShowWrong(false);
+      }
     }
+
     if (initialSetId) {
       setActiveSetId(initialSetId);
       setViewMode('test');
       setCurrentIndex(0);
       setOnlyShowWrong(false);
     }
-  }, [initialModuleId, initialSetId]);
+    if (initialQuizMode) {
+      setQuizMode(initialQuizMode);
+    }
+  }, [initialCourseId, initialModuleId, initialSetId, initialQuizMode]);
+
+  const activeCourse: CourseCatalogItem = useMemo(
+    () => getCourseById(selectedCourseId),
+    [selectedCourseId]
+  );
 
   const activeModule: CourseModuleData = useMemo(
-    () => COURSE_01_MODULES.find((m) => m.id === selectedModuleId) ?? COURSE_01_MODULES[0],
-    [selectedModuleId]
+    () =>
+      activeCourse.modules.find((m) => m.id === selectedModuleId) ?? activeCourse.modules[0],
+    [activeCourse, selectedModuleId]
   );
 
   useEffect(() => {
     onStudyModuleChange?.(
-      COURSE_01_INFO.code,
-      COURSE_01_INFO.title,
+      activeCourse.code,
+      activeCourse.title,
       `Module ${activeModule.romanNumeral}: ${activeModule.title}`
     );
-  }, [activeModule, onStudyModuleChange]);
+  }, [activeCourse, activeModule, onStudyModuleChange]);
 
   const questions = activeSetId === 'setA' ? activeModule.setA : activeModule.setB;
   const bestScoreKey = `${activeModule.id}:${activeSetId}`;
@@ -151,20 +189,21 @@ export function Course01View({
   const isRevealed =
     selectedOption !== undefined && (quizMode === 'practice' || isExamSubmitted);
 
-  // Audio summary script for Zipphora Voice Tutor
+  // Audio summary script for built-in lesson player
   const audioLessonText = useMemo(() => {
     const objectivesText = activeModule.learningObjectives.slice(0, 4).join(' ');
     const sectionsText = activeModule.sections
       .slice(0, 5)
       .map((s) => `${s.code} ${s.title}. ${s.body[0] ?? ''}`)
       .join(' ');
-    return `Module ${activeModule.romanNumeral}: ${activeModule.title}. Learning objectives: ${objectivesText} Key concepts: ${sectionsText}`;
-  }, [activeModule]);
+    return `${activeCourse.code}, ${activeCourse.title}. Module ${activeModule.romanNumeral}: ${activeModule.title}. Learning objectives: ${objectivesText} Key concepts: ${sectionsText}`;
+  }, [activeCourse, activeModule]);
 
-  // Summary metrics across all 10 sets
+  // Summary metrics across active course sets
+  const totalCourseSets = activeCourse.modules.length * 2;
   const passedSetsCount = useMemo(() => {
     let count = 0;
-    for (const mod of COURSE_01_MODULES) {
+    for (const mod of activeCourse.modules) {
       for (const sId of ['setA', 'setB'] as const) {
         const entry = bestScores[`${mod.id}:${sId}`];
         if (entry && entry.bestScore >= Math.ceil(entry.total * 0.7)) {
@@ -173,7 +212,7 @@ export function Course01View({
       }
     }
     return count;
-  }, [bestScores]);
+  }, [activeCourse, bestScores]);
 
   const persistBestScore = (key: string, score: number, total: number) => {
     setBestScores((prev) => {
@@ -253,8 +292,8 @@ export function Course01View({
           const practicePassed = practiceScore >= Math.ceil(questions.length * 0.7);
           setRecordedPracticeRuns((prev) => ({ ...prev, [sessionKey]: true }));
           onTestSubmitted?.({
-            courseCode: COURSE_01_INFO.code,
-            courseTitle: COURSE_01_INFO.title,
+            courseCode: activeCourse.code,
+            courseTitle: activeCourse.title,
             moduleId: activeModule.id,
             moduleTitle: `Module ${activeModule.romanNumeral}: ${activeModule.title}`,
             setId: activeSetId,
@@ -283,7 +322,6 @@ export function Course01View({
     );
     const passed = score >= Math.ceil(questions.length * 0.7);
     playTone(passed ? 'milestone' : 'click', false);
-    // Award per-correct XP for questions not yet awarded
     let newXp = 0;
     const nextXpFlags: Record<string, boolean> = {};
     for (const q of questions) {
@@ -299,8 +337,8 @@ export function Course01View({
     }
     persistBestScore(bestScoreKey, score, questions.length);
     onTestSubmitted?.({
-      courseCode: COURSE_01_INFO.code,
-      courseTitle: COURSE_01_INFO.title,
+      courseCode: activeCourse.code,
+      courseTitle: activeCourse.title,
       moduleId: activeModule.id,
       moduleTitle: `Module ${activeModule.romanNumeral}: ${activeModule.title}`,
       setId: activeSetId,
@@ -319,6 +357,14 @@ export function Course01View({
     setCurrentIndex(0);
     setOnlyShowWrong(false);
     playTone('click', false);
+  };
+
+  const handleSwitchCourse = (nextCourseId: CourseCatalogItem['id']) => {
+    const nextCourse = getCourseById(nextCourseId);
+    setSelectedCourseId(nextCourse.id);
+    setSelectedModuleId(nextCourse.modules[0].id);
+    setCurrentIndex(0);
+    setOnlyShowWrong(false);
   };
 
   const handleSwitchModule = (modId: string) => {
@@ -347,27 +393,85 @@ export function Course01View({
 
   const currentBest = bestScores[bestScoreKey];
   const passThreshold = Math.ceil(questions.length * 0.7);
+  const moduleGridCols =
+    activeCourse.modules.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5';
 
   return (
     <div className="space-y-8">
-      {/* Course 01 Header */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 md:p-8 space-y-5">
+      {/* 3-Course Switcher */}
+      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              Academy Learning Path · 3 Courses
+            </p>
+            <h2 className="text-base sm:text-lg font-extrabold font-display">
+              Select a Course — Course 01 is recommended for beginners &amp; skill refreshers
+            </h2>
+          </div>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            1,300 Practice &amp; Exam Questions
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {COURSES_CATALOG.map((course) => {
+            const isSelected = course.id === activeCourse.id;
+            return (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => handleSwitchCourse(course.id)}
+                className={`text-left p-4 rounded-xl border-2 transition-colors min-h-11 flex flex-col justify-between gap-2.5 ${
+                  isSelected
+                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/12'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500/50'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {course.code}
+                      {course.recommended ? ' · Recommended' : ` · ${course.trackLabel}`}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {course.totalModules} Mods · {course.totalQuestions} Qs
+                    </span>
+                  </div>
+                  <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                    {course.title}
+                  </p>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {course.audienceNote}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Active Course Header & Module Selector */}
+      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                {COURSE_01_INFO.code}
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                {activeCourse.code} ·{' '}
+                {activeCourse.recommendedLabel ?? activeCourse.trackLabel}
               </span>
               <span aria-hidden="true">·</span>
-              <span>{COURSE_01_INFO.totalModules} Modules</span>
+              <span>{activeCourse.totalModules} Modules</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">10 Test Sets · {COURSE_01_INFO.totalQuestions} Questions</span>
+              <span className="tabular-nums">
+                {activeCourse.totalQuestions} Practice &amp; Exam Questions
+              </span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold font-display tracking-tight">
-              {COURSE_01_INFO.title}
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
+              {activeCourse.title}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              {COURSE_01_INFO.subtitle}
+              {activeCourse.subtitle}
             </p>
           </div>
 
@@ -377,7 +481,7 @@ export function Course01View({
                 Sets Passed
               </p>
               <p className="text-xl font-bold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
-                {passedSetsCount} / 10
+                {passedSetsCount} / {totalCourseSets}
               </p>
             </div>
             <div className="h-8 w-px bg-slate-200 dark:bg-slate-800" />
@@ -392,9 +496,9 @@ export function Course01View({
           </div>
         </div>
 
-        {/* Module Selector Grid (Modules I - V) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1">
-          {COURSE_01_MODULES.map((mod) => {
+        {/* Module Selector Grid */}
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${moduleGridCols} gap-3 pt-1`}>
+          {activeCourse.modules.map((mod) => {
             const active = mod.id === activeModule.id;
             const bestA = bestScores[`${mod.id}:setA`];
             const bestB = bestScores[`${mod.id}:setB`];
@@ -437,7 +541,8 @@ export function Course01View({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-5">
           <div className="space-y-1">
             <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Module {activeModule.romanNumeral} · Syllabus Page {activeModule.pageRef}
+              {activeCourse.code} · Module {activeModule.romanNumeral} · Syllabus Page{' '}
+              {activeModule.pageRef}
             </p>
             <h2 className="text-xl md:text-2xl font-bold font-display">{activeModule.title}</h2>
             <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400">
@@ -456,7 +561,7 @@ export function Course01View({
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>Study Guide</span>
+              <span>{isSignedIn ? 'Study Guide' : 'Course Preview'}</span>
             </button>
             <button
               type="button"
@@ -485,15 +590,39 @@ export function Course01View({
           </div>
         </div>
 
-        {/* STUDY GUIDE VIEW */}
+        {/* STUDY GUIDE / PREVIEW VIEW */}
         {viewMode === 'study' && (
           <div className="space-y-6">
-            {/* Zipphora Audio Tutor for Module */}
-            <ZipphoraAudioPlayer
-              title={`Module ${activeModule.romanNumeral}: ${activeModule.title}`}
-              text={audioLessonText}
-              mode="lesson"
-            />
+            {isSignedIn ? (
+              <LessonAudioPlayer
+                title={`Module ${activeModule.romanNumeral}: ${activeModule.title}`}
+                text={audioLessonText}
+              />
+            ) : (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <Lock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold font-display text-slate-900 dark:text-slate-100">
+                      Course Preview · Sign up free to start this course
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      You are viewing an introductory preview of {activeCourse.code} · Module{' '}
+                      {activeModule.romanNumeral}. Create a free student account to unlock all{' '}
+                      {activeModule.sections.length} study sections, built-in audio lessons, and
+                      graded tests.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors shrink-0"
+                >
+                  Sign Up to Start Course
+                </button>
+              </div>
+            )}
 
             {/* Learning Objectives */}
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 space-y-3">
@@ -512,81 +641,144 @@ export function Course01View({
 
             {/* Structured Syllabus Sections */}
             <div className="space-y-5">
-              {activeModule.sections.map((section) => (
-                <article
-                  key={section.code}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 space-y-3"
-                >
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                      {section.code}
-                    </span>
-                    <h3 className="text-base md:text-lg font-bold font-display">
-                      {section.title}
-                    </h3>
-                  </div>
+              {(isSignedIn ? activeModule.sections : activeModule.sections.slice(0, 1)).map(
+                (section) => (
+                  <article
+                    key={section.code}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 space-y-3"
+                  >
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        {section.code}
+                      </span>
+                      <h3 className="text-base md:text-lg font-bold font-display">
+                        {section.title}
+                      </h3>
+                    </div>
 
-                  {section.body.map((para, pIdx) => (
-                    <p
-                      key={pIdx}
-                      className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
-                    >
-                      {para}
-                    </p>
-                  ))}
+                    {section.body.map((para, pIdx) => (
+                      <p
+                        key={pIdx}
+                        className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                      >
+                        {para}
+                      </p>
+                    ))}
 
-                  {section.bullets && section.bullets.length > 0 && (
-                    <ul className="space-y-1.5 pt-1 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
-                      {section.bullets.map((b, bIdx) => (
-                        <li key={bIdx} className="leading-relaxed">
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                    {section.bullets && section.bullets.length > 0 && (
+                      <ul className="space-y-1.5 pt-1 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
+                        {section.bullets.map((b, bIdx) => (
+                          <li key={bIdx} className="leading-relaxed">
+                            {b}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-                  {section.table && (
-                    <div className="overflow-x-auto pt-2">
-                      <table className="w-full text-left border-collapse text-xs md:text-sm">
-                        <thead>
-                          <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
-                            {section.table.headers.map((h) => (
-                              <th key={h} className="py-2 pr-4 font-semibold">
-                                {h}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
-                          {section.table.rows.map((row, rIdx) => (
-                            <tr key={rIdx}>
-                              {row.map((cell, cIdx) => (
-                                <td
-                                  key={cIdx}
-                                  className={`py-2 pr-4 ${
-                                    cIdx === 0
-                                      ? 'font-semibold text-slate-900 dark:text-slate-100'
-                                      : 'text-slate-600 dark:text-slate-300'
-                                  }`}
-                                >
-                                  {cell}
-                                </td>
+                    {section.table && (
+                      <div className="overflow-x-auto pt-2">
+                        <table className="w-full text-left border-collapse text-xs md:text-sm">
+                          <thead>
+                            <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+                              {section.table.headers.map((h) => (
+                                <th key={h} className="py-2 pr-4 font-semibold">
+                                  {h}
+                                </th>
                               ))}
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </article>
-              ))}
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70">
+                            {section.table.rows.map((row, rIdx) => (
+                              <tr key={rIdx}>
+                                {row.map((cell, cIdx) => (
+                                  <td
+                                    key={cIdx}
+                                    className={`py-2 pr-4 ${
+                                      cIdx === 0
+                                        ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                        : 'text-slate-600 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </article>
+                )
+              )}
             </div>
+
+            {!isSignedIn && activeModule.sections.length > 1 && (
+              <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-500/5 p-6 sm:p-7 space-y-5">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5 text-emerald-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="text-base sm:text-lg font-extrabold font-display">
+                      Sign up to start Module {activeModule.romanNumeral} &amp; unlock the full course
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                      {activeModule.sections.length - 1} more lesson sections and built-in audio playback are locked in Preview Mode:
+                    </p>
+                  </div>
+                </div>
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 dark:text-slate-300">
+                  {activeModule.sections.slice(1).map((sec) => (
+                    <li
+                      key={sec.code}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#080D0B] px-3 py-2 flex items-center gap-2"
+                    >
+                      <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="font-mono text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {sec.code}
+                      </span>
+                      <span className="truncate">{sec.title}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('signup')}
+                    className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>Sign Up to Start Course</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('signin')}
+                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs sm:text-sm font-bold hover:border-emerald-500 transition-colors"
+                  >
+                    Already Signed Up? Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuizMode('practice');
+                      handleSwitchSet('setA');
+                    }}
+                    className="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold hover:bg-emerald-500/20 transition-colors"
+                  >
+                    Try Practice Questions Free
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Study Footer Action Bar */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-bold font-display">
-                  Ready to check your understanding of Module {activeModule.romanNumeral}?
+                  Ready to practice Module {activeModule.romanNumeral}?
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Practice Questions are open to everyone without signing in. Sign in to take the graded 50-question test for XP and completion.
@@ -717,19 +909,20 @@ export function Course01View({
                       Sign in required before taking the test
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Module {activeModule.romanNumeral} · {activeSetId === 'setA' ? 'Set A' : 'Set B'} (50 Questions)
+                      {activeCourse.code} · Module {activeModule.romanNumeral} ·{' '}
+                      {activeSetId === 'setA' ? 'Set A' : 'Set B'} (50 Questions)
                     </p>
                   </div>
                 </div>
 
                 <p className="text-sm text-slate-700 dark:text-slate-300 max-w-2xl leading-relaxed">
-                  Please sign in to your Intech Digital Academy account before starting the graded module test so your official score, pass badge, and XP rewards are verified. Practice questions remain available without signing in.
+                  Please sign in to your Intech Digital Academy account before starting the graded module test so your official score, pass milestone, and XP rewards are verified. Practice questions remain available without signing in.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={onOpenAuth}
+                    onClick={() => onOpenAuth('signin')}
                     className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors flex items-center gap-2"
                   >
                     <LogIn className="w-4 h-4" />
@@ -746,7 +939,7 @@ export function Course01View({
               </div>
             ) : (
               <>
-                {/* Score Summary Card (once graded or all 50 completed in Practice) */}
+                {/* Score Summary Card */}
                 {showResultsSummary && (
                   <div
                     className={`rounded-xl border p-5 flex flex-wrap items-center justify-between gap-4 ${
@@ -769,7 +962,7 @@ export function Course01View({
                         </p>
                         <p className="text-xs text-slate-600 dark:text-slate-300">
                           {quizMode === 'exam'
-                            ? `Module ${activeModule.romanNumeral} · ${activeSetId === 'setA' ? 'Set A' : 'Set B'} recorded to your Academy profile.`
+                            ? `${activeCourse.code} · Module ${activeModule.romanNumeral} · ${activeSetId === 'setA' ? 'Set A' : 'Set B'} recorded to your Academy profile.`
                             : isSignedIn
                             ? 'Practice complete — switch to Take Test whenever you are ready for official grading.'
                             : 'Practice complete — sign in and take the graded test to save official scores.'}
@@ -811,7 +1004,7 @@ export function Course01View({
                             if (isSignedIn) {
                               handleSwitchQuizMode('exam');
                             } else {
-                              onOpenAuth();
+                              onOpenAuth('signin');
                             }
                           }}
                           className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 transition-colors"
@@ -833,173 +1026,173 @@ export function Course01View({
 
                 {/* Main Test Grid: Question Card + 1..50 Navigator */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Active Question Card */}
-              <div className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 md:p-6 space-y-5">
-                {activeQuestion && (
-                  <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        Question {safeIndex + 1} of {questions.length}
+                  {/* Active Question Card */}
+                  <div className="lg:col-span-8 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-5 md:p-6 space-y-5">
+                    {activeQuestion && (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            Question {safeIndex + 1} of {questions.length}
+                          </span>
+                          <span className="font-mono">Section {activeQuestion.sectionRef}</span>
+                        </div>
+
+                        <h3 className="text-base md:text-lg font-bold font-display leading-snug text-slate-900 dark:text-slate-100">
+                          {activeQuestion.question}
+                        </h3>
+
+                        <div className="space-y-2.5">
+                          {activeQuestion.options.map((opt, optIdx) => {
+                            const letter = String.fromCharCode(65 + optIdx);
+                            const isPicked = selectedOption === optIdx;
+                            const isCorrectOpt = optIdx === activeQuestion.correctIndex;
+
+                            let btnClasses =
+                              'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] hover:border-emerald-500/60 text-slate-800 dark:text-slate-200';
+
+                            if (isRevealed) {
+                              if (isCorrectOpt) {
+                                btnClasses =
+                                  'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 font-semibold';
+                              } else if (isPicked && !isCorrectOpt) {
+                                btnClasses =
+                                  'border-rose-500 bg-rose-500/15 text-rose-950 dark:text-rose-100';
+                              } else {
+                                btnClasses =
+                                  'border-slate-200 dark:border-slate-800/70 bg-white/60 dark:bg-[#0B110F]/60 opacity-65';
+                              }
+                            } else if (isPicked) {
+                              btnClasses =
+                                'border-emerald-500 bg-emerald-500/15 text-slate-900 dark:text-white font-semibold';
+                            }
+
+                            return (
+                              <button
+                                key={optIdx}
+                                type="button"
+                                onClick={() => handleSelectOption(optIdx)}
+                                className={`w-full min-h-11 px-4 py-3 rounded-xl border text-left text-sm transition-colors flex items-start gap-3 ${btnClasses}`}
+                              >
+                                <span className="font-mono text-xs font-bold shrink-0 mt-0.5 w-5 text-emerald-600 dark:text-emerald-400">
+                                  {letter}.
+                                </span>
+                                <span className="flex-1 leading-relaxed">{opt}</span>
+                                {isRevealed && isCorrectOpt && (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                )}
+                                {isRevealed && isPicked && !isCorrectOpt && (
+                                  <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {isRevealed && (
+                          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs md:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <strong className="text-emerald-700 dark:text-emerald-300">
+                              Explanation (Section {activeQuestion.sectionRef}):{' '}
+                            </strong>
+                            {activeQuestion.explanation}
+                          </div>
+                        )}
+
+                        {/* Prev / Next Navigation */}
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                          <button
+                            type="button"
+                            disabled={safeIndex === 0}
+                            onClick={() => setCurrentIndex((i) => Math.max(i - 1, 0))}
+                            className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold disabled:opacity-40 hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                            <span>Previous</span>
+                          </button>
+
+                          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                            {quizMode === 'practice'
+                              ? `${correctCount} correct so far`
+                              : isExamSubmitted
+                              ? `${correctCount} / ${questions.length} correct`
+                              : 'Exam mode — answers grade on submit'}
+                          </span>
+
+                          <button
+                            type="button"
+                            disabled={safeIndex >= questions.length - 1}
+                            onClick={() =>
+                              setCurrentIndex((i) => Math.min(i + 1, questions.length - 1))
+                            }
+                            className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold disabled:opacity-40 hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
+                          >
+                            <span>Next</span>
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* 1-50 Question Navigator Grid */}
+                  <aside className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold font-display">
+                        {onlyShowWrong ? `Missed (${visibleQuestions.length})` : 'Question Navigator (1–50)'}
                       </span>
-                      <span className="font-mono">Section {activeQuestion.sectionRef}</span>
+                      <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                        {answeredCount}/50 done
+                      </span>
                     </div>
 
-                    <h3 className="text-base md:text-lg font-bold font-display leading-snug text-slate-900 dark:text-slate-100">
-                      {activeQuestion.question}
-                    </h3>
+                    <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5">
+                      {visibleQuestions.map(({ q, originalIndex }) => {
+                        const picked = currentAnswers[q.id];
+                        const revealedQ =
+                          picked !== undefined && (quizMode === 'practice' || isExamSubmitted);
+                        const isCurrent = originalIndex === safeIndex;
 
-                    <div className="space-y-2.5">
-                      {activeQuestion.options.map((opt, optIdx) => {
-                        const letter = String.fromCharCode(65 + optIdx);
-                        const isPicked = selectedOption === optIdx;
-                        const isCorrectOpt = optIdx === activeQuestion.correctIndex;
+                        let cellClass =
+                          'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-600 dark:text-slate-400';
 
-                        let btnClasses =
-                          'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] hover:border-emerald-500/60 text-slate-800 dark:text-slate-200';
-
-                        if (isRevealed) {
-                          if (isCorrectOpt) {
-                            btnClasses =
-                              'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 font-semibold';
-                          } else if (isPicked && !isCorrectOpt) {
-                            btnClasses =
-                              'border-rose-500 bg-rose-500/15 text-rose-950 dark:text-rose-100';
-                          } else {
-                            btnClasses =
-                              'border-slate-200 dark:border-slate-800/70 bg-white/60 dark:bg-[#0B110F]/60 opacity-65';
-                          }
-                        } else if (isPicked) {
-                          btnClasses =
-                            'border-emerald-500 bg-emerald-500/15 text-slate-900 dark:text-white font-semibold';
+                        if (revealedQ) {
+                          cellClass =
+                            picked === q.correctIndex
+                              ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-semibold'
+                              : 'border-rose-500/60 bg-rose-500/20 text-rose-800 dark:text-rose-200 font-semibold';
+                        } else if (picked !== undefined) {
+                          cellClass =
+                            'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold';
                         }
 
                         return (
                           <button
-                            key={optIdx}
+                            key={q.id}
                             type="button"
-                            onClick={() => handleSelectOption(optIdx)}
-                            className={`w-full min-h-11 px-4 py-3 rounded-xl border text-left text-sm transition-colors flex items-start gap-3 ${btnClasses}`}
+                            onClick={() => setCurrentIndex(originalIndex)}
+                            aria-label={`Jump to question ${originalIndex + 1}`}
+                            className={`min-h-9 rounded-lg border text-xs tabular-nums transition-colors ${cellClass} ${
+                              isCurrent ? 'ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-[#080D0B]' : ''
+                            }`}
                           >
-                            <span className="font-mono text-xs font-bold shrink-0 mt-0.5 w-5 text-emerald-600 dark:text-emerald-400">
-                              {letter}.
-                            </span>
-                            <span className="flex-1 leading-relaxed">{opt}</span>
-                            {isRevealed && isCorrectOpt && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                            )}
-                            {isRevealed && isPicked && !isCorrectOpt && (
-                              <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                            )}
+                            {originalIndex + 1}
                           </button>
                         );
                       })}
                     </div>
 
-                    {isRevealed && (
-                      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs md:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                        <strong className="text-emerald-700 dark:text-emerald-300">
-                          Explanation (Section {activeQuestion.sectionRef}):{' '}
-                        </strong>
-                        {activeQuestion.explanation}
-                      </div>
-                    )}
-
-                    {/* Prev / Next Navigation */}
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
-                      <button
-                        type="button"
-                        disabled={safeIndex === 0}
-                        onClick={() => setCurrentIndex((i) => Math.max(i - 1, 0))}
-                        className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold disabled:opacity-40 hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                        <span>Previous</span>
-                      </button>
-
-                      <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        {quizMode === 'practice'
-                          ? `${correctCount} correct so far`
-                          : isExamSubmitted
-                          ? `${correctCount} / ${questions.length} correct`
-                          : 'Exam mode — answers grade on submit'}
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>Green: Correct / Answered</span>
+                      <span>·</span>
+                      <span>Red: Missed</span>
+                      <span>·</span>
+                      <span>
+                        {isSignedIn
+                          ? '+10 XP / Q · +150 XP Pass'
+                          : 'Sign in & take test to earn XP'}
                       </span>
-
-                      <button
-                        type="button"
-                        disabled={safeIndex >= questions.length - 1}
-                        onClick={() =>
-                          setCurrentIndex((i) => Math.min(i + 1, questions.length - 1))
-                        }
-                        className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold disabled:opacity-40 hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
-                      >
-                        <span>Next</span>
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
                     </div>
-                  </>
-                )}
-              </div>
-
-              {/* 1-50 Question Navigator Grid */}
-              <aside className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold font-display">
-                    {onlyShowWrong ? `Missed (${visibleQuestions.length})` : 'Question Navigator (1–50)'}
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400 tabular-nums">
-                    {answeredCount}/50 done
-                  </span>
+                  </aside>
                 </div>
-
-                <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5">
-                  {visibleQuestions.map(({ q, originalIndex }) => {
-                    const picked = currentAnswers[q.id];
-                    const revealedQ =
-                      picked !== undefined && (quizMode === 'practice' || isExamSubmitted);
-                    const isCurrent = originalIndex === safeIndex;
-
-                    let cellClass =
-                      'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-600 dark:text-slate-400';
-
-                    if (revealedQ) {
-                      cellClass =
-                        picked === q.correctIndex
-                          ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-semibold'
-                          : 'border-rose-500/60 bg-rose-500/20 text-rose-800 dark:text-rose-200 font-semibold';
-                    } else if (picked !== undefined) {
-                      cellClass =
-                        'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold';
-                    }
-
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => setCurrentIndex(originalIndex)}
-                        aria-label={`Jump to question ${originalIndex + 1}`}
-                        className={`min-h-9 rounded-lg border text-xs tabular-nums transition-colors ${cellClass} ${
-                          isCurrent ? 'ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-[#080D0B]' : ''
-                        }`}
-                      >
-                        {originalIndex + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>Green: Correct / Answered</span>
-                  <span>·</span>
-                  <span>Red: Missed</span>
-                  <span>·</span>
-                  <span>
-                    {isSignedIn
-                      ? '+10 XP / Q · +150 XP Pass'
-                      : 'Sign in & take test to earn XP'}
-                  </span>
-                </div>
-              </aside>
-            </div>
               </>
             )}
           </div>
