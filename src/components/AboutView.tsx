@@ -16,15 +16,15 @@ export function AboutView({
 }: AboutViewProps) {
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 space-y-5">
-        <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-          About Intech Digital Academy Nigeria
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 space-y-5">
+        <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          About Intech Digital Academy
         </p>
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-display max-w-3xl leading-tight tracking-tight">
-          From Computer &amp; MS-Office foundations to modern Web Development—built for Nigerian learners.
+          Practical computer, web development, and AI skills built to help you get hired and ship real work.
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Whether you are just starting out, refreshing workplace skills for university, NYSC, or corporate interviews, or advancing into software engineering, Intech Digital Academy gives you a clear step-by-step path: start with our recommended flagship Course 01 (Computer, Windows OS &amp; MS-Office Software), then progress into Web Development Courses 02 (HTML5, CSS3 &amp; Responsive UI) and 03 (JavaScript, DOM, APIs &amp; React).
+          Whether you are starting from scratch, sharpening office skills for interviews, or transitioning into freelance and remote tech roles, Intech Digital Academy gives you a structured four-course path: start with our recommended flagship Course 01 (Computer, Windows OS &amp; MS-Office), advance through Web Development Courses 02 &amp; 03 (HTML5, CSS3, JavaScript &amp; React), and master Course 04 (Google AI Studio, Website Launching &amp; AI Video Creation).
         </p>
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
@@ -43,7 +43,7 @@ export function AboutView({
                 onClick={() => (onOpenAuth ? onOpenAuth('signup') : onNavigate('courses'))}
                 className="w-full sm:w-auto min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 transition-colors"
               >
-                Sign Up to Start Course
+                Sign Up to Start Learning
               </button>
               <button
                 type="button"
@@ -58,10 +58,10 @@ export function AboutView({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full sm:w-auto min-h-12 px-6 py-3 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-sm hover:bg-emerald-500/20 transition-colors inline-flex items-center justify-center gap-2"
+            className="w-full sm:w-auto min-h-12 px-6 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-sm hover:bg-emerald-500/20 transition-colors inline-flex items-center justify-center gap-2"
           >
             <MessageCircle className="w-4 h-4" />
-            <span>Join Nigerian WhatsApp Community</span>
+            <span>Join Peer Study Group</span>
           </a>
         </div>
       </section>
@@ -70,23 +70,23 @@ export function AboutView({
         {[
           {
             icon: BookOpen,
-            title: '01. Progressive 3-Course Path',
-            copy: 'Start with Course 01 (Recommended Starter & Skill Refresher) before building responsive websites and React apps in Courses 02 & 03.',
+            title: '01. Progressive 4-Course Path',
+            copy: 'Start with Course 01 (Recommended Starter & Refresher) before building React web apps (02–03) and AI Studio, Web & Video workflows (04).',
           },
           {
             icon: ClipboardCheck,
-            title: '02. 1,300 Real Exam Questions',
-            copy: 'Practice freely without signing in, or sign in to take graded 50-question tests (Set A & Set B) across all 13 modules.',
+            title: '02. 1,700 Real Exam Questions',
+            copy: 'Practice freely anytime without signing in, or sign in to take graded 50-question tests (Set A & Set B) across all 17 modules.',
           },
           {
             icon: Headphones,
             title: '03. Built-In Audio Lessons',
-            copy: 'Listen to clear study summaries hands-free on your phone or laptop across every module once signed in.',
+            copy: 'Listen to concise module study summaries hands-free on mobile or desktop once signed in.',
           },
           {
             icon: MessageCircle,
-            title: '04. Nationwide Peer Support',
-            copy: 'Learn alongside fellow Nigerian students, ask questions on WhatsApp, and save Daily Spark tips.',
+            title: '04. Lagos & Global Community',
+            copy: 'Learn alongside peers in Lagos, Abuja, and remote teams worldwide—ask questions on WhatsApp and share portfolio wins.',
           },
         ].map((pillar) => {
           const Icon = pillar.icon;

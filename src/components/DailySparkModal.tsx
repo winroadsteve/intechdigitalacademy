@@ -44,6 +44,7 @@ const TOPICS: Array<'All' | 'Saved' | SparkTopic> = [
   'PowerPoint',
   'HTML & CSS',
   'JavaScript & React',
+  'AI & Video',
   'Digital Career',
 ];
 
@@ -120,7 +121,7 @@ export function DailySparkModal({
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isLockedSingleSpark
                 ? 'Focused tip view · Tap "View All Sparks" below for more'
-                : 'Practical Computer, Windows, MS-Office & Web Development shortcuts for Nigerian learners'}
+                : 'Practical Computer, MS-Office, Web Dev, Google AI Studio & Video shortcuts for your career'}
             </p>
           </div>
           <button
@@ -312,7 +313,7 @@ export function DailySparkModal({
                         onChange={(e) =>
                           setNoteDrafts((prev) => ({ ...prev, [spark.id]: e.target.value }))
                         }
-                        placeholder="Write how you'll use this tip at school, NYSC, office work, or business..."
+                        placeholder="Write how you'll apply this shortcut or workflow in jobs, client work, or projects..."
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                       />
                       <div className="flex justify-end gap-2">
@@ -348,7 +349,7 @@ export function DailySparkModal({
                   Continue Learning on Intech Digital Academy
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Build practical Computer, Windows OS, MS-Office &amp; Web Development skills step by step.
+                  Build practical Computer, Office, Web Dev &amp; AI Studio skills step by step.
                 </p>
               </div>
 
@@ -386,7 +387,7 @@ export function DailySparkModal({
                   rel="noopener noreferrer"
                   className="min-h-12 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 text-sm font-bold hover:bg-emerald-500/25 transition-colors flex items-center justify-between gap-2"
                 >
-                  <span>Join Nigerian WhatsApp Group</span>
+                  <span>Join Peer WhatsApp Group</span>
                   <MessageCircle className="w-4 h-4 shrink-0" />
                 </a>
               </div>

@@ -232,7 +232,7 @@ export function AuthProfileModal({
         startModule: 1,
         planStartDate: new Date().toISOString().slice(0, 10),
         learningGoals:
-          'Master Course 01 (Computer, Windows OS & MS-Office) and advance into Web Development.',
+          'Master Course 01 (Computer & MS-Office), Web Development (02–03), and Practical AI (04).',
       };
 
       const batch = writeBatch(db);
@@ -334,7 +334,7 @@ export function AuthProfileModal({
                     Administrator Verified ({firebaseUser?.email})
                   </p>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                    View all students, test scores across Courses 01–03, traffic, and growth analytics.
+                    View all students, test scores across Courses 01–04, traffic, and growth analytics.
                   </p>
                 </div>
               </div>
@@ -484,7 +484,7 @@ export function AuthProfileModal({
                       maxLength={24}
                       value={usernameInput}
                       onChange={(e) => void checkUsernameAvailability(e.target.value)}
-                      placeholder="chidinma_ng"
+                      placeholder="amaka_dev"
                       className="w-full min-h-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     {usernameStatus === 'available' && (
@@ -524,7 +524,7 @@ export function AuthProfileModal({
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4">
                       <p className="text-xs text-slate-500 dark:text-slate-400">Academy Path</p>
                       <p className="text-base font-extrabold font-display mt-1">
-                        Course 01 · Web Dev 02–03
+                        Courses 01–04 · Office, Web &amp; AI
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4">

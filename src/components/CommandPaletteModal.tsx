@@ -40,21 +40,21 @@ export function CommandPaletteModal({
         id: 'nav-home',
         group: 'Navigation',
         title: 'Academy Home',
-        subtitle: 'Overview, 3-course path, Daily Spark & WhatsApp study group',
+        subtitle: 'Overview, 4-course career path, Daily Sparks & study community',
         onExecute: () => onNavigate('home'),
       },
       {
         id: 'nav-courses',
         group: 'Navigation',
-        title: 'All Academy Courses (Course 01 – 03)',
-        subtitle: 'Computer & MS-Office (Recommended Starter) + Web Development Tracks',
+        title: 'All Academy Courses (Course 01 – 04)',
+        subtitle: 'Computer & MS-Office (Recommended), Web Dev (02–03) & AI Studio / Video (04)',
         onExecute: () => onNavigate('courses'),
       },
       {
         id: 'nav-about',
         group: 'Navigation',
-        title: 'About Intech Digital Academy Nigeria',
-        subtitle: 'How our courses prepare Nigerian learners for work, business & tech',
+        title: 'About Intech Digital Academy',
+        subtitle: 'How our courses build job-ready computer, web, and AI skills',
         onExecute: () => onNavigate('about'),
       },
       ...COURSES_CATALOG.flatMap((course) => [
@@ -151,7 +151,7 @@ export function CommandPaletteModal({
             autoFocus
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Search Course 01, HTML/CSS, JavaScript, React, Set A/B, or Sparks..."
+            placeholder="Search Course 01–04, AI Studio, HTML/CSS, React, Set A/B, or Sparks..."
             className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-h-11"
           />
           <button

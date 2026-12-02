@@ -10,6 +10,7 @@ export type SparkTopic =
   | 'PowerPoint'
   | 'HTML & CSS'
   | 'JavaScript & React'
+  | 'AI & Video'
   | 'Digital Career';
 
 export interface DailySpark {
@@ -115,7 +116,7 @@ export interface CourseModuleData {
 }
 
 export interface CourseCatalogItem {
-  id: 'course01' | 'course02' | 'course03';
+  id: 'course01' | 'course02' | 'course03' | 'course04';
   code: string;
   shortTitle: string;
   title: string;

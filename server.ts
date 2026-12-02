@@ -45,7 +45,7 @@ app.post('/api/sparks/generate', async (req: Request, res: Response) => {
     const topic =
       typeof body?.topic === 'string' && body.topic.trim() && body.topic !== 'All'
         ? body.topic.trim().slice(0, 40)
-        : 'Mixed Practical Digital Skills (Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, Digital Career)';
+        : 'Mixed Career Tech Skills (Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, AI & Video, Digital Career)';
 
     const count =
       typeof body?.count === 'number' && Number.isFinite(body.count)
@@ -67,13 +67,13 @@ app.post('/api/sparks/generate', async (req: Request, res: Response) => {
 
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `Generate ${count} crisp, actionable micro-learning sparks for Nigerian learners at Intech Digital Academy focused on: ${topic}.
-Each spark must deliver a practical insight for everyday Nigerian students, NYSC corps members, job seekers, civil servants, aspiring web developers, or SME owners learning Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, or JavaScript & React.
-Allowed topics: Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, Digital Career.
+      contents: `Generate ${count} crisp, actionable micro-learning sparks for Intech Digital Academy learners focused on: ${topic}.
+Each spark must help ambitious job seekers, students, aspiring web developers, or freelancers level up practical skills across Computer Basics, Windows OS, MS-Office, HTML & CSS, JavaScript & React, Google AI Studio, AI Website Building, or AI Video Creation.
+Allowed topics: Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, AI & Video, Digital Career.
 ${exclusionText}`,
       config: {
         systemInstruction:
-          'You are a practical Nigerian digital & web skills instructor at Intech Digital Academy. Produce clear, beginner-friendly, zero-fluff tips relevant to Nigerian schools, offices, tech careers, and businesses.',
+          'You are a practical tech, web development, and AI instructor at Intech Digital Academy. Write sharp, zero-fluff career tips focused on getting hired, shipping websites, using Google AI Studio cleanly, and producing crisp video content.',
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.ARRAY,
@@ -87,23 +87,23 @@ ${exclusionText}`,
               topic: {
                 type: Type.STRING,
                 description:
-                  'One of: Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, Digital Career',
+                  'One of: Computer Basics, Windows OS, MS Word, MS Excel, PowerPoint, HTML & CSS, JavaScript & React, AI & Video, Digital Career',
               },
               tipText: {
                 type: Type.STRING,
-                description: 'Sharp 1-2 sentence core tip or keyboard shortcut',
+                description: 'Sharp 1-2 sentence core tip, AI Studio tip, or keyboard shortcut',
               },
               reference: {
                 type: Type.STRING,
-                description: 'Topic or practical skill reference',
+                description: 'Course module or workplace skill reference',
               },
               commentary: {
                 type: Type.STRING,
-                description: '2-3 sentence practical explanation for Nigerian learners and workplaces',
+                description: '2-3 sentence practical explanation showing why it helps in real jobs or client projects',
               },
               codeSnippet: {
                 type: Type.STRING,
-                description: 'Optional short shortcut cheat sheet, HTML/CSS/JS snippet, or Excel formula example',
+                description: 'Optional short shortcut cheat sheet, HTML/CSS/JS snippet, AI prompt pattern, or Excel formula',
               },
             },
             required: ['id', 'topic', 'tipText', 'reference', 'commentary'],
@@ -130,6 +130,7 @@ ${exclusionText}`,
       'PowerPoint',
       'HTML & CSS',
       'JavaScript & React',
+      'AI & Video',
       'Digital Career',
     ];
     const sparks = (Array.isArray(parsed) ? parsed : [])
@@ -142,7 +143,7 @@ ${exclusionText}`,
             .slice(0, 64) + `-${Math.floor(Math.random() * 900 + 100)}`,
         topic: validTopics.includes(item.topic ?? '') ? item.topic! : 'Computer Basics',
         tipText: item.tipText!.slice(0, 900),
-        reference: (item.reference ?? 'Intech Academy Nigeria Guide').slice(0, 180),
+        reference: (item.reference ?? 'Intech Academy Practical Guide').slice(0, 180),
         commentary: item.commentary!.slice(0, 1100),
         codeSnippet: typeof item.codeSnippet === 'string' ? item.codeSnippet.slice(0, 600) : '',
         isAiGenerated: true,

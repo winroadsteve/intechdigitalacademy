@@ -89,7 +89,7 @@ export function ShareStudioModal({ spark, onClose }: ShareStudioModalProps) {
       ? `${window.location.origin}/?view=spark&spark=${encodeURIComponent(spark.id)}`
       : `/?view=spark&spark=${encodeURIComponent(spark.id)}`;
 
-  const formattedShareText = `${spark.tipText}\n\n— ${spark.reference}\n${spark.commentary}\n\nLearn Computer, MS-Office & Web Development skills at Intech Digital Academy Nigeria: ${shareUrl}`;
+  const formattedShareText = `${spark.tipText}\n\n— ${spark.reference}\n${spark.commentary}\n\nLearn Computer, Web Dev & AI Studio skills at Intech Digital Academy: ${shareUrl}`;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -119,7 +119,7 @@ export function ShareStudioModal({ spark, onClose }: ShareStudioModalProps) {
     // Top topic kicker
     ctx.fillStyle = scene.accent;
     ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`INTECH DIGITAL ACADEMY NIGERIA  ·  ${spark.topic.toUpperCase()}`, 104, 148);
+    ctx.fillText(`INTECH DIGITAL ACADEMY  ·  ${spark.topic.toUpperCase()}`, 104, 148);
 
     // Core Tip Text
     ctx.fillStyle = scene.text;
@@ -151,7 +151,7 @@ export function ShareStudioModal({ spark, onClose }: ShareStudioModalProps) {
 
     ctx.fillStyle = scene.muted;
     ctx.font = '400 22px "JetBrains Mono", monospace';
-    ctx.fillText('Daily Spark · Intech Digital Academy Nigeria', 104, size - 94);
+    ctx.fillText('Daily Spark · Intech Digital Academy', 104, size - 94);
 
     setPreviewUrl(canvas.toDataURL('image/png'));
   }, [sceneId, spark]);

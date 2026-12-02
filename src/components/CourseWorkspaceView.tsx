@@ -15,7 +15,11 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { COURSES_CATALOG, getCourseById } from '../data/coursesCatalog';
+import {
+  COURSES_CATALOG,
+  getCourseById,
+  TOTAL_ACADEMY_QUESTIONS,
+} from '../data/coursesCatalog';
 import { playTone } from '../lib/soundFx';
 import type {
   CourseCatalogItem,
@@ -398,23 +402,23 @@ export function CourseWorkspaceView({
 
   return (
     <div className="space-y-8">
-      {/* 3-Course Switcher */}
+      {/* 4-Course Switcher */}
       <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              Academy Learning Path · 3 Courses
+              Academy Learning Path · {COURSES_CATALOG.length} Courses
             </p>
             <h2 className="text-base sm:text-lg font-extrabold font-display">
               Select a Course — Course 01 is recommended for beginners &amp; skill refreshers
             </h2>
           </div>
           <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            1,300 Practice &amp; Exam Questions
+            {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice &amp; Exam Questions
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {COURSES_CATALOG.map((course) => {
             const isSelected = course.id === activeCourse.id;
             return (

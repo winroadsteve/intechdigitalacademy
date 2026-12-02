@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bookmark,
   BookOpen,
+  CheckCircle2,
   ClipboardCheck,
   GraduationCap,
   Home,
@@ -67,11 +68,11 @@ import { AuthProfileModal } from './components/AuthProfileModal';
 
 const DEFAULT_CONFIG: AppConfig = {
   announcement:
-    'Start with Course 01 (Recommended Starter & Skill Refresher) or advance into Web Development Courses 02 & 03.',
+    'Start with Course 01 (Recommended Starter & Skill Refresher) or explore Web Dev (02–03) & AI Studio, Websites & Video (04).',
   whatsappUrl: 'https://chat.whatsapp.com/',
-  cohortBannerTitle: 'Join Our Nigerian Student WhatsApp Community',
+  cohortBannerTitle: 'Join Our Peer Study & Career Community',
   cohortBannerSubtitle:
-    'Connect with learners across Lagos, Abuja, Port Harcourt, Enugu, Kano, and beyond. Ask questions, share test scores, and grow together.',
+    'Connect with learners across Lagos, Abuja, and remote teams worldwide—ask technical questions, share websites and videos, and stay consistent.',
   activeLearnersBaseline: 428,
 };
 
@@ -142,6 +143,7 @@ export default function App() {
           'PowerPoint',
           'HTML & CSS',
           'JavaScript & React',
+          'AI & Video',
           'Digital Career',
         ].includes(s.topic)
       );
@@ -689,126 +691,233 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 md:py-10">
         {activeTab === 'home' && (
-          <div className="space-y-10 sm:space-y-12">
-            {/* 1. Bold Hero Sanctuary */}
+          <div className="space-y-12 sm:space-y-14">
+            {/* 1. Career-Focused Hero */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-7 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6">
+              <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-7">
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                      Nigeria Digital &amp; Web Skills Academy
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      Career Tech &amp; AI Training
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums font-medium">
-                      {appConfig.activeLearnersBaseline.toLocaleString()}+ Nigerian learners
+                      {COURSES_CATALOG.length} Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Qs
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums font-medium">
-                      3 Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Qs
+                      {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
                     </span>
                   </div>
 
-                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white leading-[1.08]">
-                    Start with Computer &amp; Office Mastery. Advance into Web Development.
+                  <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold font-display tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+                    Build practical computer, web, and AI skills that get you hired.
                   </h1>
 
                   <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                    Built for Nigerian students, NYSC corps members, job seekers, and business owners. New to tech or updating your skills? Start with our recommended{' '}
-                    <strong className="text-slate-900 dark:text-white">Course 01</strong> (Computer, Windows OS &amp; MS-Office), then level up into{' '}
-                    <strong className="text-slate-900 dark:text-white">Courses 02 &amp; 03</strong> (HTML5, CSS3, JavaScript &amp; React).
+                    Employers and clients hire people who deliver real output—clean spreadsheets, responsive websites, and practical AI workflows. New to tech or refreshing your skills? Start with recommended{' '}
+                    <strong className="text-slate-900 dark:text-white">Course 01</strong> (Computer &amp; MS-Office), advance through{' '}
+                    <strong className="text-slate-900 dark:text-white">Web Dev (02–03)</strong>, and build smart tools, sites &amp; videos in{' '}
+                    <strong className="text-slate-900 dark:text-white">Course 04</strong>.
                   </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
                   {firebaseUser ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
-                        className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <span>Start Course 01 (Recommended)</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt('course02', COURSES_CATALOG[1].modules[0].id, null, null)
-                        }
-                        className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <BookOpen className="w-4 h-4 text-emerald-500" />
-                        <span>Explore Web Dev Courses</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
+                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                    >
+                      <span>Continue Course 01</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => openAuthModal('signup')}
-                        className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <span>Sign Up to Start Learning</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
-                        className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <BookOpen className="w-4 h-4 text-emerald-500" />
-                        <span>Preview Course 01 (Recommended)</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('signup')}
+                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                    >
+                      <span>Sign Up to Start Learning</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
+                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                  >
+                    <BookOpen className="w-4 h-4 text-emerald-500" />
+                    <span>{firebaseUser ? 'Browse Courses' : 'Preview Course 01'}</span>
+                  </button>
 
                   <button
                     type="button"
                     onClick={() =>
                       openCourseAt('course01', starterCourse.modules[0].id, 'setA', 'practice')
                     }
-                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2"
+                    className="min-h-11 px-2 py-2 text-xs sm:text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-4 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                   >
-                    <ClipboardCheck className="w-4 h-4 text-emerald-500" />
-                    <span>Practice Questions Free</span>
+                    <ClipboardCheck className="w-4 h-4" />
+                    <span>Try Free Practice Qs</span>
                   </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 overflow-hidden relative min-h-[240px] sm:min-h-[300px] bg-slate-900">
+              <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden relative min-h-[260px] sm:min-h-[300px] bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950">
                 <img
                   src="/src/assets/images/hero_sanctuary_academy_1796045092101.jpg"
-                  alt="Intech Digital Academy Nigeria Study Sanctuary"
+                  alt="Focused digital skills workstation at Intech Digital Academy"
                   referrerPolicy="no-referrer"
                   className="w-full h-full lg:h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 space-y-1.5 text-white">
-                  <p className="text-xs font-bold text-emerald-400">
-                    Recommended Starting Course · Course 01
+                  <p className="text-xs font-semibold text-emerald-400">
+                    Recommended Starting Track · Course 01
                   </p>
                   <p className="text-base sm:text-lg font-extrabold font-display leading-snug">
                     {starterCourse.title}
                   </p>
                   <p className="text-xs text-slate-300">
-                    Best starter &amp; skill refresher · Plus Web Dev Courses 02 &amp; 03 (HTML5, CSS3, JS &amp; React)
+                    Best starting point &amp; workplace refresher before Web Dev &amp; AI Studio
                   </p>
                 </div>
               </div>
             </section>
 
-            {/* 2. Academy Course Catalog (3 Courses + Module Quick-Launch) */}
-            <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* 2. Career Outcomes Editorial Strip (No Card Clones) */}
+            <section className="border-y border-slate-200 dark:border-slate-800/80 py-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x divide-slate-200 dark:divide-slate-800/80">
+                <div className="md:pr-8 space-y-2">
+                  <p className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    01 · WORKPLACE READINESS
+                  </p>
+                  <h2 className="text-base sm:text-lg font-bold font-display">
+                    Pass office &amp; analyst screenings
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Clean Excel formulas, formatted Word proposals, and crisp PowerPoint decks give you confidence on day-one assignments and corporate tests.
+                  </p>
+                </div>
+
+                <div className="md:px-8 space-y-2">
+                  <p className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    02 · WEB DEVELOPMENT
+                  </p>
+                  <h2 className="text-base sm:text-lg font-bold font-display">
+                    Ship responsive websites &amp; React apps
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Move from static mockups to live interfaces built with semantic HTML5, CSS3 Grid, JavaScript, REST APIs, and React.
+                  </p>
+                </div>
+
+                <div className="md:pl-8 space-y-2">
+                  <p className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                    03 · AI STUDIO &amp; VIDEO
+                  </p>
+                  <h2 className="text-base sm:text-lg font-bold font-display">
+                    Multiply output with AI &amp; video
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Prototype workflows in Google AI Studio, launch polished websites faster, and create sharp product &amp; explainer videos that win clients.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. Course 04 Spotlight: Google AI Studio, Websites & Video Creation */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden relative min-h-[260px] bg-gradient-to-br from-slate-900 via-emerald-950/60 to-slate-950">
+                <img
+                  src="/src/assets/images/ai_creator_workspace_1796219104625.jpg"
+                  alt="AI Studio, website layout builder, and video editing workspace"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full lg:h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 text-white space-y-1">
+                  <p className="text-xs font-semibold text-emerald-400">
+                    Course 04 · AI Studio, Web &amp; Video Track
+                  </p>
+                  <p className="text-sm text-slate-200">
+                    4 Modules · 400 Practice &amp; Exam Questions
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    New Career Track · Course 04
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight leading-tight">
+                    Master Google AI Studio, AI Website Building &amp; Video Creation
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Go beyond basic chat prompts. Learn how teams and freelancers turn Gemini models inside Google AI Studio into real tools, launch complete responsive websites with strict QA, and edit studio-grade videos.
+                  </p>
+
+                  <ul className="space-y-2 pt-2 text-sm text-slate-700 dark:text-slate-300">
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Google AI Studio:</strong> System instructions, JSON schemas, multimodal screenshots &amp; safe API routes
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Websites with AI:</strong> Outcome-driven copy, clean responsive QA, SEO previews &amp; live deployment
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>AI Video Creation:</strong> 3-second hooks, storyboards, voice/music mix, captions &amp; 16:9 / 9:16 exports
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openCourseAt('course04', COURSES_CATALOG[3].modules[0].id, null, null)
+                    }
+                    className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
+                  >
+                    <span>{firebaseUser ? 'Study Course 04' : 'Preview Course 04'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openCourseAt('course04', COURSES_CATALOG[3].modules[0].id, 'setA', 'practice')
+                    }
+                    className="min-h-11 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs sm:text-sm font-bold hover:border-emerald-500 transition-colors"
+                  >
+                    Practice AI Questions
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Consolidated 4-Course & Module Explorer (Single Clean Section) */}
+            <section className="space-y-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    Academy Curriculum · 3 Structured Courses
+                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    Structured Curriculum · 4 Courses · 17 Modules
                   </p>
                   <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    Start with Course 01 (Recommended) or Advance into Web Development
+                    Explore Every Course &amp; Practice Set
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Every course includes full syllabus notes, built-in audio lessons, and two 50-question sets (Set A &amp; Set B) per module.
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+                    New to tech or updating workplace skills? Start with Course 01, or switch tabs below to preview Web Development and AI Studio modules.
                   </p>
                 </div>
 
@@ -816,94 +925,95 @@ export default function App() {
                   type="button"
                   onClick={() =>
                     firebaseUser
-                      ? openCourseAt('course01', starterCourse.modules[0].id, null, null)
+                      ? openCourseAt(activeHomeCourse.id, activeHomeCourse.modules[0].id, null, null)
                       : openAuthModal('signup')
                   }
-                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                  className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2 shrink-0"
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{firebaseUser ? 'Open Course Workspace' : 'Sign Up to Start Course'}</span>
+                  <span>{firebaseUser ? 'Open Course Workspace' : 'Sign Up to Unlock All'}</span>
                 </button>
               </div>
 
-              {/* 3 Course Cards */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {COURSES_CATALOG.map((course) => (
-                  <article
-                    key={course.id}
-                    className={`rounded-2xl border-2 p-5 flex flex-col justify-between gap-4 transition-colors ${
-                      course.recommended
-                        ? 'border-emerald-500 bg-emerald-500/5 dark:bg-emerald-500/8'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500/60'
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              {/* Interactive 4-Course Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {COURSES_CATALOG.map((course) => {
+                  const active = course.id === activeHomeCourse.id;
+                  return (
+                    <button
+                      key={course.id}
+                      type="button"
+                      onClick={() => setHomeSelectedCourseId(course.id)}
+                      className={`text-left p-4 rounded-xl border transition-colors min-h-11 flex flex-col justify-between gap-2 ${
+                        active
+                          ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/12'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] hover:border-emerald-500/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                          {course.code} · {course.recommended ? 'Recommended Starter & Refresher' : course.trackLabel}
+                          {course.code}
+                          {course.recommended ? ' · Recommended' : ''}
                         </span>
-                        <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                          {course.totalModules} Mods · {course.totalQuestions} Qs
+                        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          {course.totalQuestions} Qs
                         </span>
                       </div>
-                      <h3 className="text-lg font-extrabold font-display leading-snug text-slate-900 dark:text-white">
-                        {course.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {course.audienceNote}
+                      <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-white">
+                        {course.shortTitle}
                       </p>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 dark:border-slate-800/80">
-                      <button
-                        type="button"
-                        onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
-                        className="min-h-10 px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>{firebaseUser ? 'Study Course' : 'Preview Course'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
-                        }
-                        className="min-h-10 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors flex items-center justify-center"
-                      >
-                        Practice Qs
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Quick Module Browser for Selected Course */}
-              <div className="pt-2 space-y-4 border-t border-slate-200 dark:border-slate-800">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    {COURSES_CATALOG.map((course) => {
-                      const active = course.id === activeHomeCourse.id;
-                      return (
-                        <button
-                          key={course.id}
-                          type="button"
-                          onClick={() => setHomeSelectedCourseId(course.id)}
-                          className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${
-                            active
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-slate-700 dark:text-slate-300 hover:border-emerald-500/60'
-                          }`}
-                        >
-                          {course.code}: {course.shortTitle}
-                          {course.recommended ? ' (Recommended)' : ''}
-                        </button>
-                      );
-                    })}
+              {/* Selected Course Overview + Modules */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-4">
+                  <div className="space-y-1 max-w-3xl">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        {activeHomeCourse.code} ·{' '}
+                        {activeHomeCourse.recommendedLabel ?? activeHomeCourse.trackLabel}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {activeHomeCourse.totalModules} Modules · {activeHomeCourse.totalQuestions} Questions
+                      </span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-extrabold font-display text-slate-900 dark:text-white">
+                      {activeHomeCourse.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                      {activeHomeCourse.audienceNote}
+                    </p>
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    Showing {activeHomeCourse.totalModules} modules ·{' '}
-                    {activeHomeCourse.totalQuestions} questions
-                  </span>
+
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCourseAt(activeHomeCourse.id, activeHomeCourse.modules[0].id, null, null)
+                      }
+                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
+                    >
+                      {firebaseUser ? 'Study Course' : 'Preview Course'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCourseAt(
+                          activeHomeCourse.id,
+                          activeHomeCourse.modules[0].id,
+                          'setA',
+                          'practice'
+                        )
+                      }
+                      className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors"
+                    >
+                      Practice Set A
+                    </button>
+                  </div>
                 </div>
 
                 <div
@@ -914,19 +1024,19 @@ export default function App() {
                   {activeHomeCourse.modules.map((cm) => (
                     <article
                       key={cm.id}
-                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-emerald-500/70 transition-colors"
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 flex flex-col justify-between gap-4 hover:border-emerald-500/70 transition-colors"
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                           <span className="font-bold text-emerald-600 dark:text-emerald-400">
                             Module {cm.romanNumeral}
                           </span>
                           <span className="tabular-nums font-mono">100 Qs</span>
                         </div>
-                        <h3 className="text-base font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                        <h4 className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
                           {cm.title}
-                        </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        </h4>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
                           {cm.subtitle}
                         </p>
                       </div>
@@ -956,11 +1066,10 @@ export default function App() {
               </div>
             </section>
 
-            {/* 3. Featured Daily Spark + Nigerian WhatsApp Community */}
+            {/* 5. Featured Daily Spark + Peer Study Community */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Featured Daily Spark */}
-              <article className="lg:col-span-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
-                <div className="relative h-44 bg-slate-900">
+              <article className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
+                <div className="relative h-44 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950">
                   <img
                     src="/src/assets/images/spark_sanctuary_backdrop_1796045093921.jpg"
                     alt="Daily Spark Tip Backdrop"
@@ -970,7 +1079,7 @@ export default function App() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/35" />
 
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-emerald-300">
+                    <span className="text-xs font-semibold text-emerald-300">
                       Daily Spark · {featuredSpark.topic}
                     </span>
                     <button
@@ -1048,11 +1157,10 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Dedicated Nigerian WhatsApp Community Card */}
-              <article className="lg:col-span-6 rounded-2xl border-2 border-emerald-500/45 bg-emerald-500/10 p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <article className="lg:col-span-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/8 p-6 sm:p-8 flex flex-col justify-between gap-6">
                 <div className="space-y-3">
-                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    Nigeria Student Study Group
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    Peer Study &amp; Accountability Network
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-slate-50 leading-tight">
                     {appConfig.cohortBannerTitle}
@@ -1064,11 +1172,11 @@ export default function App() {
 
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    <div className="rounded-xl border border-emerald-500/30 bg-white/70 dark:bg-[#080D0B] p-3.5">
-                      Ask questions on MS Office, HTML/CSS, JavaScript &amp; Windows
+                    <div className="rounded-xl border border-emerald-500/25 bg-white/80 dark:bg-[#080D0B] p-3.5">
+                      Share MS-Office, Web Dev, AI Studio &amp; video projects for feedback
                     </div>
-                    <div className="rounded-xl border border-emerald-500/30 bg-white/70 dark:bg-[#080D0B] p-3.5">
-                      Share your 50-question module test milestones
+                    <div className="rounded-xl border border-emerald-500/25 bg-white/80 dark:bg-[#080D0B] p-3.5">
+                      Track your graded test scores and build consistent weekly momentum
                     </div>
                   </div>
 
@@ -1085,7 +1193,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openAuthModal(firebaseUser ? 'signin' : 'signup')}
-                      className="w-full sm:w-auto min-h-12 px-5 py-3 rounded-xl border-2 border-emerald-500/40 bg-white/80 dark:bg-[#0B110F] text-sm font-bold hover:border-emerald-500 transition-colors"
+                      className="w-full sm:w-auto min-h-12 px-5 py-3 rounded-xl border border-emerald-500/40 bg-white/80 dark:bg-[#0B110F] text-sm font-bold hover:border-emerald-500 transition-colors"
                     >
                       {firebaseUser ? 'View Student Account' : 'Create Free Account'}
                     </button>
@@ -1135,7 +1243,7 @@ export default function App() {
       <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <span>
-            Intech Digital Academy Nigeria · Computer, MS-Office &amp; Web Development Training
+            Intech Digital Academy · Career Tech, Web &amp; AI Training (Lagos · Worldwide)
           </span>
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => setActiveTab('about')} className="hover:text-emerald-500">
