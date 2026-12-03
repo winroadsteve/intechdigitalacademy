@@ -185,6 +185,7 @@ export interface TestDraftRecord {
   quizMode: 'practice' | 'exam';
   currentIndex: number;
   answers: number[];
+  questionOrder?: number[];
   submitted: boolean;
   updatedAt?: unknown;
 }
@@ -196,4 +197,13 @@ export interface ActiveTestResumeState {
   quizMode: 'practice' | 'exam';
   currentIndex: number;
   updatedAt: number;
+}
+
+export interface ModuleVideoRecord {
+  moduleId: string;
+  courseId: CourseCatalogItem['id'];
+  youtubeUrl: string;
+  videoTitle: string;
+  updatedBy: string;
+  updatedAt?: unknown;
 }

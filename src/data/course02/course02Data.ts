@@ -34,15 +34,15 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
         code: '1.1',
         title: 'Learning Objectives & Web Foundations',
         body: [
-          'Every website—from a Lagos fintech dashboard to a portfolio page—runs on three native browser languages: HTML for structure, CSS for visual presentation, and JavaScript for interactivity.',
-          'Before writing tags, understanding how a URL resolves through DNS to an HTTPS server helps you debug broken paths, status codes, and local testing confidently.',
+          'Every website—from a Lagos fintech dashboard to a portfolio page—runs on three native browser languages: HTML for structure and meaning, CSS for visual layout and styling, and JavaScript for interactive logic.',
+          'Before writing tags, understanding how a URL resolves through DNS to an HTTPS server helps you diagnose broken links, status codes, and local builds quickly.',
         ],
       },
       {
         code: '1.2',
         title: 'HTTP/HTTPS, DNS & Client-Server Basics',
         body: [
-          'When you type a web address, DNS translates the human domain name (such as intechacademy.ng) into the server’s IP address. Your browser (client) sends an HTTP GET request over encrypted TLS (HTTPS), and the server replies with a status code (200 OK, 404 Not Found, or 500 Server Error) and the HTML document.',
+          'When you type a domain name, DNS translates that readable address into the hosting server’s numeric IP address. Your browser (the client) sends an HTTP GET request over encrypted TLS (HTTPS), and the server responds with a status code plus the HTML file.',
         ],
         table: {
           headers: ['Status Code', 'Meaning', 'Common Web Scenario'],
@@ -56,29 +56,50 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
       },
       {
         code: '1.3',
-        title: 'HTML5 Document Skeleton & Text Semantics',
+        title: 'HTML5 Document Skeleton & Head Metadata',
         body: [
-          'Every HTML5 file starts with <!DOCTYPE html> to activate standards mode, followed by <html lang="en">, <head> (metadata, <meta charset="UTF-8">, viewport tag, <title>, stylesheet <link>), and <body> (visible content).',
-          'Use one primary <h1> followed sequentially by <h2> and <h3> headings, <p> for paragraphs, <strong> for important emphasis, <em> for stress emphasis, and <!-- comment --> for notes.',
+          'Every valid HTML5 file opens with `<!DOCTYPE html>` to trigger standards mode, wraps the page in `<html lang="en">`, and separates `<head>` metadata from visible `<body>` content.',
+          'Inside `<head>`, always include `<meta charset="UTF-8">`, `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, a unique `<title>`, and stylesheet `<link>` tags.',
+        ],
+        bullets: [
+          'Heading Hierarchy: Place one main `<h1>` per page, followed sequentially by `<h2>` and `<h3>`—never jump from `<h1>` to `<h4>` just for smaller font size.',
+          'Text Semantics: Use `<strong>` for serious importance, `<em>` for spoken stress emphasis, and `<!-- comments -->` for developer notes.',
         ],
       },
       {
         code: '1.4',
-        title: 'Semantic Landmarks, Links, Lists & Media',
+        title: 'Semantic Landmarks vs Generic Div Containers',
         body: [
-          'Semantic elements (<header>, <nav>, <main>, <section>, <article>, <aside>, <footer>) tell screen readers and search engines what each region means.',
-        ],
-        bullets: [
-          'Anchors (<a href="...">): use target="_blank" paired with rel="noopener noreferrer" for external tabs; mailto: for email and tel: for phone links.',
-          'Lists: <ul> for unordered bullets, <ol> for ordered steps, <dl>/<dt>/<dd> for glossary terms; keep only <li> directly inside <ul>/<ol>.',
-          'Images: always provide src and meaningful alt text (or alt="" for purely decorative graphics) plus loading="lazy" to save mobile data.',
+          'Screen readers, keyboard tools, and search crawlers depend on semantic landmark tags to navigate pages quickly. Replacing generic `<div>` blocks with `<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<aside>`, and `<footer>` immediately improves accessibility and SEO.',
+          'Use `<main>` once per page around the primary content, and `<article>` for self-contained posts, course cards, or product listings.',
         ],
       },
       {
         code: '1.5',
-        title: 'Accessible HTML Data Tables',
+        title: 'Hyperlinks, Navigation & Structured Lists',
         body: [
-          'Reserve <table> strictly for tabular data (prices, schedules, scorecards)—never for page layout. Wrap header rows in <thead> with <th scope="col"> and data rows in <tbody> with <td>. Use colspan or rowspan only when merging table cells cleanly.',
+          'The anchor element `<a href="...">` connects pages across the web. Keep link text descriptive ("View Course Syllabus" instead of "Click here") so users know where a link leads.',
+        ],
+        bullets: [
+          'External Tabs: Pair `target="_blank"` with `rel="noopener noreferrer"` for security and performance.',
+          'Utility Schemes: Use `mailto:hello@example.com` for email links and `tel:+2348000000000` for tap-to-call numbers.',
+          'Semantic Lists: Use `<ul>` for unordered bullets, `<ol>` for ordered procedures, and `<dl>/<dt>/<dd>` for key-value glossaries; place only `<li>` directly inside `<ul>` or `<ol>`.',
+        ],
+      },
+      {
+        code: '1.6',
+        title: 'Responsive Images, Alt Text & Media Attributes',
+        body: [
+          'Images must always specify `src` and descriptive `alt` text explaining the visual message if the image fails to load on slow mobile data—or `alt=""` for purely decorative graphics.',
+          'Set explicit `width` and `height` attributes plus `loading="lazy"` on below-the-fold images so browsers reserve space before download and avoid jarring layout jumps.',
+        ],
+      },
+      {
+        code: '1.7',
+        title: 'Accessible HTML Data Tables & Module Summary',
+        body: [
+          'Reserve `<table>` strictly for two-dimensional tabular data (pricing sheets, timetables, exam results)—never for page layout. Wrap header rows inside `<thead>` using `<th scope="col">` and data rows inside `<tbody>` using `<td>`.',
+          'Adding `<caption>` names the dataset cleanly for screen-reader users before they explore individual rows and columns.',
         ],
       },
     ],
@@ -101,24 +122,37 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '2.1',
-        title: 'Learning Objectives & Visual Polish',
+        title: 'Learning Objectives & How CSS Transforms Structure',
         body: [
-          'CSS (Cascading Style Sheets) turns raw HTML structure into a crisp, trustworthy user interface. Understanding why rules override one another and how boxes measure width eliminates 90% of CSS frustration.',
+          'CSS (Cascading Style Sheets) turns bare HTML into a crisp, trustworthy interface. Linking an external `.css` file lets dozens of pages share unified spacing, brand colors, and typography without duplicating rules.',
+          'Understanding specificity and the box model eliminates guesswork when layouts misbehave.',
         ],
       },
       {
         code: '2.2',
-        title: 'Selectors, Cascade & Specificity',
+        title: 'Selectors, Pseudo-Classes & Combinators',
         body: [
-          'External .css files keep styles reusable across pages. When multiple rules target the same element, browsers resolve conflicts by importance, specificity (ID > Class/Attribute/Pseudo-class > Element), and source order.',
-          'Interactive states like :hover, :focus-visible, :disabled, and :checked keep controls responsive—never remove :focus-visible outlines without an equally clear focus indicator.',
+          'Style primarily with reusable `.class` selectors instead of rigid `#id` selectors so components remain easy to override and compose. Group related rules cleanly with descendant (`nav a`), direct child (`ul > li`), and adjacent sibling (`h2 + p`) combinators.',
+        ],
+        bullets: [
+          'Interactive States: Style `:hover`, `:active`, `:disabled`, and `:focus-visible` consistently on buttons and inputs.',
+          'Keyboard Visibility: Never strip focus outlines with `outline: none` unless you supply a high-contrast visible focus ring.',
         ],
       },
       {
         code: '2.3',
-        title: 'The CSS Box Model & border-box',
+        title: 'The Cascade, Inheritance & Specificity Rules',
         body: [
-          'Every element renders as four nested boxes from inside out: Content -> Padding -> Border -> Margin. Setting *, *::before, *::after { box-sizing: border-box; } ensures width includes padding and border so cards never unexpectedly expand.',
+          'When two CSS rules conflict on one element, browsers pick the winner by Origin/Importance, Specificity score (`ID` beats `Class/Pseudo-class/Attribute`, which beats `Element`), and finally source order (later line wins on a tie).',
+          'Text properties like `color` and `font-family` inherit down from parent containers to children, whereas layout properties like `border`, `padding`, and `margin` do not inherit.',
+        ],
+      },
+      {
+        code: '2.4',
+        title: 'The CSS Box Model & box-sizing: border-box',
+        body: [
+          'Every rendered HTML element forms four nested layers from inside out: Content -> Padding -> Border -> Margin. By default (`content-box`), adding padding expands total element width and breaks grids.',
+          'Adding `*, *::before, *::after { box-sizing: border-box; }` at the top of your stylesheet ensures declared widths already include padding and borders.',
         ],
         table: {
           headers: ['Box Layer', 'Purpose', 'Shorthand Example'],
@@ -131,19 +165,19 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
         },
       },
       {
-        code: '2.4',
-        title: 'Color Contrast, CSS Variables & Typography',
+        code: '2.5',
+        title: 'Design Tokens, Color Contrast & Typography',
         body: [
-          'Define reusable theme tokens in :root (e.g., --brand: #10b981) and reference them via var(--brand). Use rem for font sizes so text respects browser accessibility zoom, unitless line-height (1.5–1.7) for breathing room, and tabular-nums in score tables.',
-          'Maintain at least 4.5:1 contrast for body text (3:1 for large display headings) across both Light Mode and Dark Mode.',
+          'Declare reusable theme values inside `:root` custom properties (such as `--brand-green: #10b981;`) and consume them with `var(--brand-green)`. Define font sizes in `rem` so user browser zoom settings scale cleanly.',
+          'Maintain at least 4.5:1 contrast ratio for regular body text (3:1 for large display headings) across Light and Dark surfaces, set `line-height` to `1.5–1.7`, and use `font-variant-numeric: tabular-nums` inside scorecards.',
         ],
       },
       {
-        code: '2.5',
-        title: 'Positioning, Overflow & Smooth Transitions',
+        code: '2.6',
+        title: 'Positioning, Overflow, Z-Index & Smooth Motion',
         body: [
-          'Elements default to position: static. Use position: relative on a parent card to anchor a position: absolute badge inside it, position: sticky; top: 0 for sticky headers, and position: fixed for modals or mobile bottom navigation bars.',
-          'Animate transform and opacity for smooth 60fps feedback while respecting @media (prefers-reduced-motion: reduce).',
+          'Elements default to `position: static`. Pair `position: relative` on a card container with `position: absolute` on a corner badge so coordinates stay anchored inside the card. Use `position: sticky; top: 0` for headers and `position: fixed` for modals.',
+          'Keep animations smooth at 60fps by transitioning `transform` and `opacity` instead of layout widths, and honor `@media (prefers-reduced-motion: reduce)` for accessibility.',
         ],
       },
     ],
@@ -168,35 +202,53 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
         code: '3.1',
         title: 'Learning Objectives & Multi-Device Reality',
         body: [
-          'In Nigeria, the majority of learners and customers browse first on smartphones—yet corporate offices, schools, and admin dashboards run on laptops and wide monitors. Modern CSS Flexbox and Grid make one codebase adapt gracefully to every screen.',
+          'Most learners and customers visit websites first on smartphones, while recruiters and office staff open the same sites on laptops and wide monitors. Modern responsive CSS lets one clean codebase adapt gracefully to every viewport width.',
         ],
       },
       {
         code: '3.2',
         title: 'Mobile-First Breakpoints & Viewport Meta',
         body: [
-          'Always include <meta name="viewport" content="width=device-width, initial-scale=1.0"> so phones measure real CSS pixels. Write clean single-column mobile styles as your base, then layer min-width breakpoints (sm: 640px, md: 768px, lg: 1024px) as space expands.',
+          'Without `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, phones shrink desktop sites down into tiny unreadable text. Write clean single-column mobile styles as your default CSS, then layer `@media (min-width: 768px)` and `@media (min-width: 1024px)` rules upward.',
         ],
+        table: {
+          headers: ['Breakpoint Tier', 'Typical Width', 'Layout Shift'],
+          rows: [
+            ['Base (Mobile)', '360px – 639px', 'Single column, stacked controls, full-width CTAs'],
+            ['Tablet (sm / md)', '640px – 1023px', '2-column card grids, expanded horizontal tabs'],
+            ['Desktop (lg / xl)', '1024px+', '3–4 column grids, side-by-side workspace + navigator'],
+          ],
+        },
       },
       {
         code: '3.3',
-        title: 'Flexbox (1-Dimensional Alignment)',
+        title: 'Flexbox Core Concepts (Main & Cross Axes)',
         body: [
-          'Flexbox arranges items along a single main axis (row or column). Use justify-content along the main axis, align-items across the cross axis, flex-wrap: wrap so buttons wrap gracefully on phones, gap for clean spacing, and min-width: 0 on shrinking text containers.',
+          'Setting `display: flex` turns children into flex items flowing along a single Main Axis (`row` horizontally or `column` vertically). Use `justify-content` along the main axis, `align-items` across the perpendicular cross axis, and `gap` instead of awkward margins.',
+          'Always apply `flex-wrap: wrap` on toolbars and `min-width: 0` on shrinking flex text containers so long titles wrap instead of pushing off screen.',
         ],
       },
       {
         code: '3.4',
-        title: 'CSS Grid (2-Dimensional Layouts)',
+        title: 'Flex Sizing: flex-grow, flex-shrink & Equal Cards',
         body: [
-          'CSS Grid controls rows and columns simultaneously. Use grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) for automatic responsive card grids, minmax(0, 1fr) to prevent wide tables from stretching tracks, and grid-column: span N for featured hero blocks.',
+          'Control how leftover space distributes using `flex: 1` (grows evenly) or `shrink-0` on fixed icons and badges so logos never squash on narrow phones.',
+          'Inside vertical card layouts, setting `margin-top: auto` on the footer button aligns every card’s bottom CTA cleanly along one horizontal baseline regardless of text length.',
         ],
       },
       {
         code: '3.5',
-        title: 'Responsive Media & Thumb-Friendly Mobile UI',
+        title: 'CSS Grid (2-Dimensional Rows & Columns)',
         body: [
-          'Apply max-width: 100%; height: auto on images, wrap wide data tables in overflow-x: auto, use >=16px font size on mobile inputs to prevent iOS auto-zoom, and keep mobile touch targets at least 44x44px inside comfortable bottom thumb zones.',
+          'While Flexbox shines for 1D rows like navbars, CSS Grid excels at 2D page sections and card grids. Define proportional tracks with `fr` units (`grid-template-columns: 2fr 1fr`) and span featured hero blocks cleanly with `grid-column: span 2`.',
+          'For zero-media-query responsive grids, combine `repeat(auto-fit, minmax(260px, 1fr))`—or use `minmax(0, 1fr)` so wide `<pre>` or `<table>` children never break track widths.',
+        ],
+      },
+      {
+        code: '3.6',
+        title: 'Responsive Media & Thumb-Friendly Mobile Polish',
+        body: [
+          'Prevent horizontal scrolling across phones with `img, video { max-width: 100%; height: auto; }`, wrap wide tables in `overflow-x: auto`, keep mobile form inputs at least `16px` font-size to avoid automatic browser zoom, and enforce `>= 44x44px` tap targets on every mobile button.',
         ],
       },
     ],
@@ -219,37 +271,57 @@ export const COURSE_02_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '4.1',
-        title: 'Learning Objectives & Shipping to the World',
+        title: 'Learning Objectives & Shipping Production Sites',
         body: [
-          'A clean interface only works in production when users can sign up without confusion, screen-reader and keyboard visitors can navigate every control, links share cleanly on WhatsApp, and files deploy securely over HTTPS.',
+          'Great interfaces only succeed in the real world when visitors can submit forms cleanly, keyboard and screen-reader users access every control, shared links render clear previews on WhatsApp and LinkedIn, and sites serve fast over encrypted HTTPS.',
         ],
       },
       {
         code: '4.2',
-        title: 'HTML5 Forms & Native Validation',
+        title: 'Accessible HTML5 Forms & Input Semantics',
         body: [
-          'Every form input needs an explicit <label for="..."> (never rely solely on placeholder text). Choose accurate input types (email, password, date, search, file) and inputmode="numeric" for mobile number pads. Remember: client validation improves UX, while server validation enforces security.',
+          'Pair every input with a visible `<label for="...">`—never rely exclusively on placeholder text, which disappears as soon as typing begins. Pick semantic types (`email`, `password`, `date`, `url`, `search`) plus `inputmode="numeric"` for phone or PIN fields.',
+          'Always distinguish client-side validation (`required`, `minLength`, inline error alerts for UX speed) from server-side validation (mandatory for security).',
         ],
       },
       {
         code: '4.3',
-        title: 'Web Accessibility (WCAG & ARIA Basics)',
+        title: 'WCAG POUR Principles & Keyboard Navigation',
         body: [
-          'Follow the First Rule of ARIA: prefer native <button>, <a>, and <select> elements first. Add aria-label to icon-only buttons, aria-expanded on collapsible triggers, aria-pressed on toggle buttons, aria-live="polite" on dynamic alerts, and never communicate state by color alone.',
+          'Web accessibility rests on four WCAG pillars: Perceivable, Operable, Understandable, and Robust (POUR). Every interactive feature—menus, tabs, modals—must operate cleanly via Tab, Shift+Tab, Enter, Space, and Escape without keyboard traps.',
+          'Never convey pass/fail or validation state by color alone: pair color with clear icons or text labels.',
         ],
       },
       {
         code: '4.4',
-        title: 'SEO Metadata & Web Performance',
+        title: 'Responsible ARIA Attributes',
         body: [
-          'Set a unique <title>, <meta name="description">, and OpenGraph tags (og:title, og:description, og:image) so shared links show rich previews on WhatsApp and social platforms. Optimize Core Web Vitals (LCP, INP, CLS) by compressing images (WebP/AVIF) and lazy-loading offscreen assets.',
+          'Follow the First Rule of ARIA: use native HTML (`<button>`, `<a>`, `<select>`) first because they ship with built-in keyboard behavior. Add ARIA attributes only where native tags fall short.',
         ],
+        table: {
+          headers: ['ARIA Attribute', 'Use Case', 'Expected Behavior'],
+          rows: [
+            ['aria-label', 'Icon-only buttons (e.g., Close X)', 'Gives screen readers an accessible button name'],
+            ['aria-expanded', 'Dropdowns & accordions', 'Toggles true/false to report open state'],
+            ['aria-pressed', 'Stateful toggle buttons', 'Reports active toggle state (e.g., Upvote)'],
+            ['aria-live="polite"', 'Auto-save & form toast notices', 'Announces dynamic updates without interrupting'],
+          ],
+        },
       },
       {
         code: '4.5',
-        title: 'Domains, DNS, Security & Production Builds',
+        title: 'SEO Metadata, OpenGraph Cards & Web Vitals',
         body: [
-          'Domains (.ng, .com.ng, .com) map via DNS A and CNAME records to hosting servers protected by SSL/TLS (HTTPS). Run npm run build to generate minified, cache-busted production assets in dist/, and keep private API keys out of client bundles and public Git repositories.',
+          'Configure unique `<title>`, `<meta name="description">`, and OpenGraph tags (`og:title`, `og:description`, `og:image`) so links display rich titles and previews when pasted into WhatsApp or LinkedIn.',
+          'Improve Core Web Vitals—LCP (Largest Contentful Paint), INP (Interaction to Next Paint), and CLS (Cumulative Layout Shift)—by compressing photos into WebP/AVIF and reserving image dimensions.',
+        ],
+      },
+      {
+        code: '4.6',
+        title: 'Domains, DNS, HTTPS & Production Builds',
+        body: [
+          'Custom domains (`.ng`, `.com.ng`, `.com`) map via DNS `A` records (IPv4) or `CNAME` aliases (domain pointers) to hosting servers secured by TLS/SSL certificates (`https://`).',
+          'Before deploying, run `npm run build` to bundle minified assets into `dist/`, verify zero broken routes or console errors, and keep private keys out of frontend bundles.',
         ],
       },
     ],

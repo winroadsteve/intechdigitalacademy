@@ -9,11 +9,14 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  ExternalLink,
   GraduationCap,
   Minus,
+  PlaySquare,
   Save,
   Search,
   Shield,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Users,
@@ -34,8 +37,17 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
+import { COURSES_CATALOG } from '../data/coursesCatalog';
+import {
+  removeModuleVideo,
+  saveModuleVideo,
+  subscribeModuleVideos,
+  toYouTubeEmbedUrl,
+} from '../lib/studentTracking';
 import type {
   AppConfig,
+  CourseCatalogItem,
+  ModuleVideoRecord,
   PublicStreak,
   SiteVisitRecord,
   StudentActivityRecord,
@@ -52,7 +64,7 @@ interface AdminPortalViewProps {
   onConfigSaved: (next: AppConfig) => void;
 }
 
-type AdminSectionTab = 'overview' | 'students' | 'scores' | 'traffic';
+type AdminSectionTab = 'overview' | 'students' | 'scores' | 'videos' | 'traffic';
 type StudentFilter = 'all' | 'new7d' | 'active7d' | 'tested';
 
 interface MergedStudentRow {
@@ -218,6 +230,16 @@ export function AdminPortalView({
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
 
+  // Class Videos (YouTube) Manager State
+  const [moduleVideos, setModuleVideos] = useState<Record<string, ModuleVideoRecord>>({});
+  const [videoCourseId, setVideoCourseId] = useState<CourseCatalogItem['id']>('course01');
+  const [videoModuleId, setVideoModuleId] = useState<string>('course01-mod-1');
+  const [videoUrlInput, setVideoUrlInput] = useState('');
+  const [videoTitleInput, setVideoTitleInput] = useState('');
+  const [videoSaving, setVideoSaving] = useState(false);
+  const [videoNotice, setVideoNotice] = useState('');
+  const [videoError, setVideoError] = useState('');
+
   useEffect(() => {
     setAnnouncement(config.announcement);
     setWhatsappUrl(config.whatsappUrl);
@@ -332,12 +354,22 @@ export function AdminPortalView({
       }
     );
 
+    const unsubModuleVideos = subscribeModuleVideos(
+      (videosMap) => {
+        setModuleVideos(videosMap);
+      },
+      (err) => {
+        recordError('moduleVideos', err);
+      }
+    );
+
     return () => {
       unsubUsers();
       unsubActivity();
       unsubStreaks();
       unsubAttempts();
       unsubVisits();
+      unsubModuleVideos();
     };
   }, [isAuthorizedAdmin]);
 
@@ -933,6 +965,67 @@ export function AdminPortalView({
     }
   };
 
+  const selectedVideoCourse =
+    COURSES_CATALOG.find((c) => c.id === videoCourseId) ?? COURSES_CATALOG[0];
+  const selectedVideoModule =
+    selectedVideoCourse.modules.find((m) => m.id === videoModuleId) ??
+    selectedVideoCourse.modules[0];
+
+  const handleSelectVideoModule = (courseId: CourseCatalogItem['id'], moduleId: string) => {
+    setVideoCourseId(courseId);
+    setVideoModuleId(moduleId);
+    const existingVideo = moduleVideos[moduleId];
+    setVideoUrlInput(existingVideo?.youtubeUrl ?? '');
+    setVideoTitleInput(existingVideo?.videoTitle ?? '');
+    setVideoNotice('');
+    setVideoError('');
+  };
+
+  const handleSaveClassVideo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminUid) return;
+    setVideoSaving(true);
+    setVideoNotice('');
+    setVideoError('');
+    try {
+      await saveModuleVideo({
+        courseId: selectedVideoCourse.id,
+        moduleId: selectedVideoModule.id,
+        youtubeUrl: videoUrlInput,
+        videoTitle: videoTitleInput || `${selectedVideoModule.title} — Video Lesson`,
+        adminUid,
+      });
+      setVideoNotice(
+        `Saved YouTube video for ${selectedVideoCourse.code} · Module ${selectedVideoModule.romanNumeral}.`
+      );
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : 'Failed to save class video.');
+    } finally {
+      setVideoSaving(false);
+    }
+  };
+
+  const handleDeleteClassVideo = async (moduleId: string) => {
+    setVideoSaving(true);
+    setVideoNotice('');
+    setVideoError('');
+    try {
+      await removeModuleVideo(moduleId);
+      if (moduleId === videoModuleId) {
+        setVideoUrlInput('');
+        setVideoTitleInput('');
+      }
+      setVideoNotice('Class video removed.');
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : 'Failed to remove class video.');
+    } finally {
+      setVideoSaving(false);
+    }
+  };
+
+  const liveVideoPreviewUrl = toYouTubeEmbedUrl(videoUrlInput);
+  const postedVideosCount = Object.keys(moduleVideos).length;
+
   return (
     <div className="space-y-8">
       {/* Header & Controls */}
@@ -950,7 +1043,7 @@ export function AdminPortalView({
             Academy Growth, Students &amp; Test Analytics
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Live roster of enrolled students, test performance, active courses, sign-up velocity, and traffic insights.
+            Live roster of enrolled students, test performance, class YouTube videos, sign-up velocity, and traffic insights.
           </p>
         </div>
 
@@ -996,6 +1089,11 @@ export function AdminPortalView({
             id: 'scores',
             label: `Test Scores (${studentAttempts.length})`,
             icon: Award,
+          },
+          {
+            id: 'videos',
+            label: `Class Videos (${postedVideosCount})`,
+            icon: PlaySquare,
           },
           { id: 'traffic', label: 'Traffic & Config', icon: BarChart3 },
         ].map((tab) => {
@@ -1681,7 +1779,213 @@ export function AdminPortalView({
         </section>
       )}
 
-      {/* TAB 4: TRAFFIC & LIVE CONFIG */}
+      {/* TAB 4: CLASS VIDEOS (YOUTUBE LINKS PER MODULE) */}
+      {sectionTab === 'videos' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveClassVideo}
+            className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-base font-bold font-display flex items-center gap-2">
+                <PlaySquare className="w-4 h-4 text-emerald-500" />
+                <span>Attach YouTube Video to a Class Module</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Paste any YouTube video URL (`youtube.com/watch?v=...`, `youtu.be/...`, or Shorts). Signed-in students see the embedded video inside that class automatically.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Course
+                </label>
+                <select
+                  value={selectedVideoCourse.id}
+                  onChange={(e) => {
+                    const nextCourse =
+                      COURSES_CATALOG.find((c) => c.id === e.target.value) ?? COURSES_CATALOG[0];
+                    handleSelectVideoModule(nextCourse.id, nextCourse.modules[0].id);
+                  }}
+                  className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3 text-xs font-semibold"
+                >
+                  {COURSES_CATALOG.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} · {c.shortTitle}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Module
+                </label>
+                <select
+                  value={selectedVideoModule.id}
+                  onChange={(e) =>
+                    handleSelectVideoModule(selectedVideoCourse.id, e.target.value)
+                  }
+                  className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3 text-xs font-semibold"
+                >
+                  {selectedVideoCourse.modules.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      Module {m.romanNumeral} · {m.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                YouTube Video Link
+              </label>
+              <input
+                type="url"
+                required
+                maxLength={300}
+                value={videoUrlInput}
+                onChange={(e) => setVideoUrlInput(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Class Video Title (optional)
+              </label>
+              <input
+                type="text"
+                maxLength={140}
+                value={videoTitleInput}
+                onChange={(e) => setVideoTitleInput(e.target.value)}
+                placeholder={`${selectedVideoModule.title} — Video Lesson`}
+                className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm"
+              />
+            </div>
+
+            {liveVideoPreviewUrl && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  Live Video Preview
+                </p>
+                <div className="aspect-video w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
+                  <iframe
+                    src={liveVideoPreviewUrl}
+                    title="YouTube video preview"
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
+              </div>
+            )}
+
+            {videoError && (
+              <p className="text-xs text-rose-500 font-semibold">{videoError}</p>
+            )}
+            {videoNotice && (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-semibold">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{videoNotice}</span>
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="submit"
+                disabled={videoSaving}
+                className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 flex items-center gap-2 disabled:opacity-60"
+              >
+                <Save className="w-4 h-4" />
+                <span>{videoSaving ? 'Saving...' : 'Save Class Video'}</span>
+              </button>
+
+              {moduleVideos[selectedVideoModule.id] && (
+                <button
+                  type="button"
+                  disabled={videoSaving}
+                  onClick={() => handleDeleteClassVideo(selectedVideoModule.id)}
+                  className="min-h-11 px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-semibold text-xs hover:bg-rose-500/20 flex items-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove Video</span>
+                </button>
+              )}
+            </div>
+          </form>
+
+          <section className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold font-display">
+                All Modules Video Status
+              </h2>
+              <span className="text-xs text-slate-500 tabular-nums">
+                {postedVideosCount} linked
+              </span>
+            </div>
+
+            <div className="divide-y divide-slate-200 dark:divide-slate-800/80 max-h-[540px] overflow-y-auto">
+              {COURSES_CATALOG.flatMap((course) =>
+                course.modules.map((mod) => {
+                  const posted = moduleVideos[mod.id];
+                  const isEditing = mod.id === selectedVideoModule.id;
+                  return (
+                    <div
+                      key={mod.id}
+                      className={`py-3 px-2 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs ${
+                        isEditing ? 'bg-emerald-500/5' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {course.code} · Mod {mod.romanNumeral}: {mod.title}
+                        </p>
+                        {posted ? (
+                          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 truncate">
+                            {posted.videoTitle || posted.youtubeUrl}
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-slate-400">
+                            No YouTube link posted yet
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {posted && (
+                          <a
+                            href={posted.youtubeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Open YouTube video for ${mod.title}`}
+                            className="min-h-9 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/60 inline-flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleSelectVideoModule(course.id, mod.id)}
+                          className="min-h-9 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] font-semibold hover:border-emerald-500/60 transition-colors"
+                        >
+                          {posted ? 'Edit Link' : 'Add Link'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 5: TRAFFIC & LIVE CONFIG */}
       {sectionTab === 'traffic' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-6">

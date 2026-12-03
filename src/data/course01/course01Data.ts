@@ -272,59 +272,122 @@ export const COURSE_01_MODULES: CourseModuleData[] = [
     ],
     sections: [
       {
-        code: '3.1 – 3.4',
-        title: 'Introduction, Starting Word & Window Components',
+        code: '3.1',
+        title: 'Learning Objectives & Word Processing Overview',
         body: [
-          'Microsoft Word lets you draft, format, proofread, and print professional documents. Launch it from Start -> Microsoft Office -> Microsoft Word or by running `winword` in Win + R.',
-          'Key Window Parts: Title Bar (filename), Quick Access Toolbar (Save/Undo/Redo), Ribbon (Tabs like Home, Insert, Layout grouped logically), Horizontal & Vertical Rulers (margins/indents), Blinking Insertion Point, Scroll Bars, and Status Bar (page count, word count, View buttons, Zoom Slider).',
-        ],
-      },
-      {
-        code: '3.5 – 3.7',
-        title: 'Creating, Saving & Opening Documents',
-        body: [
-          'Every new blank document starts with temporary name Document1 until saved. Save early and often using Ctrl + S (or F12 for Save As to pick a new folder, name, or export format such as `.pdf` or legacy `.doc`).',
+          'A word processor replaces manual typewriters with flexible digital drafting—letting you compose, revise, format, spell-check, and print reports, letters, CVs, and proposals cleanly.',
+          'Microsoft Word is the global office standard across Nigerian businesses, government agencies, banks, and universities. Mastering its core tools immediately raises the quality of every workplace document you produce.',
         ],
         bullets: [
-          'New Document: Ctrl + N (Blank or from Template).',
-          'Save / Save As: Ctrl + S saves updates; F12 saves a separate copy (.docx default).',
-          'Open Existing: Ctrl + O or File -> Open -> Recent Documents.',
+          'Native Format (.docx): Editable Word Open XML format supporting tables, styles, headers, and comments.',
+          'Export Format (.pdf): Fixed-layout document format ideal for emailing CVs and official forms so layout never shifts.',
         ],
       },
       {
-        code: '3.8 – 3.11',
-        title: 'Text, Paragraph, Clipboard & Lists',
+        code: '3.2',
+        title: 'Starting MS Word & Understanding Window Components',
         body: [
-          'Use Home -> Font to format typefaces, point sizes, colors, Subscript (H₂O), Superscript (x²), Change Case (Aa), and Clear Formatting. Use Ctrl + F (Find) and Ctrl + H (Replace) to update terms across long documents.',
-          'Paragraph controls organize structure via alignment (Left Ctrl+L, Center Ctrl+E, Right Ctrl+R, Justify Ctrl+J), line spacing (1.15 / 1.5 / Double), indentations, Borders, and Shading. Format Painter clones styling across selections.',
-        ],
-        bullets: [
-          'Cut / Copy / Paste: Ctrl + X (move), Ctrl + C (duplicate), Ctrl + V (paste).',
-          'Bulleted Lists: Ideal for unordered collections; Numbered Lists: Ideal for ranked or sequential steps.',
-          'Multi-level Lists: Press Tab to indent deeper, Shift + Tab to outdent back.',
-        ],
-      },
-      {
-        code: '3.12 – 3.14',
-        title: 'Headers, Footers, Page Setup & Illustrations',
-        body: [
-          'Insert -> Header & Footer places repeating titles, dates, and dynamic Page Numbers inside the top and bottom page margins (with "Different First Page" available for cover pages).',
-          'Page Setup (Layout tab) controls Margins, Orientation (Portrait vs Landscape), Paper Size (A4 / Letter), Columns, and Manual Page Breaks (Ctrl + Enter). Insert -> Pictures, Clip Art, and Shapes enrich pages—use Wrap Text (Square, Tight) and corner handles to position and resize proportionally.',
-        ],
-      },
-      {
-        code: '3.15 – 3.17',
-        title: 'Tables, Merging/Splitting, Exiting & Summary',
-        body: [
-          'Tables organize structured information into intersecting rows and columns (cells). Press Tab in the bottom-right cell to append a new row automatically, or use Table Tools -> Layout to Insert Above/Below/Left/Right.',
+          'Launch Microsoft Word from Start -> Microsoft Office -> Microsoft Word, click the pinned taskbar icon, or press Win + R and type `winword` followed by Enter.',
+          'Knowing the anatomy of the Word workspace helps you locate tools rapidly without hunting through menus.',
         ],
         table: {
-          headers: ['Action', 'Menu / Shortcut', 'Outcome'],
+          headers: ['Window Component', 'Location', 'Primary Role'],
           rows: [
-            ['Add Row/Column', 'Table Tools -> Layout -> Rows & Columns', 'Inserts above, below, left, or right'],
-            ['Merge Cells', 'Select adjacent cells -> Merge Cells', 'Combines multiple cells into one spanning cell'],
-            ['Split Cells', 'Select cell -> Split Cells', 'Divides one cell into multiple rows/columns'],
-            ['Close Doc vs Exit', 'Ctrl + W (Close) / Alt + F4 (Exit)', 'Prompts to save unsaved edits first'],
+            ['Title Bar & Quick Access Toolbar', 'Top edge', 'Shows document filename plus quick Save, Undo (Ctrl+Z), and Redo (Ctrl+Y)'],
+            ['The Ribbon (Tabs & Groups)', 'Below Title Bar', 'Organizes commands under Home, Insert, Design, Layout, References, Review, View'],
+            ['Horizontal & Vertical Rulers', 'Top & left of page', 'Displays margins, tab stops, and paragraph indentations (Ctrl+Shift+L / View -> Ruler)'],
+            ['Document Canvas & Insertion Point', 'Center workspace', 'White typing area where the blinking vertical cursor inserts text'],
+            ['Status Bar & Zoom Slider', 'Bottom edge', 'Shows active Page X of Y, Word Count, View mode, and Zoom percentage'],
+          ],
+        },
+      },
+      {
+        code: '3.3',
+        title: 'Creating, Saving, Opening & Closing Documents',
+        body: [
+          'Every new blank file opens with a temporary title such as Document1. Always save early and develop a keyboard habit of pressing Ctrl + S every few minutes—especially during unstable power.',
+          'Use Save As (F12) whenever you need a separate copy, a new folder location, or a read-only PDF version for clients or hiring managers.',
+        ],
+        bullets: [
+          'New Blank Document: File -> New -> Blank document, or press Ctrl + N.',
+          'Save Updates: Ctrl + S updates the current `.docx` file immediately.',
+          'Save As / Export PDF: Press F12 -> pick PDF in "Save as type" to create a clean uneditable handout.',
+          'Open Existing File: Ctrl + O or File -> Open -> Browse or Recent Documents.',
+          'Close Document vs Exit Word: Ctrl + W closes only the current document; Alt + F4 exits Word (prompting to save unsaved changes).',
+        ],
+      },
+      {
+        code: '3.4',
+        title: 'Character Formatting, Font Styles & Find/Replace',
+        body: [
+          'Clear typography signals professionalism. Select text first (click and drag, double-click a word, or triple-click a paragraph), then format via the Home -> Font group.',
+          'For long documents, manual scrolling wastes time. Use Ctrl + F (Navigation / Find) to locate words instantly and Ctrl + H (Replace) to swap misspelled names or outdated figures across dozens of pages in one click.',
+        ],
+        bullets: [
+          'Font Family & Size: Body text typically uses Calibri, Aptos, Arial, or Times New Roman at 11–12 pt; headings step up to 14–18 pt.',
+          'Emphasis Shortcuts: Ctrl + B (Bold), Ctrl + I (Italic), Ctrl + U (Underline).',
+          'Scientific Notation: Subscript (Ctrl + =) for H₂O and Superscript (Ctrl + Shift + +) for 10² or 1st.',
+          'Change Case (Shift + F3): Cycles cleanly between lowercase, UPPERCASE, and Capitalize Each Word; Clear All Formatting resets messy pasted text.',
+        ],
+      },
+      {
+        code: '3.5',
+        title: 'Paragraph Alignment, Spacing & Clipboard Tools',
+        body: [
+          'Paragraph formatting controls how lines sit between the left and right margins. Apply paragraph settings from Home -> Paragraph without inserting empty Enter lines everywhere.',
+          'The Clipboard holds cut or copied text temporarily so you can reorganize memos and reports cleanly without retyping.',
+        ],
+        table: {
+          headers: ['Action / Control', 'Keyboard Shortcut / Menu', 'Best Practical Use'],
+          rows: [
+            ['Left / Center / Right / Justify', 'Ctrl+L / Ctrl+E / Ctrl+R / Ctrl+J', 'Left for letters; Center for titles; Justify for formal reports'],
+            ['Line Spacing', 'Home -> Line & Paragraph Spacing', 'Use 1.15 or 1.5 for readable reports; Double (2.0) for academic drafts'],
+            ['Cut / Copy / Paste', 'Ctrl+X / Ctrl+C / Ctrl+V', 'Move or duplicate selected text, images, or tables'],
+            ['Format Painter', 'Home -> Clipboard -> Format Painter', 'Clone exact font + color styling from one heading to others (double-click to lock)'],
+          ],
+        },
+      },
+      {
+        code: '3.6',
+        title: 'Bulleted, Numbered & Multi-Level Lists',
+        body: [
+          'Lists break dense walls of text into scannable points for busy managers and readers. Always choose bullets for collections without fixed order and numbers for ranked items or step-by-step instructions.',
+          'Nested sub-points turn an outline into a clear hierarchy: press Tab at the start of a list item to indent deeper, and Shift + Tab to promote it back up one level.',
+        ],
+        bullets: [
+          'Bulleted Lists: Ideal for skills on a CV, meeting takeaways, or product features.',
+          'Numbered Lists: Automatically renumber items if you insert or reorder steps—never type "1., 2., 3." manually inside long procedures.',
+          'Exiting a List: Press Enter twice cleanly to stop numbering and return to normal body paragraphs.',
+        ],
+      },
+      {
+        code: '3.7',
+        title: 'Headers, Footers, Page Setup & Illustrations',
+        body: [
+          'Headers (top margin) and Footers (bottom margin) repeat key identifiers—such as document titles, company names, confidentiality labels, and dynamic Page Numbers—across every page automatically. Check "Different First Page" when adding a clean cover sheet.',
+          'Configure Page Setup on the Layout tab before printing: set paper size (A4 in Nigeria / Letter), Orientation (Portrait for memos, Landscape for wide tables), Margins (Normal 1" or Narrow 0.5"), and Manual Page Breaks (Ctrl + Enter) instead of pressing Enter repeatedly.',
+        ],
+        bullets: [
+          'Insert -> Pictures / Shapes / Icons: Enhance proposals with logos, flow arrows, and callout boxes.',
+          'Wrap Text (Square / Tight / Top and Bottom): Controls how paragraphs flow cleanly around inserted graphics.',
+          'Proportional Resizing: Always drag corner handles (never side handles) so logos and photos never look stretched.',
+        ],
+      },
+      {
+        code: '3.8',
+        title: 'Working with Tables, Merging/Splitting & Summary',
+        body: [
+          'Tables present invoices, schedules, and comparison figures cleanly using intersecting Rows (horizontal) and Columns (vertical) forming Cells. Insert one via Insert -> Table and drag or specify columns and rows.',
+          'Once a table is selected, contextual Table Design and Table Layout tabs appear on the Ribbon. Pressing Tab inside the very last cell automatically appends a fresh row.',
+        ],
+        table: {
+          headers: ['Table Operation', 'Ribbon Command / Shortcut', 'Outcome'],
+          rows: [
+            ['Navigate / Add Row', 'Tab key inside cells', 'Moves to next cell; adds a new row from bottom-right cell'],
+            ['Insert Row or Column', 'Table Layout -> Rows & Columns', 'Insert Above, Below, Left, or Right without breaking alignment'],
+            ['Merge Cells', 'Select adjacent cells -> Merge Cells', 'Combines cells into one spanning header cell'],
+            ['Split Cells / Table', 'Select cell -> Split Cells', 'Divides one cell into sub-rows/columns, or splits table into two'],
+            ['Delete Rows/Columns', 'Table Layout -> Delete', 'Removes unwanted rows, columns, or entire table cleanly'],
           ],
         },
       },
@@ -350,49 +413,93 @@ export const COURSE_01_MODULES: CourseModuleData[] = [
     ],
     sections: [
       {
-        code: '4.1 – 4.3',
-        title: 'Introduction & Starting MS Excel',
+        code: '4.1',
+        title: 'Learning Objectives & Why Spreadsheets Power Workplaces',
         body: [
-          'Microsoft Excel is an electronic spreadsheet application built for budgets, payroll, gradebooks, inventory, and financial analysis. Launch it via Start -> Microsoft Office -> Microsoft Excel or by typing `excel` in Win + R.',
-          'Two vital bars sit above the worksheet grid: the Name Box (showing the active cell address like B4) and the Formula Bar (revealing the underlying formula inside a selected cell).',
+          'Microsoft Excel is an electronic spreadsheet built to organize numbers, calculate totals automatically, manage payroll, track inventory, grade students, and uncover trends visually.',
+          'Unlike static tables in Word, Excel recalculates every linked total the instant a single expense, price, or score changes—making Excel proficiency one of the highest-demand office skills globally.',
         ],
       },
       {
-        code: '4.4 – 4.5',
-        title: 'Row, Column, Cell & Workbook Lifecycle',
+        code: '4.2',
+        title: 'Starting MS Excel, Name Box & Formula Bar',
         body: [
-          'Each `.xlsx` Workbook holds multiple Worksheet tabs (Sheet1, Sheet2). Every sheet is a grid of 16,384 vertical Columns (A to XFD) and 1,048,576 horizontal Rows (1 to 1,048,576).',
-          'A Cell is the intersection of a column and row (e.g., C10). Rectangular blocks are written with a colon (A1:D12). Save with Ctrl + S, Save As with F12, new workbook with Ctrl + N, and close active workbook with Ctrl + W.',
-        ],
-      },
-      {
-        code: '4.6 – 4.8',
-        title: 'Working with Cells, Merging & Rows/Columns',
-        body: [
-          'By default, text aligns Left while numbers align Right. Press F2 to edit a cell in place, Esc to cancel, Wrap Text to fit long labels, and drag the bottom-right Fill Handle to AutoFill months, numbers, or formulas.',
+          'Launch Microsoft Excel from Start -> Microsoft Office -> Microsoft Excel, or open Run (Win + R), type `excel`, and press Enter.',
+          'Above the worksheet grid sit two essential inspection tools you will use constantly: the Name Box (left) and the Formula Bar (right).',
         ],
         bullets: [
-          'Merge & Center (4.7): Combines selected title cells (e.g., A1:E1) into one centered header cell; keep data rows unmerged for clean sorting.',
-          'Rows & Columns (4.8): Inserting a row adds above; inserting a column adds to the left. Double-click column borders to AutoFit width and eliminate `#######`.',
+          'Name Box: Displays the active cell address (e.g., D5) or lets you type an address and press Enter to jump straight there.',
+          'Formula Bar: Shows the true underlying formula (e.g., `=B2*C2`) even when the cell itself displays the computed Naira result (e.g., ₦15,000).',
+          'Ribbon & Sheet Tabs: Ribbon tabs group Home, Insert, Page Layout, Formulas, and Data commands; Sheet Tabs sit along the bottom-left.',
         ],
       },
       {
-        code: '4.9 – 4.10',
-        title: 'Working with Formulas, Functions & Charts',
+        code: '4.3',
+        title: 'Workbooks, Worksheets, Rows, Columns & Cell Ranges',
         body: [
-          'Every formula starts with `=` and follows operator precedence (`^`, `* /`, `+ -`). Use `$A$1` (or F4) for absolute references that stay locked when copied.',
+          'An Excel file saved as `.xlsx` is a Workbook containing one or more Worksheet tabs (Sheet1, Sheet2, or renamed tabs like "January_Sales").',
+          'Each modern worksheet holds 16,384 lettered Columns (A through XFD) running vertically and 1,048,576 numbered Rows (1 through 1,048,576) running horizontally.',
         ],
         table: {
-          headers: ['Function / Feature', 'Example Syntax', 'Purpose'],
+          headers: ['Concept', 'Notation / Limit', 'Practical Example'],
           rows: [
-            ['SUM', '=SUM(B2:B10)', 'Adds all numeric values in range B2:B10 (AutoSum: Alt + =)'],
-            ['AVERAGE', '=AVERAGE(B2:B10)', 'Calculates arithmetic mean of numeric cells'],
-            ['MIN / MAX', '=MIN(B2:B10) / =MAX(B2:B10)', 'Finds smallest / largest value in range'],
-            ['COUNT / COUNTA', '=COUNT(A1:A10)', 'COUNT counts numbers; COUNTA counts all non-empty cells'],
-            ['IF Logic', '=IF(B2>=50, "Pass", "Fail")', 'Returns one result if true, another if false'],
-            ['Charts (Insert tab)', 'Column, Bar, Line, Pie', 'Pie = % shares of 100%; Line = trends over time; Column = category comparison'],
+            ['Workbook vs Worksheet', '.xlsx file vs inner tabs', '1 Sales_2026 Workbook holding Q1, Q2, Q3 Worksheet tabs'],
+            ['Cell Address', 'Column Letter + Row Number', 'B4 (Column B intersecting Row 4)'],
+            ['Cell Range', 'TopLeft:BottomRight', 'B2:D10 (rectangular block of 27 cells)'],
+            ['Save / Save As / New', 'Ctrl+S / F12 / Ctrl+N', 'Save `.xlsx` natively or export `.csv` for raw data'],
           ],
         },
+      },
+      {
+        code: '4.4',
+        title: 'Entering Data, Editing (F2), Wrapping & AutoFill',
+        body: [
+          'Excel recognizes data types automatically: plain text aligns Left by default, whereas valid numbers, currencies, and dates align Right. If a number is left-aligned, check for an accidental leading space or text format!',
+          'Press F2 to edit an active cell in place without overwriting everything, press Esc to cancel accidental edits, and use Wrap Text so multi-word column headings wrap cleanly inside fixed widths.',
+        ],
+        bullets: [
+          'Fill Handle: Drag the tiny green square at the bottom-right corner of a selected cell to copy formulas or continue sequences (`Jan, Feb, Mar...`, `1, 2, 3...`).',
+          'Number Formatting: Apply Currency (₦ / $), Percentage (%), Comma thousands separators, and Decimal places from Home -> Number.',
+          'Clear vs Delete: Pressing Delete clears cell content while keeping background color and borders intact; Home -> Clear -> Clear All resets everything.',
+        ],
+      },
+      {
+        code: '4.5',
+        title: 'Merging Cells & Managing Rows and Columns',
+        body: [
+          'Home -> Merge & Center combines selected horizontal cells—such as A1:F1—into one centered banner title for a printable report. Reserve merging strictly for top title rows; keeping data rows unmerged ensures sorting and filtering work reliably.',
+          'Right-clicking a row number inserts a new row Above; right-clicking a column letter inserts a new column to the Left.',
+        ],
+        bullets: [
+          'Fixing `#######` Errors: When a column is too narrow to show a large number or date, Excel prints `#######`. Double-click the right border of the column header to AutoFit width instantly.',
+          'Freeze Panes (View tab): Keep top header rows or left student-name columns locked visible while scrolling through hundreds of records.',
+        ],
+      },
+      {
+        code: '4.6',
+        title: 'Formulas, Absolute References & Essential Functions',
+        body: [
+          'Every Excel formula or function must begin with an equals sign (`=`). Formulas evaluate mathematical precedence cleanly: Brackets `()`, Exponents `^`, Multiplication/Division `* /`, then Addition/Subtraction `+ -`.',
+          'Always reference cell addresses (`=B2*C2`) instead of raw hard-coded numbers (`=500*12`) so totals update dynamically when quantities change. Use `$` (or press F4)—like `$B$1`—to lock a tax rate or exchange rate during AutoFill.',
+        ],
+        table: {
+          headers: ['Function', 'Example Syntax', 'What It Computes'],
+          rows: [
+            ['SUM', '=SUM(B2:B10)', 'Adds all numbers in B2:B10 (Quick AutoSum shortcut: Alt + =)'],
+            ['AVERAGE', '=AVERAGE(B2:B10)', 'Calculates arithmetic mean across numeric cells'],
+            ['MIN / MAX', '=MIN(B2:B10) / =MAX(B2:B10)', 'Finds the lowest or highest figure in the range'],
+            ['COUNT / COUNTA', '=COUNT(A1:A10) / =COUNTA(A1:A10)', 'COUNT counts numbers only; COUNTA counts all non-empty cells'],
+            ['IF Conditional', '=IF(C2>=50, "Pass", "Fail")', 'Outputs one label when condition is True, another when False'],
+          ],
+        },
+      },
+      {
+        code: '4.7',
+        title: 'Building Charts & Summary Best Practices',
+        body: [
+          'Highlight clean headers alongside your numeric columns, open Insert -> Charts, and pick the chart matching your story: Column/Bar charts compare categories (sales by branch), Line charts show trends across months, and Pie charts display parts of a single 100% total.',
+          'Keep formulas dynamic, label every column clearly, verify numbers before printing with Print Preview (Ctrl + P), and close workbooks cleanly with Ctrl + W.',
+        ],
       },
     ],
     setA: MODULE_4_SET_A,
@@ -416,47 +523,88 @@ export const COURSE_01_MODULES: CourseModuleData[] = [
     ],
     sections: [
       {
-        code: '5.1 – 5.4',
-        title: 'Introduction, Starting PowerPoint & Window Components',
+        code: '5.1',
+        title: 'Learning Objectives & Effective Visual Presentations',
         body: [
-          'Microsoft PowerPoint turns ideas, charts, and media into engaging visual slides. Launch it via Start -> Microsoft Office -> Microsoft PowerPoint or `powerpnt` in Win + R.',
-          'Normal View combines three regions: Left Slide/Outline Thumbnail Pane, Center Slide Canvas (with dashed Placeholders), and Bottom Notes Pane for private speaker talking points. Switch to Slide Sorter View to reorganize decks at a glance.',
+          'Microsoft PowerPoint turns reports, project pitches, training lessons, and business updates into clear visual Slides projected onto screens or shared online.',
+          'Great slides never cram entire paragraphs onto a wall—they highlight crisp headlines, short bullet phrases, strong charts, and clean visual pacing while you explain the details aloud.',
         ],
       },
       {
-        code: '5.5 – 5.7',
-        title: 'Creating Presentations, Inserting & Deleting Slides',
+        code: '5.2',
+        title: 'Starting PowerPoint, Window Anatomy & Views',
         body: [
-          'Press Ctrl + N for a new deck (Presentation1) and Ctrl + M to insert a new slide. Choose structured layouts under Home -> Layout (Title Slide, Title and Content, Two Content, Comparison, Blank).',
-          'Duplicate slides quickly with Ctrl + D, drag thumbnails to reorder, press Delete on a selected thumbnail to remove a slide (Ctrl + Z to undo), or choose Hide Slide to skip backup slides during a show.',
-        ],
-      },
-      {
-        code: '5.8 – 5.10',
-        title: 'Design Templates, Custom Animations & Transitions',
-        body: [
-          'The Design tab applies unified Themes, Variants, Background Styles, and Slide Size (Widescreen 16:9 or Standard 4:3). Use View -> Slide Master to place logos or footers consistently on every slide.',
-        ],
-        bullets: [
-          'Custom Animations (5.9): Animate individual slide objects with Entrance, Emphasis, Exit, or Motion Paths; manage order and On Click / With Previous / After Previous triggers in the Animation Pane.',
-          'Slide Transitions (5.10): Control visual movement between slides (Fade, Push, Wipe, Morph), Duration, and "Apply To All".',
-        ],
-      },
-      {
-        code: '5.11 – 5.15',
-        title: 'Saving, Running, Closing, Opening & Summary',
-        body: [
-          'Save editable presentations with Ctrl + S (`.pptx`), export self-starting shows (`.ppsx`) or universal `.pdf` handouts, open existing decks with Ctrl + O, close a deck with Ctrl + W, and exit PowerPoint with Alt + F4.',
+          'Launch PowerPoint via Start -> Microsoft Office -> Microsoft PowerPoint, or open Run (Win + R), type `powerpnt`, and press Enter.',
+          'Normal View divides the workspace into three functional regions, while specialized views help you organize slides and deliver confidently.',
         ],
         table: {
-          headers: ['Slide Show Shortcut', 'Action During Presentation'],
+          headers: ['View / Pane', 'Role in Workflow', 'When to Switch'],
+          rows: [
+            ['Slide Thumbnail Pane (Left)', 'Mini previews of slide order', 'Drag thumbnails up/down to reorder slides'],
+            ['Slide Canvas (Center)', 'Main editing surface with Placeholders', 'Add titles, bullets, images, and charts'],
+            ['Speaker Notes Pane (Bottom)', 'Private presenter talking points', 'Store scripts hidden from projector audience'],
+            ['Slide Sorter View', 'Grid overview of every slide at once', 'Delete, duplicate, or rearrange large decks quickly'],
+            ['Reading View / Slide Show', 'Full presentation playback', 'Inspect animations and timings cleanly'],
+          ],
+        },
+      },
+      {
+        code: '5.3',
+        title: 'Creating Decks, Choosing Layouts & Managing Slides',
+        body: [
+          'Press Ctrl + N to open a new presentation (`Presentation1`), and press Ctrl + M whenever you want to insert a new slide right after the active one.',
+          'Use Home -> Layout to assign clean structured Placeholders (`Title Slide`, `Title and Content`, `Two Content`, `Comparison`, or `Blank`) rather than drawing misaligned floating text boxes.',
+        ],
+        bullets: [
+          'Duplicate Slide (Ctrl + D): Clones a carefully styled slide in one keystroke so layouts stay consistent.',
+          'Delete Slide: Click a thumbnail and press Delete (press Ctrl + Z immediately if deleted by mistake).',
+          'Hide Slide: Right-click thumbnail -> Hide Slide to keep Q&A backup slides ready without showing them during the main talk.',
+        ],
+      },
+      {
+        code: '5.4',
+        title: 'Design Themes, Slide Sizes & Slide Master',
+        body: [
+          'The Design tab provides coordinated Themes (matching fonts, colors, and backgrounds) plus Variants so slides look cohesive in seconds. Set Slide Size to Widescreen (16:9) for modern laptops and TVs.',
+          'For branding efficiency, open View -> Slide Master: placing your company logo or footer date once on the top Master Slide applies it uniformly across every layout in the deck.',
+        ],
+      },
+      {
+        code: '5.5',
+        title: 'Custom Animations & Animation Pane Controls',
+        body: [
+          'Animations move individual elements *on* a slide (such as bullets, icons, or chart bars) so audiences focus on one point at a time rather than reading ahead.',
+          'Open the Animation Pane (Animations tab) to inspect exact order, duration, and whether effects trigger `On Click`, `With Previous`, or `After Previous`.',
+        ],
+        bullets: [
+          'Entrance (Green): Introduces an object onto the slide (e.g., Fade, Appear, Fly In).',
+          'Emphasis (Yellow): Highlights an object already visible (e.g., Pulse, Grow).',
+          'Exit (Red) & Motion Paths: Removes an item or moves it along a defined route.',
+        ],
+      },
+      {
+        code: '5.6',
+        title: 'Slide Transitions & Pacing Discipline',
+        body: [
+          'Whereas Animations affect objects inside a slide, Slide Transitions control the visual movement *between* one slide and the next (such as Fade, Push, Wipe, or Morph).',
+          'Choose one subtle transition (like Fade or Push at 0.5–0.75s) and click "Apply To All" on the Transitions tab—overusing flashy spinning transitions distracts audiences from your message.',
+        ],
+      },
+      {
+        code: '5.7',
+        title: 'Saving Decks & Running Live Slide Shows',
+        body: [
+          'Save editable presentations with Ctrl + S (`.pptx`). Export `.ppsx` (PowerPoint Show) when you want a file to launch straight into fullscreen playback, or export `.pdf` for clean email handouts. Close with Ctrl + W and open decks with Ctrl + O.',
+        ],
+        table: {
+          headers: ['Live Show Shortcut', 'Action During Presentation'],
           rows: [
             ['F5 / Shift + F5', 'Start Slide Show from Slide 1 / Start from Current Slide'],
-            ['Space / Enter / Click / Right Arrow', 'Advance to next animation or next slide'],
-            ['Left Arrow / Backspace / Page Up', 'Return to previous animation or slide'],
-            ['B / W', 'Pause with a temporary Black / White screen (press again to resume)'],
-            ['[Number] + Enter', 'Jump directly to slide number (e.g., 8 + Enter)'],
-            ['Ctrl + P / Esc', 'Activate live Pen annotation / Exit Slide Show back to editor'],
+            ['Space / Enter / Right Arrow / Click', 'Advance to next animation step or next slide'],
+            ['Left Arrow / Backspace / Page Up', 'Step back to previous animation or slide'],
+            ['B / W', 'Pause with Black or White blank screen to focus audience attention on you'],
+            ['[Slide #] + Enter', 'Jump directly to a specific slide (e.g., 7 + Enter) during Q&A'],
+            ['Ctrl + P / Esc', 'Turn pointer into live Pen annotation / Exit Slide Show'],
           ],
         },
       },

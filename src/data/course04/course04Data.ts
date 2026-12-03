@@ -35,49 +35,57 @@ export const COURSE_04_MODULES: CourseModuleData[] = [
         code: '1.1',
         title: 'Learning Objectives & Why AI Skills Win Jobs',
         body: [
-          'Employers and clients increasingly look for people who combine solid computer fundamentals with practical AI fluency. Knowing how to draft cleaner reports, debug Excel formulas, prototype interfaces, and verify outputs turns hours of manual work into minutes.',
-          'AI does not replace human judgment—it multiplies the output of anyone who brings clear goals, domain standards, and careful review.',
+          'Employers and freelance clients increasingly value professionals who pair solid computer fundamentals with practical AI fluency. Knowing how to draft clear reports, write complex Excel formulas, prototype user interfaces, and verify accuracy turns hours of repetitive work into minutes.',
+          'AI does not replace domain judgment—it multiplies the productivity of anyone who sets clear standards and checks every deliverable.',
         ],
       },
       {
         code: '1.2',
         title: 'How Modern LLMs & Multimodal AI Work',
         body: [
-          'Large Language Models (LLMs) generate text by predicting the next most probable token inside a prompt’s context window. Modern multimodal models also read screenshots, PDFs, spreadsheets, audio, and video natively.',
-          'Because models predict likely patterns rather than querying a verified database by default, they can occasionally produce confident-sounding mistakes ("hallucinations") unless grounded with real context.',
+          'Large Language Models (LLMs) generate replies by predicting the next most likely token inside a prompt’s context window. Modern multimodal models can inspect UI screenshots, PDFs, audio lectures, and short videos alongside text.',
+          'Because models predict probable patterns rather than querying an always-verified database, they can invent plausible-sounding mistakes ("hallucinations") unless grounded with real source material.',
         ],
         table: {
           headers: ['Core Term', 'Plain Meaning', 'Practical Impact'],
           rows: [
             ['Token', 'Small text unit (~3/4 of a word)', 'Drives prompt limits and response budgets'],
-            ['Context Window', 'Active memory for current prompt + files', 'Lets you analyze long docs/code together'],
-            ['Multimodal', 'Understands text, images, PDF, audio, video', 'Lets you debug UI screenshots & lecture audio'],
+            ['Context Window', 'Active memory for current prompt + files', 'Lets you analyze long docs & code together'],
+            ['Multimodal', 'Understands text, images, PDF, audio, video', 'Lets you debug UI screenshots & voice memos'],
             ['Hallucination', 'Plausible but false invented claim', 'Always verify stats, prices, URLs, and code'],
           ],
         },
       },
       {
         code: '1.3',
-        title: 'Structured Prompting: Role, Context, Constraints & Examples',
+        title: 'Structured Prompting: Role, Context & Constraints',
         body: [
-          'Strong prompts replace guesswork with four clear blocks: Role (who the AI acts as), Context & Task (who reads it and what goal matters), Output Constraints (exact format, word cap, banned buzzwords), and Few-Shot Examples showing the exact style you want.',
-          'Break multi-step tasks into prompt chains—outline first, review, then expand—and separate instructions from pasted raw text using clear delimiters (`---` or XML tags).',
+          'Vague one-line prompts produce generic answers. Strong prompts organize four clear blocks: Role (perspective), Context & Goal (audience and deliverable), Output Constraints (length cap, format, banned buzzwords), and Delimiters (`---` or XML tags) separating instructions from raw pasted text.',
+          'For complex reports or apps, chain prompts step-by-step: outline first, inspect, refine, then generate the final draft.',
         ],
       },
       {
         code: '1.4',
-        title: 'AI for CVs, Interviews, Spreadsheets & Workplace Reports',
+        title: 'Few-Shot Examples & Iterative Refinement',
         body: [
-          'Use AI to tailor your CV bullets to real job descriptions (without fabricating experience), run tough mock interview Q&As aloud, turn messy meeting transcripts into Decisions + Action Owners tables, and generate or troubleshoot Excel formulas (`SUMIFS`, `XLOOKUP`, `IF`).',
-          'Never trust an LLM for large mental arithmetic—let AI help write deterministic spreadsheet formulas or code while Excel calculates the exact numbers.',
+          'Providing 2–3 concrete input-to-output examples ("Few-Shot Prompting") teaches the model your exact tone, JSON keys, or table columns far better than writing paragraphs of abstract adjectives.',
+          'When a reply misses the mark, tell the model specifically what to keep and what to fix rather than starting over blindly.',
         ],
       },
       {
         code: '1.5',
+        title: 'AI for CVs, Interviews, Excel & Workplace Memos',
+        body: [
+          'Accelerate career mobility honestly: paste a job posting alongside your real experience to highlight matching achievements, rehearse behavioral and technical mock interviews aloud, convert messy meeting transcripts into Decisions + Action Owners tables, and ask AI to write `SUMIFS`, `XLOOKUP`, or `IF` formulas.',
+          'Crucial Spreadsheet Rule: Let AI generate deterministic Excel formulas or scripts—never rely on chat text for mental math across large financial tables.',
+        ],
+      },
+      {
+        code: '1.6',
         title: 'Fact-Checking, Privacy & Responsible AI Use',
         body: [
-          'Never paste passwords, private API keys, bank PINs, customer PII, or confidential contracts into unapproved chats. Anonymize customer names and sensitive IDs before analyzing logs.',
-          'Keep a human-in-the-loop review on every resume, proposal, financial figure, and code change published under your name.',
+          'Never paste passwords, private API keys, bank details, unredacted customer IDs, or confidential contracts into unapproved prompts. Mask sensitive client names before debugging logs or analyzing records.',
+          'Keep human review over every resume claim, invoice figure, and code diff before publishing under your name.',
         ],
       },
     ],
@@ -101,55 +109,61 @@ export const COURSE_04_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '2.1',
-        title: 'Learning Objectives & Getting Started in Google AI Studio',
+        title: 'Learning Objectives & The Google AI Studio Lab',
         body: [
-          'Google AI Studio gives learners, creators, and developers a fast browser lab to test Gemini models on real problems, inspect token usage, export ready-to-run TypeScript/Python SDK snippets, and build full interactive web prototypes.',
-          'Testing prompts visually in AI Studio first lets you lock consistent quality before writing integration code.',
+          'Google AI Studio gives students, freelancers, and engineers a direct browser workspace to test Gemini models, compare speed vs reasoning depth, inspect token counts, and export clean `@google/genai` TypeScript or Python code.',
+          'Iterating in AI Studio first verifies prompt reliability in minutes before touching production files.',
         ],
       },
       {
         code: '2.2',
-        title: 'System Instructions, Temperature & Structured JSON Outputs',
+        title: 'System Instructions & Temperature Control',
         body: [
-          'Put persistent tone, scope guardrails, and output rules in System Instructions rather than repeating them in every message. Lower Temperature (`0.0–0.3`) for deterministic classification, extraction, and coding; raise it (`0.7–1.0`) for creative brainstorming.',
-          'Use `responseMimeType: "application/json"` paired with a typed `responseSchema` (including field descriptions) whenever your app renders AI results into cards, tables, or quizzes.',
+          'Place persistent assistant voice, grading rubrics, and safety boundaries inside System Instructions rather than repeating rules in every user turn.',
+          'Set Temperature low (`0.0–0.3`) when generating JSON data, classifications, or code bug fixes; raise it (`0.7–1.0`) when brainstorming names, hooks, or marketing angles.',
         ],
         table: {
           headers: ['AI Studio Setting', 'Purpose', 'When to Adjust'],
           rows: [
-            ['System Instruction', 'Sets persistent role & guardrails', 'Always use for app voice & scope rules'],
-            ['Temperature', 'Controls creativity vs determinism', 'Low (0.1) for JSON/code; higher (0.8) for ideas'],
-            ['Response Schema', 'Enforces exact JSON keys & types', 'Required when code parses model output'],
-            ['Grounding / Search', 'Consults live web facts', 'Enable for current events or live documentation'],
+            ['System Instruction', 'Sets persistent role & guardrails', 'Always use for app voice & scope boundaries'],
+            ['Temperature', 'Controls determinism vs creativity', 'Low (0.1) for JSON/code; higher (0.8) for ideas'],
+            ['Response Schema', 'Enforces exact JSON keys & types', 'Required when React/TS parses model output'],
+            ['Grounding / Search', 'Consults live web facts', 'Enable for current events or live references'],
           ],
         },
       },
       {
         code: '2.3',
-        title: 'Working with Images, PDFs, Code & Long Context',
+        title: 'Structured JSON Outputs & Typed Schemas',
         body: [
-          'Drop UI screenshots, whiteboard wireframes, multi-page PDFs, or audio recordings directly into AI Studio alongside your questions. Visual inspection lets Gemini spot layout spacing bugs, low text contrast, or policy clauses in seconds.',
-        ],
-        bullets: [
-          'Sketch-to-UI: Photograph a rough wireframe and prompt for responsive HTML/Tailwind sections.',
-          'Bug Diagnosis: Share the failing stack trace + exact component code rather than vague summaries.',
-          'Long-Document QA: Ask the model to quote exact figures and reply "Not Stated" if missing from the PDF.',
+          'Asking for JSON in plain prose often fails with markdown fences or missing fields. Configuring `responseMimeType: "application/json"` together with a typed `responseSchema` (complete with concise field descriptions) guarantees predictable structured payloads for cards, quizzes, and dashboards.',
         ],
       },
       {
         code: '2.4',
-        title: 'From Prototype to Production: App Building & API Key Safety',
+        title: 'Multimodal Workflows: Screenshots, PDFs & Codebases',
         body: [
-          'When turning an AI Studio build into a real web application, keep `GEMINI_API_KEY` strictly on the backend server (`process.env`) and proxy browser requests through `/api/*` Express routes using the `@google/genai` SDK.',
-          'Never expose private keys in React client bundles or commit `.env` files to GitHub—document variable names cleanly in `.env.example`.',
+          'Drop UI screenshots, photographed notebook sketches, PDF syllabi, or lecture recordings straight into AI Studio alongside clear instructions.',
+        ],
+        bullets: [
+          'Sketch-to-Layout: Upload a paper wireframe and ask for clean responsive HTML/Tailwind sections.',
+          'Visual Contrast QA: Share a dark-mode screenshot and request specific readability improvements.',
+          'Document Grounding: Instruct the model to quote exact figures from the uploaded PDF and answer "Not Stated" if absent.',
         ],
       },
       {
         code: '2.5',
-        title: 'Testing Edge Cases, Error States & Prompt Iteration',
+        title: 'Production Architecture & API Key Security',
         body: [
-          'Evaluate prompt updates against 5–10 realistic test cases—including empty input, long strings, and duplicate-avoidance context (`excludeSnippets`).',
-          'Wrap network/JSON parsing in `try/catch/finally`, disable buttons while requests run, and show helpful retry messages so your app never crashes if an upstream API is busy.',
+          'When exporting an AI Studio prototype into a deployed web app, store `GEMINI_API_KEY` exclusively on the Express/Node backend (`process.env`) and call it through `/api/*` endpoints.',
+          'Never place secret keys in client React `VITE_` variables or commit `.env` files to Git repositories—document variable names cleanly in `.env.example`.',
+        ],
+      },
+      {
+        code: '2.6',
+        title: 'Testing Edge Cases & Graceful Error States',
+        body: [
+          'Test prompts against 5–10 realistic edge cases: empty fields, long inputs, repeated clicks, and duplicate-prevention hints. Wrap API calls and `JSON.parse()` in `try/catch/finally`, disable buttons while requests execute, and display clear retry banners on network hiccups.',
         ],
       },
     ],
@@ -173,49 +187,57 @@ export const COURSE_04_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '3.1',
-        title: 'Learning Objectives & AI-Assisted Web Craft',
+        title: 'Learning Objectives & Separating Craft from Templates',
         body: [
-          'AI tools can scaffold a complete website layout in minutes—but what separates portfolio-worthy, client-ready websites from forgettable templates is human judgment: clear copy, intentional layout pacing, zero dead buttons, and crisp mobile responsiveness.',
+          'AI assistants can scaffold React and Tailwind pages in seconds—yet generic unedited outputs often look identical, suffer dead buttons, or overwhelm readers with buzzword paragraphs.',
+          'Applying disciplined layout pacing, sharp human copywriting, working persistence, and mobile testing turns generated drafts into client-ready sites you can charge for or showcase to employers.',
         ],
       },
       {
         code: '3.2',
-        title: 'Writing Clear Site Briefs, Copy & Page Rhythm',
+        title: 'Writing Focused Site Briefs & Page Rhythm',
         body: [
-          'Structure persuasive sites cleanly: Value Proposition Hero -> Core Capabilities/Curriculum -> Concrete Career or Business Proof -> Clear Next Step -> Quiet Footer.',
-          'Ban generic buzzwords ("supercharge, unleash, elevate"). Speak directly to real reader goals—getting hired, building client work, and shipping projects reliably—with single-line outcome CTAs like "Explore Courses" or "Schedule Consultation".',
+          'Before prompting a layout, define four items: Target Visitor, Single Primary Action, Visual Mood/Palette (light vs dark surface tokens), and Section Order (Value Hero -> Core Offer/Curriculum -> Proof -> Clear CTA -> Quiet Footer).',
+          'Each vertical band should serve one clear job rather than repeating identical stacked feature grids.',
         ],
       },
       {
         code: '3.3',
-        title: 'Clean UI Hierarchy, Zero-Clutter Design & Real Assets',
+        title: 'Sharp Human Copywriting vs AI Slop',
         body: [
-          'Keep navigation to one clean 3-zone top row (Brand wordmark, 4–5 single-line nav links, 1 primary CTA). Follow the 60-30-10 color budget, pair at most two intentional fonts, use `tabular-nums` for metrics, and replace cluttered card-in-card borders or pill sandwiches with clean whitespace and hairline dividers.',
-          'Use verified/generated local image assets with `referrerPolicy="no-referrer"`, descriptive `alt` text, and contrast scrims behind overlaid hero text.',
+          'Eliminate hollow filler like "supercharge, unleash, revolutionize, empower" and fake testimonials. Speak plainly to concrete user outcomes—starting with zero tech background, saving test progress safely, and preparing for real jobs.',
+          'Keep CTA button labels crisp and single-line (`Start Learning`, `Explore Curriculum`, `Resume Test`).',
+        ],
+      },
+      {
+        code: '3.4',
+        title: 'Visual Hierarchy, Zero-Clutter UI & Media Rules',
+        body: [
+          'Keep headers to a single clean row (Brand -> 4–5 nav links -> 1 primary CTA). Follow the 60-30-10 color budget, pair two intentional typefaces at most, format numbers with `tabular-nums`, and avoid decorative pill clutter.',
         ],
         table: {
           headers: ['Design Check', 'What to Avoid', 'What to Ship'],
           rows: [
-            ['Top Bar', 'Multi-row headers + status pills', '1 clean row: Brand · 4–5 links · 1 CTA'],
-            ['Metadata', 'Static colored pill sandwiches', 'Quiet unboxed text with `·` separators'],
-            ['Copy', 'Vague hype & "Lorem ipsum"', 'Concrete outcomes & real verified facts'],
-            ['Mobile UX', 'Horizontal scroll or tiny links', 'Zero overflow, >=44px buttons, >=16px inputs'],
+            ['Top Bar', 'Multi-row headers + system status badges', '1 clean row: Brand · Nav links · Primary CTA'],
+            ['Metadata', 'Colored pill sandwiches around every line', 'Quiet unboxed text separated by `·`'],
+            ['Media & Photos', 'Broken URLs or stretched crops', 'Verified/generated assets with scrims behind overlay text'],
+            ['Mobile UX', 'Horizontal scroll or tiny nav links', 'Zero overflow, >=44px buttons, >=16px inputs'],
           ],
         },
       },
       {
-        code: '3.4',
-        title: 'Interactive QA, Bug Fixing & Real Persistence',
+        code: '3.5',
+        title: 'Interactive QA, Persistence & Build Checks',
         body: [
-          'Test every single button, modal close/Escape handler, search bar, and Light/Dark theme switch manually. Replace dummy `console.log` form handlers with real validation and backend/Firestore persistence.',
-          'Run `tsc --noEmit` and `npm run lint` to catch hidden broken imports or TypeScript mismatches before shipping.',
+          'Click every link, dropdown, filter, modal close/Escape shortcut, and Light/Dark switch manually. Wire forms and progress trackers to real backend or Firestore persistence instead of `console.log` stubs.',
+          'Run `tsc --noEmit` and `npm run lint` to eliminate hidden missing imports or type errors before shipping.',
         ],
       },
       {
-        code: '3.5',
-        title: 'SEO Metadata, Domains & Production Deployment',
+        code: '3.6',
+        title: 'SEO Metadata, WhatsApp Previews & Live Launch',
         body: [
-          'Set accurate `<title>`, `<meta name="description">`, `og:title`, `og:description`, and `og:image` tags so links preview cleanly on WhatsApp, LinkedIn, and Google. Run `npm run build`, connect your custom domain over HTTPS, and authorize production domains in Firebase Auth.',
+          'Configure matching `<title>`, `<meta name="description">`, `og:title`, `og:description`, and `og:image` tags so your website renders clean preview cards when shared on WhatsApp, LinkedIn, or X. Run `npm run build`, serve over HTTPS, and whitelist your live domain in Firebase Auth.',
         ],
       },
     ],
@@ -239,49 +261,54 @@ export const COURSE_04_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '4.1',
-        title: 'Learning Objectives & Why Video Multiplies Tech Careers',
+        title: 'Learning Objectives & Why Video Multiplies Career Reach',
         body: [
-          'Whether pitching a freelance website, demoing a React app to a hiring manager, or launching digital products on social media, crisp 30–90 second videos explain value far faster than walls of text.',
-          'Course 04’s final module ties your computer, web, and AI skills together into complete visual storytelling.',
+          'Short 30–90 second walkthroughs explain a website, spreadsheet dashboard, or AI tool infinitely faster than text paragraphs. Combining AI scripting, crisp visuals, and real screen captures makes your portfolio stand out immediately to recruiters and freelance clients.',
         ],
       },
       {
         code: '4.2',
-        title: 'Scripting Hooks, Pacing & Two-Column Storyboards',
+        title: '3-Second Hooks & Natural Narration Pacing',
         body: [
-          'Skip slow greetings—open in the first 3 seconds with a relatable problem, a before/after contrast, or a measurable win. Budget ~130–150 words per minute so narration breathes naturally.',
-          'Map each line in a Storyboard table (`Timing | Spoken Narration | Visual Shot / Screen Capture | On-Screen Text`) before generating a single clip.',
+          'Skip slow intros like "Hello guys welcome back to my channel." Open in the first 3 seconds with a clear pain point, a measurable result, or a dramatic before-and-after.',
+          'Budget roughly 130–150 spoken words per minute (about 65–75 words for a 30-second clip) so voiceovers sound confident and unhurried.',
         ],
       },
       {
         code: '4.3',
-        title: 'Generating Consistent Clips, Voiceovers & Screen Captures',
+        title: 'Two-Column Storyboarding Before Rendering',
         body: [
-          'Anchor multi-scene AI video prompts with consistent palette, lighting ("warm desk lamp, matte slate studio"), and one simple camera move (e.g., "slow gentle dolly-in"). Better still, generate or capture a crisp keyframe image first, then animate subtly—and overlay real 125%-zoomed screen captures instead of garbled AI UI text.',
-          'Write voiceover scripts with clean conversational punctuation and phonetic spelling where needed.',
+          'Always map each scene inside a 4-column Storyboard (`Timing | Spoken Narration | Visual Shot / Screen Capture | On-Screen Text`) before generating video or recording audio. Planning on paper prevents mismatched clips and wasted generation credits.',
+        ],
+      },
+      {
+        code: '4.4',
+        title: 'Consistent AI Clips, Keyframes & Screen Captures',
+        body: [
+          'Keep multi-scene AI prompts cohesive by locking palette, lighting ("warm desk lamp, clean studio backdrop"), and one gentle camera move ("slow dolly-in"). Better yet, generate a crisp still keyframe first and animate subtly—and overlay real 125%-zoomed browser recordings whenever showing app UI text.',
         ],
         table: {
           headers: ['Delivery Format', 'Aspect & Resolution', 'Safe-Zone & Audio Rule'],
           rows: [
-            ['YouTube / Web Embed', '16:9 · 1920x1080 MP4 (H.264)', 'Compress cleanly (4–8 Mbps); clear CTA card'],
-            ['Reels / Shorts / TikTok', '9:16 · 1080x1920 MP4', 'Keep captions centered away from UI edge icons'],
-            ['Voice + Music Mix', 'AAC Audio · -6dB voice peaks', 'Duck music (-18 to -24dB) clearly under speech'],
-            ['Closed Captions', 'Burned-in phrases or `.srt`', 'High contrast backing for muted viewers'],
+            ['YouTube / Web Embed', '16:9 · 1920x1080 MP4 (H.264)', 'Compress cleanly (4–8 Mbps); end with clear next-step card'],
+            ['Reels / Shorts / TikTok', '9:16 · 1080x1920 MP4', 'Keep captions centered inside safe margins away from UI icons'],
+            ['Voice + Music Mix', 'AAC Audio · -6dB voice peaks', 'Duck music (-18 to -24dB) cleanly underneath narration'],
+            ['Closed Captions', 'Burned-in phrases or `.srt`', 'High-contrast legibility for sound-off mobile scrollers'],
           ],
         },
       },
       {
-        code: '4.4',
-        title: 'Editing Rhythm, Captions, Safe Zones & Exports',
+        code: '4.5',
+        title: 'Editing Rhythm, Captions & Mobile Audio Checks',
         body: [
-          'Trim awkward pauses tightly, refresh visual interest every 3–5 seconds with B-roll or UI zooms, keep high-contrast captions inside mobile safe zones, and verify playback on real phone speakers before final export.',
+          'Trim dead pauses tightly (J-cuts and L-cuts keep dialogue flowing), switch visual framing or UI zooms every 3–5 seconds, place large high-contrast captions inside mobile safe zones, and test final exports on regular phone speakers before posting.',
         ],
       },
       {
-        code: '4.5',
-        title: 'Job-Winning Portfolio Walkthroughs & Media Ethics',
+        code: '4.6',
+        title: 'Portfolio App Walkthroughs & Media Ethics',
         body: [
-          'Record a clean 60-second walkthrough of every major website or AI app you build—always in a clean demo browser profile with private keys and tabs hidden. Never clone real people’s voices or likenesses without explicit consent, license background music properly, and archive source scripts + `.srt` files cleanly.',
+          'Record a focused 60-second demo for every serious website or tool you ship using a clean browser profile (with personal tabs, emails, and API keys hidden). Never clone real voices or faces without written consent, use properly licensed music, and archive source scripts and `.srt` captions alongside exports.',
         ],
       },
     ],

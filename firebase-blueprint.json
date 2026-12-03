@@ -686,6 +686,9 @@
         "answers": {
           "type": "array"
         },
+        "questionOrder": {
+          "type": "array"
+        },
         "submitted": {
           "type": "boolean"
         },
@@ -704,6 +707,47 @@
         "currentIndex",
         "answers",
         "submitted",
+        "updatedAt"
+      ]
+    },
+    "ModuleVideo": {
+      "title": "ModuleVideo",
+      "description": "Admin-managed YouTube video link attached to a specific course module class.",
+      "type": "object",
+      "properties": {
+        "moduleId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": ["course01", "course02", "course03", "course04"]
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "videoTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "moduleId",
+        "courseId",
+        "youtubeUrl",
+        "videoTitle",
+        "updatedBy",
         "updatedAt"
       ]
     }
@@ -768,6 +812,10 @@
     "/testDrafts/{draftId}": {
       "schema": { "$ref": "#/entities/TestDraft" },
       "description": "Auto-saved in-progress test answers and active question position per student."
+    },
+    "/moduleVideos/{moduleId}": {
+      "schema": { "$ref": "#/entities/ModuleVideo" },
+      "description": "Admin-managed YouTube video links for each module class."
     }
   }
 }

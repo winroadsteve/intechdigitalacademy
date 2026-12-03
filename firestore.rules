@@ -315,7 +315,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'draftId', 'uid', 'courseId', 'moduleId', 'setId',
-          'quizMode', 'currentIndex', 'answers', 'submitted', 'updatedAt'
+          'quizMode', 'currentIndex', 'answers', 'questionOrder', 'submitted', 'updatedAt'
         ]) &&
         isValidId(data.draftId) &&
         data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
@@ -326,7 +326,31 @@ service cloud.firestore {
         data.currentIndex is int && data.currentIndex >= 0 && data.currentIndex <= 200 &&
         data.answers is list && data.answers.size() <= 200 &&
         (data.answers.size() == 0 || (data.answers[0] is int && data.answers[0] >= -1 && data.answers[0] <= 3)) &&
+        (!('questionOrder' in data) || (
+          data.questionOrder is list &&
+          data.questionOrder.size() <= 200 &&
+          (data.questionOrder.size() == 0 || (data.questionOrder[0] is int && data.questionOrder[0] >= 0 && data.questionOrder[0] < 200))
+        )) &&
         data.submitted is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidYouTubeUrl(url) {
+      return url is string &&
+        url.size() >= 12 &&
+        url.size() <= 300 &&
+        url.matches('^https://(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)/.+');
+    }
+
+    function isValidModuleVideo(data, moduleId) {
+      return data.keys().hasAll(['moduleId', 'courseId', 'youtubeUrl', 'videoTitle', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['moduleId', 'courseId', 'youtubeUrl', 'videoTitle', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.moduleId) && data.moduleId == moduleId &&
+        data.courseId in ['course01', 'course02', 'course03', 'course04'] &&
+        isValidYouTubeUrl(data.youtubeUrl) &&
+        data.videoTitle is string && data.videoTitle.size() <= 140 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
     }
@@ -590,11 +614,18 @@ service cloud.firestore {
             isOwner(existing().uid) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'courseId', 'moduleId', 'setId', 'quizMode',
-              'currentIndex', 'answers', 'submitted', 'updatedAt'
+              'currentIndex', 'answers', 'questionOrder', 'submitted', 'updatedAt'
             ])
           )
         );
       allow delete: if isSignedIn() && isValidId(draftId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /moduleVideos/{moduleId} {
+      allow get: if isValidId(moduleId);
+      allow list: if existing().courseId in ['course01', 'course02', 'course03', 'course04'];
+      allow create, update: if isAdmin() && isValidId(moduleId) && isValidModuleVideo(incoming(), moduleId);
+      allow delete: if isAdmin() && isValidId(moduleId);
     }
   }
 }

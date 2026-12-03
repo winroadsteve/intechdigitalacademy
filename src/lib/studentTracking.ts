@@ -6,6 +6,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -17,6 +18,7 @@ import type {
   ActiveTestResumeState,
   CourseCatalogItem,
   CourseTestSetId,
+  ModuleVideoRecord,
   TestDraftRecord,
   TrackScope,
   UserProfile,
@@ -269,6 +271,7 @@ export async function saveTestDraftToCloud(params: {
   quizMode: 'practice' | 'exam';
   currentIndex: number;
   answers: number[];
+  questionOrder?: number[];
   submitted: boolean;
 }): Promise<void> {
   const draftId = buildTestDraftId(params.uid, params.moduleId, params.setId, params.quizMode);
@@ -278,6 +281,12 @@ export async function saveTestDraftToCloud(params: {
     const n = Math.round(val);
     return Number.isFinite(n) && n >= 0 && n <= 3 ? n : -1;
   });
+  const safeOrder = Array.isArray(params.questionOrder)
+    ? params.questionOrder
+        .slice(0, 200)
+        .map((n) => Math.round(n))
+        .filter((n) => Number.isFinite(n) && n >= 0 && n < 200)
+    : [];
 
   try {
     await setDoc(doc(db, 'testDrafts', draftId), {
@@ -289,6 +298,7 @@ export async function saveTestDraftToCloud(params: {
       quizMode: params.quizMode,
       currentIndex: Math.max(0, Math.min(200, Math.round(params.currentIndex))),
       answers: safeAnswers,
+      questionOrder: safeOrder,
       submitted: Boolean(params.submitted),
       updatedAt: serverTimestamp(),
     });
@@ -324,4 +334,116 @@ export async function deleteTestDraftFromCloud(
   } catch {
     // Non-fatal if draft didn't exist yet
   }
+}
+
+const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+
+export function extractYouTubeVideoId(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let candidate = trimmed;
+  if (!/^https?:\/\//i.test(candidate)) {
+    candidate = `https://${candidate}`;
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase();
+
+    if (host === 'youtu.be' || host.endsWith('.youtu.be')) {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
+      return YOUTUBE_ID_REGEX.test(seg) ? seg : null;
+    }
+
+    if (
+      host === 'youtube.com' ||
+      host.endsWith('.youtube.com') ||
+      host === 'youtube-nocookie.com' ||
+      host.endsWith('.youtube-nocookie.com')
+    ) {
+      const vParam = parsed.searchParams.get('v') ?? '';
+      if (YOUTUBE_ID_REGEX.test(vParam)) return vParam;
+
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+        const seg = parts[1];
+        return YOUTUBE_ID_REGEX.test(seg) ? seg : null;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function normalizeYouTubeWatchUrl(rawUrl: string): string | null {
+  const videoId = extractYouTubeVideoId(rawUrl);
+  return videoId ? `https://www.youtube.com/watch?v=${videoId}` : null;
+}
+
+export function toYouTubeEmbedUrl(rawUrl: string): string | null {
+  const videoId = extractYouTubeVideoId(rawUrl);
+  return videoId ? `https://www.youtube.com/embed/${videoId}?rel=0` : null;
+}
+
+export function subscribeModuleVideos(
+  onUpdate: (videosByModuleId: Record<string, ModuleVideoRecord>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'moduleVideos'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, ModuleVideoRecord> = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as ModuleVideoRecord;
+        if (data?.moduleId && data?.youtubeUrl) {
+          next[data.moduleId] = data;
+        }
+      });
+      onUpdate(next);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Module videos subscription error:', err);
+      }
+    }
+  );
+}
+
+export async function saveModuleVideo(params: {
+  courseId: CourseCatalogItem['id'];
+  moduleId: string;
+  youtubeUrl: string;
+  videoTitle: string;
+  adminUid: string;
+}): Promise<void> {
+  const normalizedUrl = normalizeYouTubeWatchUrl(params.youtubeUrl);
+  if (!normalizedUrl) {
+    throw new Error('Please enter a valid YouTube video URL (youtube.com/watch?v=..., youtu.be/..., or youtube.com/shorts/...).');
+  }
+  const cleanModuleId = params.moduleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!cleanModuleId) {
+    throw new Error('Invalid module selected.');
+  }
+
+  await setDoc(doc(db, 'moduleVideos', cleanModuleId), {
+    moduleId: cleanModuleId,
+    courseId: params.courseId,
+    youtubeUrl: normalizedUrl,
+    videoTitle: params.videoTitle.trim().slice(0, 140),
+    updatedBy: params.adminUid,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function removeModuleVideo(moduleId: string): Promise<void> {
+  const cleanModuleId = moduleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!cleanModuleId) return;
+  await deleteDoc(doc(db, 'moduleVideos', cleanModuleId));
 }
