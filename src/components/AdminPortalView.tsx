@@ -1,18 +1,26 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Activity,
   Award,
   BarChart3,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   GraduationCap,
+  Megaphone,
+  MessageCircle,
   Minus,
   PlaySquare,
+  Plus,
+  RefreshCw,
   Save,
   Search,
   Shield,
@@ -39,15 +47,28 @@ import {
 } from '../lib/firebase';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
 import {
+  DEFAULT_PROMO_FLYERS,
+  FLYER_IMAGE_OPTIONS,
+  FLYER_THEMES,
+  renderPromoFlyerPng,
+  resolveFlyerImageSrc,
+} from '../data/promoFlyers';
+import {
   removeModuleVideo,
+  removePromoFlyer,
   saveModuleVideo,
+  savePromoFlyer,
+  seedDefaultPromoFlyers,
   subscribeModuleVideos,
+  subscribePromoFlyers,
   toYouTubeEmbedUrl,
 } from '../lib/studentTracking';
 import type {
   AppConfig,
   CourseCatalogItem,
+  FlyerTheme,
   ModuleVideoRecord,
+  PromoFlyerRecord,
   PublicStreak,
   SiteVisitRecord,
   StudentActivityRecord,
@@ -64,7 +85,7 @@ interface AdminPortalViewProps {
   onConfigSaved: (next: AppConfig) => void;
 }
 
-type AdminSectionTab = 'overview' | 'students' | 'scores' | 'videos' | 'traffic';
+type AdminSectionTab = 'overview' | 'students' | 'scores' | 'videos' | 'flyers' | 'traffic';
 type StudentFilter = 'all' | 'new7d' | 'active7d' | 'tested';
 
 interface MergedStudentRow {
@@ -240,6 +261,25 @@ export function AdminPortalView({
   const [videoNotice, setVideoNotice] = useState('');
   const [videoError, setVideoError] = useState('');
 
+  // Promotions & Flyers Manager State
+  const [promoFlyers, setPromoFlyers] = useState<PromoFlyerRecord[]>(DEFAULT_PROMO_FLYERS);
+  const [selectedFlyerId, setSelectedFlyerId] = useState<string>(DEFAULT_PROMO_FLYERS[0].flyerId);
+  const [flyerKicker, setFlyerKicker] = useState<string>(DEFAULT_PROMO_FLYERS[0].kicker);
+  const [flyerTitle, setFlyerTitle] = useState<string>(DEFAULT_PROMO_FLYERS[0].title);
+  const [flyerBody, setFlyerBody] = useState<string>(DEFAULT_PROMO_FLYERS[0].body);
+  const [flyerCtaLabel, setFlyerCtaLabel] = useState<string>(DEFAULT_PROMO_FLYERS[0].ctaLabel);
+  const [flyerImageUrl, setFlyerImageUrl] = useState<string>(DEFAULT_PROMO_FLYERS[0].imageUrl);
+  const [flyerTheme, setFlyerTheme] = useState<FlyerTheme>(DEFAULT_PROMO_FLYERS[0].theme);
+  const [flyerPublished, setFlyerPublished] = useState<boolean>(DEFAULT_PROMO_FLYERS[0].isPublished);
+  const [flyerSortOrder, setFlyerSortOrder] = useState<number>(DEFAULT_PROMO_FLYERS[0].sortOrder);
+  const [flyerSaving, setFlyerSaving] = useState(false);
+  const [flyerNotice, setFlyerNotice] = useState('');
+  const [flyerError, setFlyerError] = useState('');
+  const [flyerCopied, setFlyerCopied] = useState(false);
+  const [flyerPreviewUrl, setFlyerPreviewUrl] = useState('');
+  const flyerCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const autoSeedAttemptedRef = useRef(false);
+
   useEffect(() => {
     setAnnouncement(config.announcement);
     setWhatsappUrl(config.whatsappUrl);
@@ -363,6 +403,33 @@ export function AdminPortalView({
       }
     );
 
+    const unsubPromoFlyers = subscribePromoFlyers(
+      true,
+      (cloudFlyers) => {
+        if (cloudFlyers.length > 0) {
+          setPromoFlyers(cloudFlyers);
+          return;
+        }
+        if (adminUid && !autoSeedAttemptedRef.current) {
+          autoSeedAttemptedRef.current = true;
+          let wasCleared = false;
+          try {
+            wasCleared = localStorage.getItem('intech_flyers_manual_clear_v1') === '1';
+          } catch {
+            // Ignore storage errors
+          }
+          if (!wasCleared) {
+            void seedDefaultPromoFlyers(DEFAULT_PROMO_FLYERS, adminUid).catch((err) => {
+              recordError('promoFlyers', err);
+            });
+          }
+        }
+      },
+      (err) => {
+        recordError('promoFlyers', err);
+      }
+    );
+
     return () => {
       unsubUsers();
       unsubActivity();
@@ -370,8 +437,30 @@ export function AdminPortalView({
       unsubAttempts();
       unsubVisits();
       unsubModuleVideos();
+      unsubPromoFlyers();
     };
-  }, [isAuthorizedAdmin]);
+  }, [isAuthorizedAdmin, adminUid]);
+
+  useEffect(() => {
+    const canvas = flyerCanvasRef.current;
+    if (!canvas) return;
+    let cancelled = false;
+    void renderPromoFlyerPng(canvas, {
+      kicker: flyerKicker,
+      title: flyerTitle,
+      body: flyerBody,
+      ctaLabel: flyerCtaLabel,
+      imageUrl: flyerImageUrl,
+      theme: flyerTheme,
+    }).then((dataUrl) => {
+      if (!cancelled && dataUrl) {
+        setFlyerPreviewUrl(dataUrl);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [flyerKicker, flyerTitle, flyerBody, flyerCtaLabel, flyerImageUrl, flyerTheme, sectionTab]);
 
   const nowMs = Date.now();
   const sevenDaysAgoMs = nowMs - 7 * DAY_MS;
@@ -1026,6 +1115,135 @@ export function AdminPortalView({
   const liveVideoPreviewUrl = toYouTubeEmbedUrl(videoUrlInput);
   const postedVideosCount = Object.keys(moduleVideos).length;
 
+  const handleSelectFlyer = (flyer: PromoFlyerRecord) => {
+    setSelectedFlyerId(flyer.flyerId);
+    setFlyerKicker(flyer.kicker);
+    setFlyerTitle(flyer.title);
+    setFlyerBody(flyer.body);
+    setFlyerCtaLabel(flyer.ctaLabel);
+    setFlyerImageUrl(flyer.imageUrl || 'flyer-2027');
+    setFlyerTheme(flyer.theme);
+    setFlyerPublished(flyer.isPublished);
+    setFlyerSortOrder(flyer.sortOrder);
+    setFlyerNotice('');
+    setFlyerError('');
+  };
+
+  const handleCreateNewFlyer = () => {
+    const newId = `flyer-${Date.now()}`;
+    setSelectedFlyerId(newId);
+    setFlyerKicker('2027 Cohort');
+    setFlyerTitle('Level Up Your Digital Career');
+    setFlyerBody('Hands-on practical training in Computer Apps, Web Development, Data & AI Studio.');
+    setFlyerCtaLabel('Enroll Now');
+    setFlyerImageUrl('flyer-2027');
+    setFlyerTheme('obsidian');
+    setFlyerPublished(true);
+    setFlyerSortOrder(promoFlyers.length + 1);
+    setFlyerNotice('');
+    setFlyerError('');
+  };
+
+  const handleSaveFlyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminUid) return;
+    setFlyerSaving(true);
+    setFlyerNotice('');
+    setFlyerError('');
+    try {
+      await savePromoFlyer({
+        flyerId: selectedFlyerId,
+        kicker: flyerKicker,
+        title: flyerTitle,
+        body: flyerBody,
+        ctaLabel: flyerCtaLabel,
+        imageUrl: flyerImageUrl,
+        theme: flyerTheme,
+        isPublished: flyerPublished,
+        sortOrder: flyerSortOrder,
+        adminUid,
+      });
+      setFlyerNotice(`Saved "${flyerTitle.trim()}" to Firestore.`);
+    } catch (err) {
+      setFlyerError(err instanceof Error ? err.message : 'Failed to save promotion flyer.');
+    } finally {
+      setFlyerSaving(false);
+    }
+  };
+
+  const handleRestoreDefaultFlyers = async () => {
+    if (!adminUid) return;
+    setFlyerSaving(true);
+    setFlyerNotice('');
+    setFlyerError('');
+    try {
+      try {
+        localStorage.removeItem('intech_flyers_manual_clear_v1');
+      } catch {
+        // Ignore storage error
+      }
+      await seedDefaultPromoFlyers(DEFAULT_PROMO_FLYERS, adminUid);
+      handleSelectFlyer(DEFAULT_PROMO_FLYERS[0]);
+      setFlyerNotice('Synced all 8 2027 promotions & flyers to Firestore.');
+    } catch (err) {
+      setFlyerError(err instanceof Error ? err.message : 'Failed to sync default flyers.');
+    } finally {
+      setFlyerSaving(false);
+    }
+  };
+
+  const handleDeleteFlyer = async (flyerId: string) => {
+    setFlyerSaving(true);
+    setFlyerNotice('');
+    setFlyerError('');
+    try {
+      await removePromoFlyer(flyerId);
+      const remaining = promoFlyers.filter((f) => f.flyerId !== flyerId);
+      if (remaining.length === 0) {
+        try {
+          localStorage.setItem('intech_flyers_manual_clear_v1', '1');
+        } catch {
+          // Ignore
+        }
+        setPromoFlyers([]);
+        handleCreateNewFlyer();
+      } else if (selectedFlyerId === flyerId) {
+        handleSelectFlyer(remaining[0]);
+      }
+      setFlyerNotice('Flyer deleted.');
+    } catch (err) {
+      setFlyerError(err instanceof Error ? err.message : 'Failed to delete flyer.');
+    } finally {
+      setFlyerSaving(false);
+    }
+  };
+
+  const handleDownloadFlyerPng = () => {
+    if (!flyerPreviewUrl) return;
+    const link = document.createElement('a');
+    link.href = flyerPreviewUrl;
+    link.download = `intech-${selectedFlyerId}.png`;
+    link.click();
+  };
+
+  const formattedFlyerCopy = `${flyerTitle.trim()}\n\n${flyerBody.trim()}\n\n${
+    flyerCtaLabel ? `${flyerCtaLabel.trim()} · ` : ''
+  }Intech Digital Academy${
+    typeof window !== 'undefined' ? ` — ${window.location.origin}` : ''
+  }`;
+
+  const handleCopyFlyerText = async () => {
+    try {
+      await navigator.clipboard.writeText(formattedFlyerCopy);
+      setFlyerCopied(true);
+      setTimeout(() => setFlyerCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const publishedFlyersCount = promoFlyers.filter((f) => f.isPublished).length;
+
   return (
     <div className="space-y-8">
       {/* Header & Controls */}
@@ -1094,6 +1312,11 @@ export function AdminPortalView({
             id: 'videos',
             label: `Class Videos (${postedVideosCount})`,
             icon: PlaySquare,
+          },
+          {
+            id: 'flyers',
+            label: `Promotions & Flyers (${promoFlyers.length})`,
+            icon: Megaphone,
           },
           { id: 'traffic', label: 'Traffic & Config', icon: BarChart3 },
         ].map((tab) => {
@@ -1985,7 +2208,341 @@ export function AdminPortalView({
         </div>
       )}
 
-      {/* TAB 5: TRAFFIC & LIVE CONFIG */}
+      {/* TAB 5: PROMOTIONS & FLYERS CMS */}
+      {sectionTab === 'flyers' && (
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold font-display flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-emerald-500" />
+                <span>2027 Promotions &amp; Social Media Flyers</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Manage campaign copy stored in Firestore ({publishedFlyersCount} live on site), edit text anytime, or export crisp 1080×1080 PNG flyers for WhatsApp and social media.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={flyerSaving}
+                onClick={handleRestoreDefaultFlyers}
+                className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Sync 2027 Flyers to Cloud</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCreateNewFlyer}
+                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Flyer</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Campaign Flyers Roster */}
+            <section className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold font-display">
+                  Saved Campaigns ({promoFlyers.length})
+                </h3>
+                <span className="text-[11px] text-slate-500 tabular-nums">
+                  {publishedFlyersCount} published
+                </span>
+              </div>
+
+              {promoFlyers.length === 0 ? (
+                <p className="text-xs text-slate-500 py-8 text-center">
+                  No flyers yet. Click &quot;Sync 2027 Flyers to Cloud&quot; or &quot;New Flyer&quot;.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-200 dark:divide-slate-800/80 max-h-[640px] overflow-y-auto">
+                  {promoFlyers.map((flyer) => {
+                    const isSelected = flyer.flyerId === selectedFlyerId;
+                    return (
+                      <button
+                        key={flyer.flyerId}
+                        type="button"
+                        onClick={() => handleSelectFlyer(flyer)}
+                        className={`w-full text-left py-3 px-3 rounded-xl transition-colors flex items-start gap-3 ${
+                          isSelected
+                            ? 'bg-emerald-500/10 border border-emerald-500/40'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-900/50'
+                        }`}
+                      >
+                        <img
+                          src={resolveFlyerImageSrc(flyer.imageUrl)}
+                          alt={flyer.title}
+                          className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-800"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400 truncate">
+                              {flyer.kicker || 'Campaign'}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 font-semibold shrink-0 ${
+                                flyer.isPublished
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400'
+                              }`}
+                            >
+                              {flyer.isPublished ? (
+                                <>
+                                  <Eye className="w-3 h-3" />
+                                  <span>Live</span>
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="w-3 h-3" />
+                                  <span>Draft</span>
+                                </>
+                              )}
+                            </span>
+                          </div>
+                          <p className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug truncate">
+                            {flyer.title}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {flyer.body}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* Right Column: Live Canvas Flyer Preview + Editor */}
+            <div className="lg:col-span-7 space-y-6">
+              <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="text-sm font-bold font-display">
+                    Live Flyer Preview (1080 × 1080 PNG)
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadFlyerPng}
+                      disabled={!flyerPreviewUrl}
+                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PNG</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyFlyerText}
+                      className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-xs font-semibold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
+                    >
+                      {flyerCopied ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{flyerCopied ? 'Copied' : 'Copy Copy'}</span>
+                    </button>
+
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(formattedFlyerCopy)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-10 px-3.5 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-500/20 transition-colors inline-flex items-center gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  </div>
+                </div>
+
+                <canvas ref={flyerCanvasRef} className="hidden" />
+                <div className="max-w-md mx-auto">
+                  {flyerPreviewUrl ? (
+                    <img
+                      src={flyerPreviewUrl}
+                      alt={`Flyer preview for ${flyerTitle}`}
+                      className="w-full aspect-square rounded-xl border border-slate-200 dark:border-slate-800 object-cover shadow-lg"
+                    />
+                  ) : (
+                    <div className="w-full aspect-square rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-xs text-slate-500">
+                      Rendering flyer preview...
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <form
+                onSubmit={handleSaveFlyer}
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-bold font-display">Edit Flyer Copy &amp; Style</h3>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={flyerPublished}
+                      onChange={(e) => setFlyerPublished(e.target.checked)}
+                      className="w-4 h-4 accent-emerald-500 rounded"
+                    />
+                    <span>Publish on Academy Site</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Kicker Label
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={flyerKicker}
+                      onChange={(e) => setFlyerKicker(e.target.value)}
+                      placeholder="2027 Enrollment"
+                      className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Visual Theme
+                    </label>
+                    <select
+                      value={flyerTheme}
+                      onChange={(e) => setFlyerTheme(e.target.value as FlyerTheme)}
+                      className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3 text-sm font-medium"
+                    >
+                      {FLYER_THEMES.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Flyer Artwork Image
+                  </label>
+                  <select
+                    value={flyerImageUrl}
+                    onChange={(e) => setFlyerImageUrl(e.target.value)}
+                    className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3 text-sm font-medium"
+                  >
+                    {FLYER_IMAGE_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Flyer Headline
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={flyerTitle}
+                    onChange={(e) => setFlyerTitle(e.target.value)}
+                    className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <label className="font-semibold">Flyer Body Copy</label>
+                    <span className="tabular-nums">{flyerBody.length}/2500</span>
+                  </div>
+                  <textarea
+                    rows={8}
+                    required
+                    maxLength={2500}
+                    value={flyerBody}
+                    onChange={(e) => setFlyerBody(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-3.5 text-sm leading-relaxed"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Call-to-Action Footer Label
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={flyerCtaLabel}
+                      onChange={(e) => setFlyerCtaLabel(e.target.value)}
+                      placeholder="Start Learning"
+                      className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Display Order
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      value={flyerSortOrder}
+                      onChange={(e) => setFlyerSortOrder(Number(e.target.value))}
+                      className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-sm tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {flyerError && (
+                  <p className="text-xs text-rose-500 font-semibold">{flyerError}</p>
+                )}
+                {flyerNotice && (
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-semibold">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{flyerNotice}</span>
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="submit"
+                    disabled={flyerSaving}
+                    className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 flex items-center gap-2 disabled:opacity-60"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{flyerSaving ? 'Saving...' : 'Save Flyer to Cloud'}</span>
+                  </button>
+
+                  {promoFlyers.some((f) => f.flyerId === selectedFlyerId) && (
+                    <button
+                      type="button"
+                      disabled={flyerSaving}
+                      onClick={() => handleDeleteFlyer(selectedFlyerId)}
+                      className="min-h-11 px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-semibold text-xs hover:bg-rose-500/20 flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Flyer</span>
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: TRAFFIC & LIVE CONFIG */}
       {sectionTab === 'traffic' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-6">

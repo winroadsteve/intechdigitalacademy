@@ -355,6 +355,40 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidPromoFlyer(data, flyerId) {
+      return data.keys().hasAll([
+          'flyerId', 'title', 'kicker', 'body', 'ctaLabel', 'imageUrl',
+          'theme', 'isPublished', 'sortOrder', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'flyerId', 'title', 'kicker', 'body', 'ctaLabel', 'imageUrl',
+          'theme', 'isPublished', 'sortOrder', 'updatedBy', 'updatedAt'
+        ]) &&
+        isValidId(data.flyerId) && data.flyerId.size() <= 80 && data.flyerId == flyerId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.kicker is string && data.kicker.size() <= 80 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2500 &&
+        data.ctaLabel is string && data.ctaLabel.size() <= 60 &&
+        data.imageUrl is string && data.imageUrl.size() <= 300 &&
+        data.theme in ['obsidian', 'emerald', 'blueprint', 'paper'] &&
+        data.isPublished is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidFlyerShare(data, uid, flyerId) {
+      return data.keys().hasAll(['uid', 'flyerId', 'channel', 'rewardXp', 'sharedAt']) &&
+        data.keys().hasOnly(['uid', 'flyerId', 'channel', 'rewardXp', 'sharedAt']) &&
+        data.uid is string && data.uid == uid &&
+        isValidId(data.flyerId) && data.flyerId.size() <= 80 && data.flyerId == flyerId &&
+        data.channel in ['whatsapp', 'copy', 'download'] &&
+        data.rewardXp is int && data.rewardXp == 25 &&
+        data.sharedAt is timestamp &&
+        data.sharedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -427,6 +461,17 @@ service cloud.firestore {
             )
           );
         allow delete: if isVerifiedUser() && isValidId(uid) && isValidId(sparkId) && (isOwner(uid) || isAdmin());
+      }
+
+      match /flyerShares/{flyerId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(flyerId) && (isOwner(uid) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(uid) || isAdmin());
+        allow create: if isVerifiedUser() && isValidId(uid) && isValidId(flyerId) && flyerId.size() <= 80 && isOwner(uid) &&
+          isValidFlyerShare(incoming(), uid, flyerId) &&
+          exists(/databases/$(database)/documents/users/$(uid)) &&
+          !exists(/databases/$(database)/documents/users/$(uid)/flyerShares/$(flyerId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(uid) && isValidId(flyerId);
       }
     }
 
@@ -626,6 +671,13 @@ service cloud.firestore {
       allow list: if existing().courseId in ['course01', 'course02', 'course03', 'course04'];
       allow create, update: if isAdmin() && isValidId(moduleId) && isValidModuleVideo(incoming(), moduleId);
       allow delete: if isAdmin() && isValidId(moduleId);
+    }
+
+    match /promoFlyers/{flyerId} {
+      allow get: if isValidId(flyerId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create, update: if isAdmin() && isValidId(flyerId) && isValidPromoFlyer(incoming(), flyerId);
+      allow delete: if isAdmin() && isValidId(flyerId);
     }
   }
 }

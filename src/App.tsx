@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Home,
   Info,
+  LayoutDashboard,
   MessageCircle,
   Moon,
   Search,
@@ -40,6 +41,7 @@ import {
   clearActiveTestResume,
   loadActiveTestResume,
   recordTestAttempt,
+  subscribePromoFlyers,
   syncStudentActivity,
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
@@ -48,6 +50,7 @@ import {
   getCourseById,
   TOTAL_ACADEMY_QUESTIONS,
 } from './data/coursesCatalog';
+import { DEFAULT_PROMO_FLYERS } from './data/promoFlyers';
 import { CURATED_SPARKS } from './data/sparks';
 import { playTone } from './lib/soundFx';
 import type {
@@ -56,12 +59,14 @@ import type {
   CourseTestSetId,
   DailySpark,
   NavTab,
+  PromoFlyerRecord,
   SavedSparkState,
   UserProfile,
 } from './types/academy';
 import { CourseWorkspaceView } from './components/CourseWorkspaceView';
 import { AboutView } from './components/AboutView';
 import { AdminPortalView } from './components/AdminPortalView';
+import { StudentPortalView } from './components/StudentPortalView';
 import { DailySparkModal } from './components/DailySparkModal';
 import { ShareStudioModal } from './components/ShareStudioModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -69,11 +74,11 @@ import { AuthProfileModal } from './components/AuthProfileModal';
 
 const DEFAULT_CONFIG: AppConfig = {
   announcement:
-    'Recommended Starter: Course 01 · Web Dev (02–03) · AI Studio & Video (04)',
+    'Try something new in 2027 — Learn digital skills in Computer Apps, Web Dev, Data & AI.',
   whatsappUrl: 'https://chat.whatsapp.com/',
-  cohortBannerTitle: 'Peer Study Community',
+  cohortBannerTitle: 'Physical & Online Classes · 2027 Cohort',
   cohortBannerSubtitle:
-    'Connect with learners in Lagos, Abuja, and remote teams—share work and stay consistent.',
+    'Learn faster with direct instructor access, real projects, and hands-on skills beyond certificates.',
   activeLearnersBaseline: 428,
 };
 
@@ -137,6 +142,9 @@ export default function App() {
   const [pendingAdminDeepLink, setPendingAdminDeepLink] = useState(false);
 
   const [appConfig, setAppConfig] = useState<AppConfig>(DEFAULT_CONFIG);
+  const [publishedFlyers, setPublishedFlyers] = useState<PromoFlyerRecord[]>(() =>
+    DEFAULT_PROMO_FLYERS.filter((f) => f.isPublished)
+  );
 
   const [totalXp, setTotalXp] = useState<number>(() => {
     try {
@@ -208,6 +216,8 @@ export default function App() {
       setActiveTab('courses');
     } else if (viewParam === 'about') {
       setActiveTab('about');
+    } else if (viewParam === 'portal') {
+      setActiveTab('portal');
     } else if (viewParam === 'admin') {
       setPendingAdminDeepLink(true);
     }
@@ -240,6 +250,22 @@ export default function App() {
       },
       () => {
         // Default config fallback
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  // Listen to published backend promo flyers
+  useEffect(() => {
+    const unsub = subscribePromoFlyers(
+      false,
+      (cloudFlyers) => {
+        if (cloudFlyers.length > 0) {
+          setPublishedFlyers(cloudFlyers);
+        }
+      },
+      () => {
+        // Default 2027 flyers fallback
       }
     );
     return () => unsub();
@@ -620,9 +646,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const showStudentPortalNav = Boolean(firebaseUser) && !isAdminUser;
+
   const navLinks: Array<{ id: NavTab; label: string }> = [
     { id: 'home', label: 'Home' },
     { id: 'courses', label: 'Courses' },
+    ...(showStudentPortalNav ? [{ id: 'portal' as NavTab, label: 'My Portal' }] : []),
     { id: 'about', label: 'About' },
     ...(isAdminUser ? [{ id: 'admin' as NavTab, label: 'Admin' }] : []),
   ];
@@ -1034,15 +1063,17 @@ export default function App() {
                     </p>
                   </div>
 
-                  <a
-                    href={appConfig.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-11 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors inline-flex items-center gap-2 shrink-0"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Join WhatsApp</span>
-                  </a>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <a
+                      href={appConfig.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-11 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors inline-flex items-center gap-2 shrink-0"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Join WhatsApp</span>
+                    </a>
+                  </div>
                 </article>
               </div>
             </section>
@@ -1072,6 +1103,19 @@ export default function App() {
             isSignedIn={Boolean(firebaseUser)}
             onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
             onNavigate={setActiveTab}
+          />
+        )}
+
+        {activeTab === 'portal' && (
+          <StudentPortalView
+            studentUid={firebaseUser?.uid ?? null}
+            firebaseUser={firebaseUser}
+            profile={profile}
+            totalXp={totalXp}
+            promoFlyers={publishedFlyers}
+            onAwardXp={(xp) => handleAwardXp(xp)}
+            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
+            onOpenModule={openCourseAt}
           />
         )}
 
@@ -1122,7 +1166,7 @@ export default function App() {
       <nav
         aria-label="Mobile navigation"
         className={`md:hidden fixed bottom-0 left-0 right-0 z-30 h-15 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md grid ${
-          isAdminUser ? 'grid-cols-5' : 'grid-cols-4'
+          isAdminUser || showStudentPortalNav ? 'grid-cols-5' : 'grid-cols-4'
         }`}
       >
         <button
@@ -1146,6 +1190,19 @@ export default function App() {
           <GraduationCap className="w-5 h-5" />
           <span>Courses</span>
         </button>
+
+        {showStudentPortalNav && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('portal')}
+            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
+              activeTab === 'portal' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            <span>Portal</span>
+          </button>
+        )}
 
         <button
           type="button"
@@ -1247,6 +1304,11 @@ export default function App() {
           onOpenAdmin={() => {
             setAuthModalOpen(false);
             setActiveTab('admin');
+          }}
+          onOpenStudentPortal={() => {
+            setAuthModalOpen(false);
+            setActiveTab('portal');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onAuthRefresh={refreshAuthUser}
           savedSparks={savedSparksList}

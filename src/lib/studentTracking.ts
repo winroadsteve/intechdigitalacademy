@@ -12,13 +12,18 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type {
   ActiveTestResumeState,
   CourseCatalogItem,
   CourseTestSetId,
+  FlyerShareRecord,
+  FlyerTheme,
   ModuleVideoRecord,
+  PromoFlyerRecord,
+  TestAttemptRecord,
   TestDraftRecord,
   TrackScope,
   UserProfile,
@@ -446,4 +451,205 @@ export async function removeModuleVideo(moduleId: string): Promise<void> {
   const cleanModuleId = moduleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
   if (!cleanModuleId) return;
   await deleteDoc(doc(db, 'moduleVideos', cleanModuleId));
+}
+
+const VALID_FLYER_THEMES: FlyerTheme[] = ['obsidian', 'emerald', 'blueprint', 'paper'];
+
+export function subscribePromoFlyers(
+  includeDrafts: boolean,
+  onUpdate: (flyers: PromoFlyerRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = includeDrafts
+    ? query(collection(db, 'promoFlyers'), limit(100))
+    : query(collection(db, 'promoFlyers'), where('isPublished', '==', true), limit(50));
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: PromoFlyerRecord[] = [];
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as PromoFlyerRecord;
+        if (data?.flyerId && data?.title && data?.body) {
+          items.push(data);
+        }
+      });
+      items.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+      onUpdate(items);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Promo flyers subscription error:', err);
+      }
+    }
+  );
+}
+
+export async function savePromoFlyer(params: {
+  flyerId: string;
+  title: string;
+  kicker: string;
+  body: string;
+  ctaLabel: string;
+  imageUrl: string;
+  theme: FlyerTheme;
+  isPublished: boolean;
+  sortOrder: number;
+  adminUid: string;
+}): Promise<void> {
+  const cleanId = params.flyerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!cleanId) throw new Error('Invalid flyer ID.');
+  const title = params.title.trim().slice(0, 120);
+  const body = params.body.trim().slice(0, 2500);
+  if (!title || !body) {
+    throw new Error('Flyer title and body copy are required.');
+  }
+  const safeTheme: FlyerTheme = VALID_FLYER_THEMES.includes(params.theme)
+    ? params.theme
+    : 'obsidian';
+
+  await setDoc(doc(db, 'promoFlyers', cleanId), {
+    flyerId: cleanId,
+    title,
+    kicker: params.kicker.trim().slice(0, 80),
+    body,
+    ctaLabel: params.ctaLabel.trim().slice(0, 60),
+    imageUrl: (params.imageUrl || 'flyer-2027').trim().slice(0, 300),
+    theme: safeTheme,
+    isPublished: Boolean(params.isPublished),
+    sortOrder: Math.max(0, Math.min(1000, Math.round(params.sortOrder))),
+    updatedBy: params.adminUid,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function seedDefaultPromoFlyers(
+  flyers: PromoFlyerRecord[],
+  adminUid: string
+): Promise<void> {
+  const batch = writeBatch(db);
+  for (const flyer of flyers) {
+    const cleanId = flyer.flyerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+    if (!cleanId) continue;
+    const safeTheme: FlyerTheme = VALID_FLYER_THEMES.includes(flyer.theme)
+      ? flyer.theme
+      : 'obsidian';
+    batch.set(doc(db, 'promoFlyers', cleanId), {
+      flyerId: cleanId,
+      title: flyer.title.trim().slice(0, 120),
+      kicker: flyer.kicker.trim().slice(0, 80),
+      body: flyer.body.trim().slice(0, 2500),
+      ctaLabel: flyer.ctaLabel.trim().slice(0, 60),
+      imageUrl: (flyer.imageUrl || 'flyer-2027').trim().slice(0, 300),
+      theme: safeTheme,
+      isPublished: Boolean(flyer.isPublished),
+      sortOrder: Math.max(0, Math.min(1000, Math.round(flyer.sortOrder))),
+      updatedBy: adminUid,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await batch.commit();
+}
+
+export async function removePromoFlyer(flyerId: string): Promise<void> {
+  const cleanId = flyerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!cleanId) return;
+  await deleteDoc(doc(db, 'promoFlyers', cleanId));
+}
+
+export function subscribeStudentTestAttempts(
+  uid: string,
+  onUpdate: (attempts: TestAttemptRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'testAttempts'), where('uid', '==', uid), limit(150));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const rows: TestAttemptRecord[] = [];
+      snap.forEach((docSnap) => {
+        rows.push(docSnap.data() as TestAttemptRecord);
+      });
+      rows.sort((a, b) => {
+        const toMs = (v: unknown) => {
+          if (!v) return 0;
+          if (typeof v === 'number') return v;
+          if (typeof v === 'object') {
+            const obj = v as { toMillis?: () => number; seconds?: number };
+            if (typeof obj.toMillis === 'function') return obj.toMillis();
+            if (typeof obj.seconds === 'number') return obj.seconds * 1000;
+          }
+          return 0;
+        };
+        return toMs(b.submittedAt) - toMs(a.submittedAt);
+      });
+      onUpdate(rows);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Student test attempts subscription error:', err);
+      }
+    }
+  );
+}
+
+export function subscribeStudentFlyerShares(
+  uid: string,
+  onUpdate: (shares: Record<string, FlyerShareRecord>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'users', uid, 'flyerShares'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, FlyerShareRecord> = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as FlyerShareRecord;
+        if (data?.flyerId) {
+          next[data.flyerId] = data;
+        }
+      });
+      onUpdate(next);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Student flyer shares subscription error:', err);
+      }
+    }
+  );
+}
+
+export const FLYER_SHARE_REWARD_XP = 25;
+
+export async function claimFlyerShareReward(params: {
+  uid: string;
+  flyerId: string;
+  channel: 'whatsapp' | 'copy' | 'download';
+}): Promise<boolean> {
+  const cleanId = params.flyerId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!cleanId) return false;
+  const shareRef = doc(db, 'users', params.uid, 'flyerShares', cleanId);
+  try {
+    const existing = await getDoc(shareRef);
+    if (existing.exists()) {
+      return false;
+    }
+    await setDoc(shareRef, {
+      uid: params.uid,
+      flyerId: cleanId,
+      channel: params.channel,
+      rewardXp: FLYER_SHARE_REWARD_XP,
+      sharedAt: serverTimestamp(),
+    });
+    return true;
+  } catch (err) {
+    console.warn('Could not persist flyer share reward to cloud:', err);
+    return false;
+  }
 }

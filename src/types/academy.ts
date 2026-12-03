@@ -1,6 +1,6 @@
 export type TrackScope = 'all' | 'web' | 'ai' | 'design' | 'cloud';
 
-export type NavTab = 'home' | 'courses' | 'about' | 'admin';
+export type NavTab = 'home' | 'courses' | 'portal' | 'about' | 'admin';
 
 export type SparkTopic =
   | 'Computer Basics'
@@ -206,4 +206,28 @@ export interface ModuleVideoRecord {
   videoTitle: string;
   updatedBy: string;
   updatedAt?: unknown;
+}
+
+export type FlyerTheme = 'obsidian' | 'emerald' | 'blueprint' | 'paper';
+
+export interface PromoFlyerRecord {
+  flyerId: string;
+  title: string;
+  kicker: string;
+  body: string;
+  ctaLabel: string;
+  imageUrl: string;
+  theme: FlyerTheme;
+  isPublished: boolean;
+  sortOrder: number;
+  updatedBy: string;
+  updatedAt?: unknown;
+}
+
+export interface FlyerShareRecord {
+  uid: string;
+  flyerId: string;
+  channel: 'whatsapp' | 'copy' | 'download';
+  rewardXp: number;
+  sharedAt?: unknown;
 }

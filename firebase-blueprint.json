@@ -750,6 +750,101 @@
         "updatedBy",
         "updatedAt"
       ]
+    },
+    "PromoFlyer": {
+      "title": "PromoFlyer",
+      "description": "Admin-managed promotional campaign card and downloadable flyer copy.",
+      "type": "object",
+      "properties": {
+        "flyerId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kicker": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["obsidian", "emerald", "blueprint", "paper"]
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "flyerId",
+        "title",
+        "kicker",
+        "body",
+        "ctaLabel",
+        "imageUrl",
+        "theme",
+        "isPublished",
+        "sortOrder",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "FlyerShare": {
+      "title": "FlyerShare",
+      "description": "One-time per-flyer share reward claim recorded for a verified student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "flyerId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["whatsapp", "copy", "download"]
+        },
+        "rewardXp": {
+          "type": "integer"
+        },
+        "sharedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "flyerId", "channel", "rewardXp", "sharedAt"]
     }
   },
   "firestore": {
@@ -768,6 +863,10 @@
     "/users/{uid}/sparksSaved/{sparkId}": {
       "schema": { "$ref": "#/entities/SavedSpark" },
       "description": "Cloud-synced Daily Spark bookmarks, upvotes, and study reflection notes."
+    },
+    "/users/{uid}/flyerShares/{flyerId}": {
+      "schema": { "$ref": "#/entities/FlyerShare" },
+      "description": "Per-flyer share reward records earning XP when a student shares promotional flyers."
     },
     "/publicStreaks/{uid}": {
       "schema": { "$ref": "#/entities/PublicStreak" },
@@ -816,6 +915,10 @@
     "/moduleVideos/{moduleId}": {
       "schema": { "$ref": "#/entities/ModuleVideo" },
       "description": "Admin-managed YouTube video links for each module class."
+    },
+    "/promoFlyers/{flyerId}": {
+      "schema": { "$ref": "#/entities/PromoFlyer" },
+      "description": "Admin-managed promotional copy and downloadable social flyers."
     }
   }
 }

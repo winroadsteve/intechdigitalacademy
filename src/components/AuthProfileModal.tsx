@@ -48,6 +48,7 @@ interface AuthProfileModalProps {
   isAdmin?: boolean;
   initialMode?: 'signin' | 'signup';
   onOpenAdmin?: () => void;
+  onOpenStudentPortal?: () => void;
   onAuthRefresh?: () => Promise<void> | void;
   savedSparks: SavedSparkState[];
   localXp: number;
@@ -61,6 +62,7 @@ export function AuthProfileModal({
   isAdmin = false,
   initialMode = 'signin',
   onOpenAdmin,
+  onOpenStudentPortal,
   onAuthRefresh,
   savedSparks,
   localXp,
@@ -356,7 +358,7 @@ export function AuthProfileModal({
                     Administrator Verified ({firebaseUser?.email})
                   </p>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                    View all students, test scores across Courses 01–04, traffic, and growth analytics.
+                    View all students, test scores across Courses 01–04, promotions &amp; flyers, and growth analytics.
                   </p>
                 </div>
               </div>
@@ -366,6 +368,26 @@ export function AuthProfileModal({
                 className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
               >
                 Open Admin Dashboard
+              </button>
+            </div>
+          )}
+
+          {!isAdmin && firebaseUser && onOpenStudentPortal && (
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                  Student Progress, Test Scores &amp; Flyer Rewards
+                </p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                  See classes taken, test scores, and share image flyers to earn XP rewards.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenStudentPortal}
+                className="w-full sm:w-auto min-h-11 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
+              >
+                Open My Portal
               </button>
             </div>
           )}

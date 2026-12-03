@@ -70,8 +70,8 @@ export function AboutView({
         {[
           {
             icon: BookOpen,
-            title: '01. Four Focused Courses',
-            copy: 'Begin with Course 01 (Recommended Starter) before Web Dev (02–03) and AI Studio & Video (04).',
+            title: '01. Physical & Online Classes',
+            copy: 'Learn faster with direct access to instructors so you can ask questions when stuck.',
           },
           {
             icon: ClipboardCheck,
@@ -85,8 +85,8 @@ export function AboutView({
           },
           {
             icon: MessageCircle,
-            title: '04. Lagos & Global Peers',
-            copy: 'Connect with learners in Lagos, Abuja, and remote teams on WhatsApp.',
+            title: '04. Real Project Proof',
+            copy: 'Build small projects, document your progress, and let your skills speak beyond certificates.',
           },
         ].map((pillar) => {
           const Icon = pillar.icon;
