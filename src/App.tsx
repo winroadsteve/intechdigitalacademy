@@ -37,6 +37,8 @@ import {
   touchSessionWindow,
 } from './lib/firebase';
 import {
+  clearActiveTestResume,
+  loadActiveTestResume,
   recordTestAttempt,
   syncStudentActivity,
   type RecordTestAttemptInput,
@@ -99,13 +101,30 @@ export default function App() {
     }
   }, [darkMode]);
 
-  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const initialResume = useMemo(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view')) return null;
+      return loadActiveTestResume();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [activeTab, setActiveTab] = useState<NavTab>(initialResume ? 'courses' : 'home');
   const [courseInitialCourseId, setCourseInitialCourseId] =
-    useState<CourseCatalogItem['id'] | null>(null);
-  const [courseInitialModuleId, setCourseInitialModuleId] = useState<string | null>(null);
-  const [courseInitialSetId, setCourseInitialSetId] = useState<CourseTestSetId | null>(null);
+    useState<CourseCatalogItem['id'] | null>(initialResume?.courseId ?? null);
+  const [courseInitialModuleId, setCourseInitialModuleId] = useState<string | null>(
+    initialResume?.moduleId ?? null
+  );
+  const [courseInitialSetId, setCourseInitialSetId] = useState<CourseTestSetId | null>(
+    initialResume?.setId ?? null
+  );
   const [courseInitialQuizMode, setCourseInitialQuizMode] = useState<'practice' | 'exam' | null>(
-    null
+    initialResume?.quizMode ?? null
+  );
+  const [courseInitialQuestionIndex, setCourseInitialQuestionIndex] = useState<number | null>(
+    initialResume?.currentIndex ?? null
   );
 
   const [sparkModalOpen, setSparkModalOpen] = useState(false);
@@ -593,6 +612,10 @@ export default function App() {
     setCourseInitialModuleId(moduleId ?? targetCourse.modules[0].id);
     setCourseInitialSetId(setId);
     setCourseInitialQuizMode(quizMode);
+    setCourseInitialQuestionIndex(null);
+    if (!setId) {
+      clearActiveTestResume();
+    }
     setActiveTab('courses');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1031,11 +1054,13 @@ export default function App() {
             onAwardXp={(xp) => handleAwardXp(xp)}
             totalXp={totalXp}
             isSignedIn={Boolean(firebaseUser)}
+            studentUid={firebaseUser?.uid ?? null}
             onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
             initialCourseId={courseInitialCourseId}
             initialModuleId={courseInitialModuleId}
             initialSetId={courseInitialSetId}
             initialQuizMode={courseInitialQuizMode}
+            initialQuestionIndex={courseInitialQuestionIndex}
             onStudyModuleChange={handleCourseStudyModuleChange}
             onTestSubmitted={handleCourseTestSubmitted}
           />

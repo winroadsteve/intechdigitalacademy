@@ -1,13 +1,26 @@
 import type { User } from 'firebase/auth';
 import {
+  collection,
+  deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  limit,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { CourseTestSetId, TrackScope, UserProfile } from '../types/academy';
+import type {
+  ActiveTestResumeState,
+  CourseCatalogItem,
+  CourseTestSetId,
+  TestDraftRecord,
+  TrackScope,
+  UserProfile,
+} from '../types/academy';
 
 export interface StudentActivityPatch {
   activeTrack?: TrackScope;
@@ -189,5 +202,126 @@ export async function recordTestAttempt(
     });
   } catch (err) {
     console.warn('Test attempt sync failed:', err);
+  }
+}
+
+const ACTIVE_RESUME_KEY = 'intech_active_test_resume_v1';
+
+export function loadActiveTestResume(): ActiveTestResumeState | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_RESUME_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ActiveTestResumeState>;
+    if (
+      !parsed ||
+      !parsed.courseId ||
+      !parsed.moduleId ||
+      (parsed.setId !== 'setA' && parsed.setId !== 'setB') ||
+      (parsed.quizMode !== 'practice' && parsed.quizMode !== 'exam')
+    ) {
+      return null;
+    }
+    return {
+      courseId: parsed.courseId,
+      moduleId: parsed.moduleId,
+      setId: parsed.setId,
+      quizMode: parsed.quizMode,
+      currentIndex: typeof parsed.currentIndex === 'number' ? Math.max(0, parsed.currentIndex) : 0,
+      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveTestResume(state: ActiveTestResumeState): void {
+  try {
+    localStorage.setItem(ACTIVE_RESUME_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearActiveTestResume(): void {
+  try {
+    localStorage.removeItem(ACTIVE_RESUME_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function buildTestDraftId(
+  uid: string,
+  moduleId: string,
+  setId: CourseTestSetId,
+  quizMode: 'practice' | 'exam'
+): string {
+  const cleanUid = uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  const cleanMod = moduleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 56);
+  return `${cleanUid}__${cleanMod}__${setId}__${quizMode}`.slice(0, 128);
+}
+
+export async function saveTestDraftToCloud(params: {
+  uid: string;
+  courseId: CourseCatalogItem['id'];
+  moduleId: string;
+  setId: CourseTestSetId;
+  quizMode: 'practice' | 'exam';
+  currentIndex: number;
+  answers: number[];
+  submitted: boolean;
+}): Promise<void> {
+  const draftId = buildTestDraftId(params.uid, params.moduleId, params.setId, params.quizMode);
+  const cleanModuleId =
+    params.moduleId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'course01-mod1';
+  const safeAnswers = params.answers.slice(0, 200).map((val) => {
+    const n = Math.round(val);
+    return Number.isFinite(n) && n >= 0 && n <= 3 ? n : -1;
+  });
+
+  try {
+    await setDoc(doc(db, 'testDrafts', draftId), {
+      draftId,
+      uid: params.uid,
+      courseId: params.courseId,
+      moduleId: cleanModuleId,
+      setId: params.setId,
+      quizMode: params.quizMode,
+      currentIndex: Math.max(0, Math.min(200, Math.round(params.currentIndex))),
+      answers: safeAnswers,
+      submitted: Boolean(params.submitted),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('Could not save test draft to cloud:', err);
+  }
+}
+
+export async function loadTestDraftsFromCloud(uid: string): Promise<TestDraftRecord[]> {
+  try {
+    const q = query(collection(db, 'testDrafts'), where('uid', '==', uid), limit(100));
+    const snap = await getDocs(q);
+    const items: TestDraftRecord[] = [];
+    snap.forEach((docSnap) => {
+      items.push(docSnap.data() as TestDraftRecord);
+    });
+    return items;
+  } catch (err) {
+    console.warn('Could not load cloud test drafts:', err);
+    return [];
+  }
+}
+
+export async function deleteTestDraftFromCloud(
+  uid: string,
+  moduleId: string,
+  setId: CourseTestSetId,
+  quizMode: 'practice' | 'exam'
+): Promise<void> {
+  const draftId = buildTestDraftId(uid, moduleId, setId, quizMode);
+  try {
+    await deleteDoc(doc(db, 'testDrafts', draftId));
+  } catch {
+    // Non-fatal if draft didn't exist yet
   }
 }

@@ -308,6 +308,29 @@ service cloud.firestore {
         data.lastActiveAt == request.time;
     }
 
+    function isValidTestDraft(data) {
+      return data.keys().hasAll([
+          'draftId', 'uid', 'courseId', 'moduleId', 'setId',
+          'quizMode', 'currentIndex', 'answers', 'submitted', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'draftId', 'uid', 'courseId', 'moduleId', 'setId',
+          'quizMode', 'currentIndex', 'answers', 'submitted', 'updatedAt'
+        ]) &&
+        isValidId(data.draftId) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
+        data.courseId in ['course01', 'course02', 'course03', 'course04'] &&
+        isValidId(data.moduleId) &&
+        data.setId in ['setA', 'setB'] &&
+        data.quizMode in ['practice', 'exam'] &&
+        data.currentIndex is int && data.currentIndex >= 0 && data.currentIndex <= 200 &&
+        data.answers is list && data.answers.size() <= 200 &&
+        (data.answers.size() == 0 || (data.answers[0] is int && data.answers[0] >= -1 && data.answers[0] <= 3)) &&
+        data.submitted is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -548,6 +571,30 @@ service cloud.firestore {
           )
         );
       allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /testDrafts/{draftId} {
+      allow get: if isSignedIn() && isValidId(draftId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(draftId) &&
+        isValidTestDraft(incoming()) &&
+        incoming().draftId == draftId &&
+        incoming().uid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(draftId) &&
+        isValidTestDraft(incoming()) &&
+        incoming().draftId == existing().draftId &&
+        incoming().uid == existing().uid &&
+        (
+          isAdmin() ||
+          (
+            isOwner(existing().uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'courseId', 'moduleId', 'setId', 'quizMode',
+              'currentIndex', 'answers', 'submitted', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(draftId) && (existing().uid == request.auth.uid || isAdmin());
     }
   }
 }

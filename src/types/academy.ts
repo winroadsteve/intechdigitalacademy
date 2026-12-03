@@ -175,3 +175,25 @@ export interface StudentActivityRecord {
   createdAt?: unknown;
   lastActiveAt?: unknown;
 }
+
+export interface TestDraftRecord {
+  draftId: string;
+  uid: string;
+  courseId: CourseCatalogItem['id'];
+  moduleId: string;
+  setId: CourseTestSetId;
+  quizMode: 'practice' | 'exam';
+  currentIndex: number;
+  answers: number[];
+  submitted: boolean;
+  updatedAt?: unknown;
+}
+
+export interface ActiveTestResumeState {
+  courseId: CourseCatalogItem['id'];
+  moduleId: string;
+  setId: CourseTestSetId;
+  quizMode: 'practice' | 'exam';
+  currentIndex: number;
+  updatedAt: number;
+}

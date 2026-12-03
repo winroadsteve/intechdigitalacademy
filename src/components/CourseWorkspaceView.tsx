@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  CloudCheck,
   Filter,
   GraduationCap,
   Lock,
@@ -28,17 +29,26 @@ import type {
   CourseTestSetId,
 } from '../types/academy';
 import { LessonAudioPlayer } from './LessonAudioPlayer';
-import type { RecordTestAttemptInput } from '../lib/studentTracking';
+import {
+  clearActiveTestResume,
+  deleteTestDraftFromCloud,
+  loadTestDraftsFromCloud,
+  saveActiveTestResume,
+  saveTestDraftToCloud,
+  type RecordTestAttemptInput,
+} from '../lib/studentTracking';
 
 interface CourseWorkspaceViewProps {
   onAwardXp: (xp: number) => void;
   totalXp: number;
   isSignedIn: boolean;
+  studentUid?: string | null;
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
   initialCourseId?: CourseCatalogItem['id'] | null;
   initialModuleId?: string | null;
   initialSetId?: CourseTestSetId | null;
   initialQuizMode?: 'practice' | 'exam' | null;
+  initialQuestionIndex?: number | null;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
@@ -48,6 +58,45 @@ type QuizMode = 'practice' | 'exam';
 
 const SCORES_STORAGE_KEY = 'intech_course01_scores';
 const AWARDED_SETS_STORAGE_KEY = 'intech_course01_awarded_sets';
+const DRAFTS_STORAGE_PREFIX = 'intech_test_drafts_v1_';
+
+interface LocalDraftStore {
+  answersBySet: Record<string, Record<string, number>>;
+  submittedBySet: Record<string, boolean>;
+  recordedPracticeRuns: Record<string, boolean>;
+  currentIndexBySet: Record<string, number>;
+}
+
+const EMPTY_DRAFT_STORE: LocalDraftStore = {
+  answersBySet: {},
+  submittedBySet: {},
+  recordedPracticeRuns: {},
+  currentIndexBySet: {},
+};
+
+function loadLocalDraftStore(scopeKey: string): LocalDraftStore {
+  try {
+    const raw = localStorage.getItem(`${DRAFTS_STORAGE_PREFIX}${scopeKey}`);
+    if (!raw) return EMPTY_DRAFT_STORE;
+    const parsed = JSON.parse(raw) as Partial<LocalDraftStore>;
+    return {
+      answersBySet: parsed.answersBySet ?? {},
+      submittedBySet: parsed.submittedBySet ?? {},
+      recordedPracticeRuns: parsed.recordedPracticeRuns ?? {},
+      currentIndexBySet: parsed.currentIndexBySet ?? {},
+    };
+  } catch {
+    return EMPTY_DRAFT_STORE;
+  }
+}
+
+function saveLocalDraftStore(scopeKey: string, store: LocalDraftStore): void {
+  try {
+    localStorage.setItem(`${DRAFTS_STORAGE_PREFIX}${scopeKey}`, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function loadBestScores(): CourseTestBestScores {
   try {
@@ -71,15 +120,20 @@ export function CourseWorkspaceView({
   onAwardXp,
   totalXp,
   isSignedIn,
+  studentUid = null,
   onOpenAuth,
   initialCourseId = null,
   initialModuleId = null,
   initialSetId = null,
   initialQuizMode = null,
+  initialQuestionIndex = null,
   onStudyModuleChange,
   onTestSubmitted,
 }: CourseWorkspaceViewProps) {
   const startingCourse = getCourseById(initialCourseId);
+  const storageScopeKey = studentUid || 'guest';
+
+  const initialDrafts = useMemo(() => loadLocalDraftStore(storageScopeKey), [storageScopeKey]);
 
   const [selectedCourseId, setSelectedCourseId] = useState<CourseCatalogItem['id']>(
     startingCourse.id
@@ -94,11 +148,34 @@ export function CourseWorkspaceView({
   const [quizMode, setQuizMode] = useState<QuizMode>(initialQuizMode || 'practice');
 
   // Test session state keyed separately for practice vs exam: `${moduleId}:${setId}:${quizMode}`
-  const [answersBySet, setAnswersBySet] = useState<Record<string, Record<string, number>>>({});
-  const [submittedBySet, setSubmittedBySet] = useState<Record<string, boolean>>({});
-  const [recordedPracticeRuns, setRecordedPracticeRuns] = useState<Record<string, boolean>>({});
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answersBySet, setAnswersBySet] = useState<Record<string, Record<string, number>>>(
+    () => initialDrafts.answersBySet
+  );
+  const [submittedBySet, setSubmittedBySet] = useState<Record<string, boolean>>(
+    () => initialDrafts.submittedBySet
+  );
+  const [recordedPracticeRuns, setRecordedPracticeRuns] = useState<Record<string, boolean>>(
+    () => initialDrafts.recordedPracticeRuns
+  );
+  const [currentIndexBySet, setCurrentIndexBySet] = useState<Record<string, number>>(() => {
+    const base = { ...initialDrafts.currentIndexBySet };
+    if (
+      typeof initialQuestionIndex === 'number' &&
+      initialQuestionIndex >= 0 &&
+      initialSetId
+    ) {
+      const modId =
+        initialModuleId && startingCourse.modules.some((m) => m.id === initialModuleId)
+          ? initialModuleId
+          : startingCourse.modules[0].id;
+      const mode = initialQuizMode || 'practice';
+      base[`${modId}:${initialSetId}:${mode}`] = initialQuestionIndex;
+    }
+    return base;
+  });
   const [onlyShowWrong, setOnlyShowWrong] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const navSaveTimerRef = useRef<number | null>(null);
 
   const [bestScores, setBestScores] = useState<CourseTestBestScores>(() => loadBestScores());
   const [awardedPassBonus, setAwardedPassBonus] = useState<Record<string, boolean>>(() =>
@@ -115,7 +192,6 @@ export function CourseWorkspaceView({
       } else {
         setSelectedModuleId(targetCourse.modules[0].id);
       }
-      setCurrentIndex(0);
       setOnlyShowWrong(false);
     } else if (initialModuleId) {
       const ownerCourse = COURSES_CATALOG.find((c) =>
@@ -124,7 +200,6 @@ export function CourseWorkspaceView({
       if (ownerCourse) {
         setSelectedCourseId(ownerCourse.id);
         setSelectedModuleId(initialModuleId);
-        setCurrentIndex(0);
         setOnlyShowWrong(false);
       }
     }
@@ -132,13 +207,121 @@ export function CourseWorkspaceView({
     if (initialSetId) {
       setActiveSetId(initialSetId);
       setViewMode('test');
-      setCurrentIndex(0);
       setOnlyShowWrong(false);
     }
     if (initialQuizMode) {
       setQuizMode(initialQuizMode);
     }
   }, [initialCourseId, initialModuleId, initialSetId, initialQuizMode]);
+
+  // Merge user-scoped localStorage + Firestore cloud drafts when studentUid resolves (e.g. after refresh/login)
+  useEffect(() => {
+    const localUser = loadLocalDraftStore(storageScopeKey);
+    const localGuest = storageScopeKey !== 'guest' ? loadLocalDraftStore('guest') : EMPTY_DRAFT_STORE;
+
+    const mergedAnswers: Record<string, Record<string, number>> = {
+      ...localGuest.answersBySet,
+      ...localUser.answersBySet,
+    };
+    const mergedSubmitted: Record<string, boolean> = {
+      ...localGuest.submittedBySet,
+      ...localUser.submittedBySet,
+    };
+    const mergedRecorded: Record<string, boolean> = {
+      ...localGuest.recordedPracticeRuns,
+      ...localUser.recordedPracticeRuns,
+    };
+    const mergedIndices: Record<string, number> = {
+      ...localGuest.currentIndexBySet,
+      ...localUser.currentIndexBySet,
+    };
+
+    setAnswersBySet((prev) => {
+      const next = { ...prev };
+      for (const [k, ans] of Object.entries(mergedAnswers)) {
+        const curCount = Object.keys(next[k] ?? {}).length;
+        const mergedCount = Object.keys(ans).length;
+        if (mergedSubmitted[k] || mergedCount > curCount) {
+          next[k] = { ...(next[k] ?? {}), ...ans };
+        }
+      }
+      return next;
+    });
+    setSubmittedBySet((prev) => ({ ...mergedSubmitted, ...prev }));
+    setRecordedPracticeRuns((prev) => ({ ...mergedRecorded, ...prev }));
+    setCurrentIndexBySet((prev) => {
+      const next = { ...prev };
+      for (const [k, idx] of Object.entries(mergedIndices)) {
+        if (next[k] === undefined || next[k] === 0) {
+          next[k] = idx;
+        }
+      }
+      return next;
+    });
+
+    if (!studentUid) return;
+
+    let cancelled = false;
+    void loadTestDraftsFromCloud(studentUid).then((cloudDrafts) => {
+      if (cancelled || cloudDrafts.length === 0) return;
+
+      const cloudAnswersMap: Record<string, Record<string, number>> = {};
+      const cloudSubmittedMap: Record<string, boolean> = {};
+      const cloudIndexMap: Record<string, number> = {};
+
+      for (const draft of cloudDrafts) {
+        const course = getCourseById(draft.courseId);
+        const mod = course.modules.find((m) => m.id === draft.moduleId);
+        if (!mod) continue;
+        const qs = draft.setId === 'setA' ? mod.setA : mod.setB;
+        const key = `${mod.id}:${draft.setId}:${draft.quizMode}`;
+        const ansObj: Record<string, number> = {};
+        if (Array.isArray(draft.answers)) {
+          draft.answers.forEach((val, idx) => {
+            if (qs[idx] && typeof val === 'number' && val >= 0 && val <= 3) {
+              ansObj[qs[idx].id] = val;
+            }
+          });
+        }
+        cloudAnswersMap[key] = ansObj;
+        cloudSubmittedMap[key] = Boolean(draft.submitted);
+        cloudIndexMap[key] = Math.max(0, Math.min(qs.length - 1, draft.currentIndex || 0));
+      }
+
+      setAnswersBySet((prev) => {
+        const next = { ...prev };
+        for (const [k, cloudAns] of Object.entries(cloudAnswersMap)) {
+          const localAns = next[k] ?? {};
+          const localCount = Object.keys(localAns).length;
+          const cloudCount = Object.keys(cloudAns).length;
+          if (cloudSubmittedMap[k] || cloudCount >= localCount) {
+            next[k] = { ...localAns, ...cloudAns };
+          }
+        }
+        return next;
+      });
+      setSubmittedBySet((prev) => {
+        const next = { ...prev };
+        for (const [k, isSub] of Object.entries(cloudSubmittedMap)) {
+          if (isSub) next[k] = true;
+        }
+        return next;
+      });
+      setCurrentIndexBySet((prev) => {
+        const next = { ...prev };
+        for (const [k, cloudIdx] of Object.entries(cloudIndexMap)) {
+          if (next[k] === undefined || next[k] === 0) {
+            next[k] = cloudIdx;
+          }
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [storageScopeKey, studentUid]);
 
   const activeCourse: CourseCatalogItem = useMemo(
     () => getCourseById(selectedCourseId),
@@ -187,6 +370,7 @@ export function CourseWorkspaceView({
       });
   }, [questions, onlyShowWrong, currentAnswers]);
 
+  const currentIndex = currentIndexBySet[sessionKey] ?? 0;
   const safeIndex = Math.min(currentIndex, Math.max(questions.length - 1, 0));
   const activeQuestion = questions[safeIndex];
   const selectedOption = activeQuestion ? currentAnswers[activeQuestion.id] : undefined;
@@ -253,6 +437,122 @@ export function CourseWorkspaceView({
     }
   };
 
+  const persistDraftNow = useCallback(
+    (
+      nextAnswersBySet: Record<string, Record<string, number>>,
+      nextSubmittedBySet: Record<string, boolean>,
+      nextRecordedPracticeRuns: Record<string, boolean>,
+      nextIndexBySet: Record<string, number>,
+      options?: { syncCloudNow?: boolean; debounceCloud?: boolean }
+    ) => {
+      saveLocalDraftStore(storageScopeKey, {
+        answersBySet: nextAnswersBySet,
+        submittedBySet: nextSubmittedBySet,
+        recordedPracticeRuns: nextRecordedPracticeRuns,
+        currentIndexBySet: nextIndexBySet,
+      });
+
+      const sessAnswers = nextAnswersBySet[sessionKey] ?? {};
+      const sessSubmitted = Boolean(nextSubmittedBySet[sessionKey]);
+      const sessIndex = nextIndexBySet[sessionKey] ?? 0;
+      const sessAnsweredCount = Object.keys(sessAnswers).length;
+
+      if (viewMode === 'test' && !sessSubmitted && sessAnsweredCount > 0 && sessAnsweredCount < questions.length) {
+        saveActiveTestResume({
+          courseId: activeCourse.id,
+          moduleId: activeModule.id,
+          setId: activeSetId,
+          quizMode,
+          currentIndex: sessIndex,
+          updatedAt: Date.now(),
+        });
+      } else if (sessSubmitted || (quizMode === 'practice' && sessAnsweredCount >= questions.length)) {
+        clearActiveTestResume();
+      }
+
+      if (!studentUid) return;
+
+      const encodedAnswers = questions.map((q) => {
+        const val = sessAnswers[q.id];
+        return typeof val === 'number' && val >= 0 && val <= 3 ? val : -1;
+      });
+
+      const flushCloud = () => {
+        setAutoSaveState('saving');
+        void saveTestDraftToCloud({
+          uid: studentUid,
+          courseId: activeCourse.id,
+          moduleId: activeModule.id,
+          setId: activeSetId,
+          quizMode,
+          currentIndex: sessIndex,
+          answers: encodedAnswers,
+          submitted: sessSubmitted,
+        }).then(() => {
+          setAutoSaveState('saved');
+        });
+      };
+
+      if (options?.syncCloudNow) {
+        if (navSaveTimerRef.current) {
+          window.clearTimeout(navSaveTimerRef.current);
+          navSaveTimerRef.current = null;
+        }
+        flushCloud();
+      } else if (options?.debounceCloud) {
+        if (navSaveTimerRef.current) {
+          window.clearTimeout(navSaveTimerRef.current);
+        }
+        navSaveTimerRef.current = window.setTimeout(flushCloud, 450);
+      }
+    },
+    [
+      activeCourse.id,
+      activeModule.id,
+      activeSetId,
+      questions,
+      quizMode,
+      sessionKey,
+      storageScopeKey,
+      studentUid,
+      viewMode,
+    ]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (navSaveTimerRef.current) {
+        window.clearTimeout(navSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const setCurrentIndexForSession = useCallback(
+    (nextIndexOrUpdater: number | ((prev: number) => number)) => {
+      setCurrentIndexBySet((prev) => {
+        const cur = prev[sessionKey] ?? 0;
+        const resolved =
+          typeof nextIndexOrUpdater === 'function'
+            ? nextIndexOrUpdater(cur)
+            : nextIndexOrUpdater;
+        const clamped = Math.max(0, Math.min(resolved, Math.max(questions.length - 1, 0)));
+        const nextMap = { ...prev, [sessionKey]: clamped };
+        persistDraftNow(answersBySet, submittedBySet, recordedPracticeRuns, nextMap, {
+          debounceCloud: true,
+        });
+        return nextMap;
+      });
+    },
+    [
+      answersBySet,
+      persistDraftNow,
+      questions.length,
+      recordedPracticeRuns,
+      sessionKey,
+      submittedBySet,
+    ]
+  );
+
   const handleSelectOption = (optionIndex: number) => {
     if (!activeQuestion) return;
     if (quizMode === 'exam' && !isSignedIn) {
@@ -270,11 +570,18 @@ export function CourseWorkspaceView({
       ...currentAnswers,
       [activeQuestion.id]: optionIndex,
     };
-
-    setAnswersBySet((prev) => ({
-      ...prev,
+    const nextAnswersBySet = {
+      ...answersBySet,
       [sessionKey]: updatedAnswers,
-    }));
+    };
+    const nextIndices = {
+      ...currentIndexBySet,
+      [sessionKey]: safeIndex,
+    };
+
+    setAnswersBySet(nextAnswersBySet);
+
+    let nextRecorded = recordedPracticeRuns;
 
     if (quizMode === 'practice') {
       const isRight = optionIndex === activeQuestion.correctIndex;
@@ -294,7 +601,8 @@ export function CourseWorkspaceView({
             0
           );
           const practicePassed = practiceScore >= Math.ceil(questions.length * 0.7);
-          setRecordedPracticeRuns((prev) => ({ ...prev, [sessionKey]: true }));
+          nextRecorded = { ...recordedPracticeRuns, [sessionKey]: true };
+          setRecordedPracticeRuns(nextRecorded);
           onTestSubmitted?.({
             courseCode: activeCourse.code,
             courseTitle: activeCourse.title,
@@ -311,6 +619,10 @@ export function CourseWorkspaceView({
     } else {
       playTone('click', false);
     }
+
+    persistDraftNow(nextAnswersBySet, submittedBySet, nextRecorded, nextIndices, {
+      syncCloudNow: true,
+    });
   };
 
   const handleSubmitExam = () => {
@@ -319,7 +631,12 @@ export function CourseWorkspaceView({
       return;
     }
     if (isExamSubmitted) return;
-    setSubmittedBySet((prev) => ({ ...prev, [sessionKey]: true }));
+
+    const nextSubmittedBySet = { ...submittedBySet, [sessionKey]: true };
+    const nextIndices = { ...currentIndexBySet, [sessionKey]: 0 };
+    setSubmittedBySet(nextSubmittedBySet);
+    setCurrentIndexBySet(nextIndices);
+
     const score = questions.reduce(
       (acc, q) => (currentAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
       0
@@ -351,15 +668,35 @@ export function CourseWorkspaceView({
       total: questions.length,
       passed,
     });
-    setCurrentIndex(0);
+
+    persistDraftNow(answersBySet, nextSubmittedBySet, recordedPracticeRuns, nextIndices, {
+      syncCloudNow: true,
+    });
   };
 
   const handleResetSet = () => {
-    setAnswersBySet((prev) => ({ ...prev, [sessionKey]: {} }));
-    setSubmittedBySet((prev) => ({ ...prev, [sessionKey]: false }));
-    setRecordedPracticeRuns((prev) => ({ ...prev, [sessionKey]: false }));
-    setCurrentIndex(0);
+    const nextAnswers = { ...answersBySet, [sessionKey]: {} };
+    const nextSubmitted = { ...submittedBySet, [sessionKey]: false };
+    const nextRecorded = { ...recordedPracticeRuns, [sessionKey]: false };
+    const nextIndices = { ...currentIndexBySet, [sessionKey]: 0 };
+
+    setAnswersBySet(nextAnswers);
+    setSubmittedBySet(nextSubmitted);
+    setRecordedPracticeRuns(nextRecorded);
+    setCurrentIndexBySet(nextIndices);
     setOnlyShowWrong(false);
+    setAutoSaveState('idle');
+
+    saveLocalDraftStore(storageScopeKey, {
+      answersBySet: nextAnswers,
+      submittedBySet: nextSubmitted,
+      recordedPracticeRuns: nextRecorded,
+      currentIndexBySet: nextIndices,
+    });
+    clearActiveTestResume();
+    if (studentUid) {
+      void deleteTestDraftFromCloud(studentUid, activeModule.id, activeSetId, quizMode);
+    }
     playTone('click', false);
   };
 
@@ -367,26 +704,22 @@ export function CourseWorkspaceView({
     const nextCourse = getCourseById(nextCourseId);
     setSelectedCourseId(nextCourse.id);
     setSelectedModuleId(nextCourse.modules[0].id);
-    setCurrentIndex(0);
     setOnlyShowWrong(false);
   };
 
   const handleSwitchModule = (modId: string) => {
     setSelectedModuleId(modId);
-    setCurrentIndex(0);
     setOnlyShowWrong(false);
   };
 
   const handleSwitchSet = (setId: CourseTestSetId) => {
     setActiveSetId(setId);
     setViewMode('test');
-    setCurrentIndex(0);
     setOnlyShowWrong(false);
   };
 
   const handleSwitchQuizMode = (nextMode: QuizMode) => {
     setQuizMode(nextMode);
-    setCurrentIndex(0);
     setOnlyShowWrong(false);
   };
 
@@ -400,8 +733,69 @@ export function CourseWorkspaceView({
   const moduleGridCols =
     activeCourse.modules.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5';
 
+  // Find any unsubmitted saved test draft that is not currently active on screen
+  const otherResumableDraft = useMemo(() => {
+    for (const course of COURSES_CATALOG) {
+      for (const mod of course.modules) {
+        for (const sId of ['setA', 'setB'] as const) {
+          for (const mode of ['exam', 'practice'] as const) {
+            const key = `${mod.id}:${sId}:${mode}`;
+            if (viewMode === 'test' && key === sessionKey) continue;
+            if (submittedBySet[key]) continue;
+            const ans = answersBySet[key];
+            const count = ans ? Object.keys(ans).length : 0;
+            const qs = sId === 'setA' ? mod.setA : mod.setB;
+            if (count > 0 && count < qs.length) {
+              return {
+                courseId: course.id,
+                courseCode: course.code,
+                moduleId: mod.id,
+                moduleRoman: mod.romanNumeral,
+                setId: sId,
+                mode,
+                answeredCount: count,
+                total: qs.length,
+                questionIndex: currentIndexBySet[key] ?? 0,
+              };
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }, [answersBySet, currentIndexBySet, sessionKey, submittedBySet, viewMode]);
+
   return (
     <div className="space-y-8">
+      {otherResumableDraft && (
+        <div className="rounded-xl border border-emerald-500/45 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+            <CloudCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+            <span>
+              <strong>Saved progress found:</strong> {otherResumableDraft.courseCode} · Module{' '}
+              {otherResumableDraft.moduleRoman} ({otherResumableDraft.setId === 'setA' ? 'Set A' : 'Set B'}{' '}
+              {otherResumableDraft.mode === 'exam' ? 'Test' : 'Practice'} —{' '}
+              {otherResumableDraft.answeredCount}/{otherResumableDraft.total} answered, Q
+              {otherResumableDraft.questionIndex + 1})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCourseId(otherResumableDraft.courseId);
+              setSelectedModuleId(otherResumableDraft.moduleId);
+              setActiveSetId(otherResumableDraft.setId);
+              setQuizMode(otherResumableDraft.mode);
+              setViewMode('test');
+              setOnlyShowWrong(false);
+            }}
+            className="min-h-9 px-3.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition-colors shrink-0"
+          >
+            Resume Where I Stopped
+          </button>
+        </div>
+      )}
+
       {/* 4-Course Switcher */}
       <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -557,7 +951,10 @@ export function CourseWorkspaceView({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setViewMode('study')}
+              onClick={() => {
+                setViewMode('study');
+                clearActiveTestResume();
+              }}
               className={`min-h-10 px-4 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-2 ${
                 viewMode === 'study'
                   ? 'bg-emerald-500 text-slate-950'
@@ -835,6 +1232,23 @@ export function CourseWorkspaceView({
                     </>
                   )}
                 </span>
+                {answeredCount > 0 && !requiresSignInForExam && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-400">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <CloudCheck className="w-3.5 h-3.5" />
+                      <span>
+                        {autoSaveState === 'saving'
+                          ? 'Saving progress...'
+                          : isSignedIn
+                          ? 'Progress auto-saved'
+                          : 'Saved on device'}
+                      </span>
+                    </span>
+                  </>
+                )}
                 {currentBest && (
                   <>
                     <span aria-hidden="true" className="text-slate-400">
@@ -986,7 +1400,7 @@ export function CourseWorkspaceView({
                                   currentAnswers[q.id] !== undefined &&
                                   currentAnswers[q.id] !== q.correctIndex
                               );
-                              if (firstWrong >= 0) setCurrentIndex(firstWrong);
+                              if (firstWrong >= 0) setCurrentIndexForSession(firstWrong);
                             }
                           }}
                           className={`min-h-10 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors flex items-center gap-1.5 ${
@@ -1106,7 +1520,7 @@ export function CourseWorkspaceView({
                           <button
                             type="button"
                             disabled={safeIndex === 0}
-                            onClick={() => setCurrentIndex((i) => Math.max(i - 1, 0))}
+                            onClick={() => setCurrentIndexForSession((i) => Math.max(i - 1, 0))}
                             className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-semibold disabled:opacity-40 hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
                           >
                             <ChevronLeft className="w-4 h-4" />
@@ -1118,14 +1532,14 @@ export function CourseWorkspaceView({
                               ? `${correctCount} correct so far`
                               : isExamSubmitted
                               ? `${correctCount} / ${questions.length} correct`
-                              : 'Exam mode — answers grade on submit'}
+                              : 'Exam mode — answers auto-saved'}
                           </span>
 
                           <button
                             type="button"
                             disabled={safeIndex >= questions.length - 1}
                             onClick={() =>
-                              setCurrentIndex((i) => Math.min(i + 1, questions.length - 1))
+                              setCurrentIndexForSession((i) => Math.min(i + 1, questions.length - 1))
                             }
                             className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold disabled:opacity-40 hover:bg-emerald-400 transition-colors flex items-center gap-1.5"
                           >
@@ -1172,7 +1586,7 @@ export function CourseWorkspaceView({
                           <button
                             key={q.id}
                             type="button"
-                            onClick={() => setCurrentIndex(originalIndex)}
+                            onClick={() => setCurrentIndexForSession(originalIndex)}
                             aria-label={`Jump to question ${originalIndex + 1}`}
                             className={`min-h-9 rounded-lg border text-xs tabular-nums transition-colors ${cellClass} ${
                               isCurrent ? 'ring-2 ring-emerald-500 ring-offset-1 dark:ring-offset-[#080D0B]' : ''
