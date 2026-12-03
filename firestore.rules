@@ -30,7 +30,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isVerifiedUser() && (
-        request.auth.token.email == 'e.iheanyinnamdi@gmail.com' ||
+        request.auth.token.email.lower() == 'e.iheanyinnamdi@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -400,7 +400,7 @@ service cloud.firestore {
       allow list: if existing().xp >= 0;
       allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
         isValidPublicStreak(incoming()) &&
-        exists(/databases/$(database)/documents/users/$(uid));
+        existsAfter(/databases/$(database)/documents/users/$(uid));
       allow update: if isVerifiedUser() && isValidId(uid) &&
         isValidPublicStreak(incoming()) &&
         exists(/databases/$(database)/documents/users/$(uid)) &&
@@ -517,7 +517,7 @@ service cloud.firestore {
     match /testAttempts/{attemptId} {
       allow get: if isSignedIn() && isValidId(attemptId) && (existing().uid == request.auth.uid || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
-      allow create: if isVerifiedUser() && isValidId(attemptId) &&
+      allow create: if isSignedIn() && isValidId(attemptId) &&
         isValidTestAttempt(incoming()) &&
         incoming().attemptId == attemptId &&
         incoming().uid == request.auth.uid;
@@ -528,10 +528,10 @@ service cloud.firestore {
     match /studentActivity/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
+      allow create: if isSignedIn() && isValidId(uid) && isOwner(uid) &&
         isValidStudentActivity(incoming(), uid) &&
         incoming().createdAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(uid) &&
+      allow update: if isSignedIn() && isValidId(uid) &&
         isValidStudentActivity(incoming(), uid) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&

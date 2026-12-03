@@ -30,6 +30,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  ADMIN_EMAIL,
   auth,
   clearSessionWindow,
   db,
@@ -38,6 +39,7 @@ import {
   OperationType,
   touchSessionWindow,
 } from '../lib/firebase';
+import { syncStudentActivity } from '../lib/studentTracking';
 import type { PublicStreak, SavedSparkState, UserProfile } from '../types/academy';
 
 interface AuthProfileModalProps {
@@ -46,6 +48,7 @@ interface AuthProfileModalProps {
   isAdmin?: boolean;
   initialMode?: 'signin' | 'signup';
   onOpenAdmin?: () => void;
+  onAuthRefresh?: () => Promise<void> | void;
   savedSparks: SavedSparkState[];
   localXp: number;
   onProfileUpdated: (profile: UserProfile) => void;
@@ -58,6 +61,7 @@ export function AuthProfileModal({
   isAdmin = false,
   initialMode = 'signin',
   onOpenAdmin,
+  onAuthRefresh,
   savedSparks,
   localXp,
   onProfileUpdated,
@@ -131,8 +135,11 @@ export function AuthProfileModal({
     setAuthNotice('');
     setSubmitting(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
       touchSessionWindow();
+      if ((cred.user.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        await syncStudentActivity(cred.user, null, 'all');
+      }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Google Sign-In failed.');
     } finally {
@@ -155,13 +162,19 @@ export function AuthProfileModal({
         }
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         touchSessionWindow();
+        if ((cred.user.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+          await syncStudentActivity(cred.user, null, 'all');
+        }
         await sendEmailVerification(cred.user);
         setAuthNotice(
-          'Account created! Please check your email inbox and click the verification link before taking graded tests.'
+          'Account created! Please check your email inbox and click the verification link before saving your @username or taking graded tests.'
         );
       } else {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
         touchSessionWindow();
+        if ((cred.user.email || '').toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+          await syncStudentActivity(cred.user, null, 'all');
+        }
         if (!cred.user.emailVerified) {
           setAuthNotice('Your email is not verified yet. Check your inbox or click Resend Verification below.');
         }
@@ -263,7 +276,16 @@ export function AuthProfileModal({
       touchSessionWindow();
       onProfileUpdated(newProfile);
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save your student profile. Please try again.'
+      );
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
+      } catch {
+        // Error surfaced cleanly in modal banner
+      }
     } finally {
       setSubmitting(false);
     }
@@ -439,7 +461,27 @@ export function AuthProfileModal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => firebaseUser.reload()}
+                      disabled={submitting}
+                      onClick={async () => {
+                        setSubmitting(true);
+                        setAuthError('');
+                        try {
+                          await firebaseUser.reload();
+                          await firebaseUser.getIdToken(true);
+                          await onAuthRefresh?.();
+                          if (auth.currentUser?.emailVerified) {
+                            setAuthNotice('Email verified! Finish setting your @username below.');
+                          } else {
+                            setAuthNotice('Still waiting for email verification. Check your inbox or spam folder.');
+                          }
+                        } catch (err) {
+                          setAuthError(
+                            err instanceof Error ? err.message : 'Unable to refresh verification status.'
+                          );
+                        } finally {
+                          setSubmitting(false);
+                        }
+                      }}
                       className="min-h-11 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold"
                     >
                       I Verified — Refresh

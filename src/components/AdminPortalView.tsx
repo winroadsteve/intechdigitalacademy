@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Activity,
   Award,
   BarChart3,
@@ -35,6 +36,7 @@ import {
 } from '../lib/firebase';
 import type {
   AppConfig,
+  PublicStreak,
   SiteVisitRecord,
   StudentActivityRecord,
   TestAttemptRecord,
@@ -190,8 +192,10 @@ export function AdminPortalView({
   const [sectionTab, setSectionTab] = useState<AdminSectionTab>('overview');
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [activitiesList, setActivitiesList] = useState<StudentActivityRecord[]>([]);
+  const [streaksList, setStreaksList] = useState<Array<PublicStreak & { updatedAt?: unknown }>>([]);
   const [attemptsList, setAttemptsList] = useState<TestAttemptRecord[]>([]);
   const [visitsList, setVisitsList] = useState<SiteVisitRecord[]>([]);
+  const [listenerErrors, setListenerErrors] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const [studentSearch, setStudentSearch] = useState('');
@@ -225,15 +229,25 @@ export function AdminPortalView({
   useEffect(() => {
     if (!isAuthorizedAdmin) return;
     setLoadingData(true);
+    setListenerErrors([]);
 
     let usersLoaded = false;
     let activityLoaded = false;
+    let streaksLoaded = false;
     let attemptsLoaded = false;
     let visitsLoaded = false;
     const checkDone = () => {
-      if (usersLoaded && activityLoaded && attemptsLoaded && visitsLoaded) {
+      if (usersLoaded && activityLoaded && streaksLoaded && attemptsLoaded && visitsLoaded) {
         setLoadingData(false);
       }
+    };
+
+    const recordError = (label: string, err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      setListenerErrors((prev) => {
+        const entry = `${label}: ${msg}`;
+        return prev.includes(entry) ? prev : [...prev, entry];
+      });
     };
 
     const unsubUsers = onSnapshot(
@@ -248,11 +262,7 @@ export function AdminPortalView({
       (err) => {
         usersLoaded = true;
         checkDone();
-        try {
-          handleFirestoreError(err, OperationType.LIST, 'users');
-        } catch {
-          // Non-fatal listener fallback
-        }
+        recordError('users', err);
       }
     );
 
@@ -268,11 +278,25 @@ export function AdminPortalView({
       (err) => {
         activityLoaded = true;
         checkDone();
-        try {
-          handleFirestoreError(err, OperationType.LIST, 'studentActivity');
-        } catch {
-          // Non-fatal listener fallback
-        }
+        recordError('studentActivity', err);
+      }
+    );
+
+    const unsubStreaks = onSnapshot(
+      query(collection(db, 'publicStreaks'), orderBy('xp', 'desc'), limit(500)),
+      (snap) => {
+        const rows: Array<PublicStreak & { updatedAt?: unknown }> = [];
+        snap.forEach((docSnap) =>
+          rows.push(docSnap.data() as PublicStreak & { updatedAt?: unknown })
+        );
+        setStreaksList(rows);
+        streaksLoaded = true;
+        checkDone();
+      },
+      (err) => {
+        streaksLoaded = true;
+        checkDone();
+        recordError('publicStreaks', err);
       }
     );
 
@@ -288,11 +312,7 @@ export function AdminPortalView({
       (err) => {
         attemptsLoaded = true;
         checkDone();
-        try {
-          handleFirestoreError(err, OperationType.LIST, 'testAttempts');
-        } catch {
-          // Non-fatal listener fallback
-        }
+        recordError('testAttempts', err);
       }
     );
 
@@ -308,17 +328,14 @@ export function AdminPortalView({
       (err) => {
         visitsLoaded = true;
         checkDone();
-        try {
-          handleFirestoreError(err, OperationType.LIST, 'siteVisits');
-        } catch {
-          // Non-fatal listener fallback
-        }
+        recordError('siteVisits', err);
       }
     );
 
     return () => {
       unsubUsers();
       unsubActivity();
+      unsubStreaks();
       unsubAttempts();
       unsubVisits();
     };
@@ -446,6 +463,47 @@ export function AdminPortalView({
       }
     }
 
+    for (const streak of streaksList) {
+      if (isExcludedAdminRecord(streak.uid, null)) continue;
+      const existing = map.get(streak.uid);
+      const streakUpdatedMs = toMillis(streak.updatedAt);
+      if (existing) {
+        existing.username = existing.username || streak.username || '';
+        existing.displayName = existing.displayName || streak.displayName || 'Student';
+        existing.xp = Math.max(existing.xp, streak.xp || 0);
+        existing.currentStreak = Math.max(existing.currentStreak, streak.currentStreak || 0);
+        existing.bestStreak = Math.max(existing.bestStreak, streak.bestStreak || 0);
+        existing.totalModulesCompleted = Math.max(
+          existing.totalModulesCompleted,
+          streak.totalModulesCompleted || 0
+        );
+        existing.lastActiveAtMs = Math.max(existing.lastActiveAtMs, streakUpdatedMs);
+      } else {
+        map.set(streak.uid, {
+          uid: streak.uid,
+          displayName: streak.displayName || streak.username || 'Student',
+          username: streak.username || '',
+          email: '',
+          activeTrack: streak.trackScope || 'all',
+          currentCourseCode: 'COURSE 01',
+          currentCourseTitle: 'Introduction to Computer, Windows OS & MS-Office Software',
+          currentModuleTitle: 'Module I: Basic of Computer',
+          enrolledCourses: ['COURSE 01: Introduction to Computer, Windows OS & MS-Office Software'],
+          xp: streak.xp || 0,
+          currentStreak: streak.currentStreak || 0,
+          bestStreak: streak.bestStreak || 0,
+          totalModulesCompleted: streak.totalModulesCompleted || 0,
+          joinedAtMs: streakUpdatedMs,
+          lastActiveAtMs: streakUpdatedMs,
+          attempts: [],
+          testsCount: 0,
+          avgScorePct: null,
+          latestScorePct: null,
+          latestTestTitle: '',
+        });
+      }
+    }
+
     for (const [uid, uidAttempts] of attemptsByUid.entries()) {
       const sorted = [...uidAttempts].sort(
         (a, b) => toMillis(b.submittedAt) - toMillis(a.submittedAt)
@@ -492,10 +550,51 @@ export function AdminPortalView({
       }
     }
 
+    // Fallback for any signed-in student who visited before profile/activity synced
+    const visitsByUid = new Map<string, { firstMs: number; lastMs: number }>();
+    for (const visit of studentVisits) {
+      if (!visit.uid || isExcludedAdminRecord(visit.uid, null)) continue;
+      const ms = toMillis(visit.visitedAt);
+      const prev = visitsByUid.get(visit.uid);
+      if (!prev) {
+        visitsByUid.set(visit.uid, { firstMs: ms, lastMs: ms });
+      } else {
+        visitsByUid.set(visit.uid, {
+          firstMs: prev.firstMs && ms ? Math.min(prev.firstMs, ms) : prev.firstMs || ms,
+          lastMs: Math.max(prev.lastMs, ms),
+        });
+      }
+    }
+    for (const [uid, times] of visitsByUid.entries()) {
+      if (map.has(uid)) continue;
+      map.set(uid, {
+        uid,
+        displayName: `Signed-In Learner (${uid.slice(0, 6)})`,
+        username: '',
+        email: 'Pending profile setup',
+        activeTrack: 'all',
+        currentCourseCode: 'COURSE 01',
+        currentCourseTitle: 'Introduction to Computer, Windows OS & MS-Office Software',
+        currentModuleTitle: 'Module I: Basic of Computer',
+        enrolledCourses: ['COURSE 01: Introduction to Computer, Windows OS & MS-Office Software'],
+        xp: 0,
+        currentStreak: 0,
+        bestStreak: 0,
+        totalModulesCompleted: 0,
+        joinedAtMs: times.firstMs,
+        lastActiveAtMs: times.lastMs || times.firstMs,
+        attempts: [],
+        testsCount: 0,
+        avgScorePct: null,
+        latestScorePct: null,
+        latestTestTitle: '',
+      });
+    }
+
     return Array.from(map.values()).sort(
       (a, b) => b.lastActiveAtMs - a.lastActiveAtMs || b.joinedAtMs - a.joinedAtMs
     );
-  }, [usersList, activitiesList, studentAttempts, adminUid]);
+  }, [usersList, activitiesList, streaksList, studentAttempts, studentVisits, adminUid]);
 
   const studentLookupByUid = useMemo(() => {
     const map = new Map<string, MergedStudentRow>();
@@ -866,6 +965,24 @@ export function AdminPortalView({
         </button>
       </div>
 
+      {/* Listener Diagnostics Banner (if any Firestore collection failed) */}
+      {listenerErrors.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+          <div className="space-y-1">
+            <p className="font-bold">Some student records could not load:</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {listenerErrors.map((errText) => (
+                <li key={errText}>{errText}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {/* Sub-navigation Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         {[
@@ -1025,7 +1142,7 @@ export function AdminPortalView({
                   14-Day Student Traffic &amp; New Sign-Ups
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Daily learner visits compared against new verified sign-ups over the past two weeks.
+                  Daily learner visits compared against new sign-ups over the past two weeks.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
@@ -1177,6 +1294,62 @@ export function AdminPortalView({
               )}
             </section>
           </div>
+
+          {/* Recent Signed-Up Students Preview */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold font-display">
+                  Recent Signed-Up Students
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Every learner who signed up with Google or Email appears here automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSectionTab('students')}
+                className="min-h-9 px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-semibold hover:border-emerald-500/60 transition-colors"
+              >
+                View all ({mergedStudents.length})
+              </button>
+            </div>
+
+            {mergedStudents.length === 0 ? (
+              <p className="text-sm text-slate-500 py-6 text-center">
+                No signed-up students recorded yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
+                {mergedStudents.slice(0, 6).map((s) => (
+                  <div
+                    key={s.uid}
+                    className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {s.displayName}{' '}
+                        <span className="font-normal text-slate-500 dark:text-slate-400">
+                          {s.username ? `(@${s.username})` : ''}
+                        </span>
+                      </p>
+                      <p className="text-slate-500 dark:text-slate-400 truncate">
+                        {s.email || 'No email'} · {s.currentCourseCode} ({s.currentModuleTitle})
+                      </p>
+                    </div>
+                    <div className="text-right tabular-nums shrink-0">
+                      <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        {s.latestScorePct !== null ? `${s.latestScorePct}% latest` : 'Joined'}
+                      </p>
+                      <p className="text-slate-400">
+                        {formatRelativeTime(s.lastActiveAtMs || s.joinedAtMs, nowMs)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -1563,7 +1736,7 @@ export function AdminPortalView({
 
               {studentVisits.length === 0 ? (
                 <p className="text-sm text-slate-500 py-8 text-center">
-                  Visitor logs appear as signed-in learners navigate the sanctuary.
+                  Visitor logs appear as signed-in learners navigate the academy.
                 </p>
               ) : (
                 <div className="divide-y divide-slate-200 dark:divide-slate-800/80 max-h-80 overflow-y-auto">

@@ -35,8 +35,6 @@ export async function syncStudentActivity(
   activeTrack: TrackScope,
   patch: StudentActivityPatch = {}
 ): Promise<void> {
-  if (!user.emailVerified) return;
-
   const ref = doc(db, 'studentActivity', user.uid);
   const displayName = getSafeDisplayName(user, profile);
   const email = (profile?.email || user.email || '').slice(0, 160);
@@ -93,10 +91,14 @@ export async function syncStudentActivity(
         ? existing.testsCompletedCount
         : 0;
 
+    const existingUsername =
+      typeof existing.username === 'string' ? existing.username.slice(0, 24) : '';
+    const resolvedUsername = username || existingUsername;
+
     const updatePayload: Record<string, unknown> = {
       displayName,
       email,
-      username,
+      username: resolvedUsername,
       activeTrack: resolvedTrack,
       enrolledCourses: nextCourses,
       lastActiveAt: serverTimestamp(),
@@ -125,8 +127,8 @@ export async function syncStudentActivity(
     }
 
     await updateDoc(ref, updatePayload);
-  } catch {
-    // Non-fatal student activity telemetry write
+  } catch (err) {
+    console.warn('Student activity sync failed:', err);
   }
 }
 
@@ -148,8 +150,6 @@ export async function recordTestAttempt(
   activeTrack: TrackScope,
   input: RecordTestAttemptInput
 ): Promise<void> {
-  if (!user.emailVerified) return;
-
   const safeTotal = Math.max(1, Math.min(200, Math.round(input.total)));
   const safeScore = Math.max(0, Math.min(safeTotal, Math.round(input.score)));
   const percentage = Math.max(0, Math.min(100, Math.round((safeScore / safeTotal) * 100)));
@@ -187,7 +187,7 @@ export async function recordTestAttempt(
       latestTestScorePct: percentage,
       latestTestTitle: `${input.moduleTitle} (${setLabel} · ${modeLabel})`,
     });
-  } catch {
-    // Non-fatal telemetry failure should not interrupt student's graded result view
+  } catch (err) {
+    console.warn('Test attempt sync failed:', err);
   }
 }
