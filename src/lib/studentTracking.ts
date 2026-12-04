@@ -23,6 +23,7 @@ import type {
   FlyerTheme,
   ModuleVideoRecord,
   PromoFlyerRecord,
+  StudentStudyMetaRecord,
   TestAttemptRecord,
   TestDraftRecord,
   TrackScope,
@@ -652,4 +653,75 @@ export async function claimFlyerShareReward(params: {
     console.warn('Could not persist flyer share reward to cloud:', err);
     return false;
   }
+}
+
+export function subscribeAllStudentStudyMeta(
+  onUpdate: (metaByUid: Record<string, StudentStudyMetaRecord>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'studentStudyMeta'), limit(500));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, StudentStudyMetaRecord> = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as StudentStudyMetaRecord;
+        if (data?.uid) {
+          next[data.uid] = data;
+        }
+      });
+      onUpdate(next);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Student study meta list subscription error:', err);
+      }
+    }
+  );
+}
+
+export function subscribeStudentStudyMeta(
+  uid: string,
+  onUpdate: (meta: StudentStudyMetaRecord | null) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const cleanUid = uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) {
+    onUpdate(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'studentStudyMeta', cleanUid),
+    (snap) => {
+      onUpdate(snap.exists() ? (snap.data() as StudentStudyMetaRecord) : null);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Student study meta subscription error:', err);
+      }
+    }
+  );
+}
+
+export async function saveStudentStudyMeta(params: {
+  uid: string;
+  studyDuration: string;
+  adminNote: string;
+  adminUid: string;
+}): Promise<void> {
+  const cleanUid = params.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) {
+    throw new Error('Invalid student ID.');
+  }
+  await setDoc(doc(db, 'studentStudyMeta', cleanUid), {
+    uid: cleanUid,
+    studyDuration: params.studyDuration.trim().slice(0, 100),
+    adminNote: params.adminNote.trim().slice(0, 500),
+    updatedBy: params.adminUid,
+    updatedAt: serverTimestamp(),
+  });
 }

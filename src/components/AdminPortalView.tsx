@@ -1,20 +1,22 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Activity,
   Award,
   BarChart3,
   BookOpen,
+  Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
+  Clock,
   Copy,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
   GraduationCap,
+  Mail,
   Megaphone,
   MessageCircle,
   Minus,
@@ -24,10 +26,13 @@ import {
   Save,
   Search,
   Shield,
+  Target,
   Trash2,
   TrendingDown,
   TrendingUp,
+  User as UserIcon,
   Users,
+  X,
 } from 'lucide-react';
 import {
   collection,
@@ -58,7 +63,9 @@ import {
   removePromoFlyer,
   saveModuleVideo,
   savePromoFlyer,
+  saveStudentStudyMeta,
   seedDefaultPromoFlyers,
+  subscribeAllStudentStudyMeta,
   subscribeModuleVideos,
   subscribePromoFlyers,
   toYouTubeEmbedUrl,
@@ -72,6 +79,7 @@ import type {
   PublicStreak,
   SiteVisitRecord,
   StudentActivityRecord,
+  StudentStudyMetaRecord,
   TestAttemptRecord,
   TrackScope,
   UserProfile,
@@ -102,10 +110,23 @@ interface MergedStudentRow {
   currentStreak: number;
   bestStreak: number;
   totalModulesCompleted: number;
+  lessonsPerDay: number | null;
+  startModule: number | null;
+  planStartDate: string;
+  learningGoals: string;
+  hasFullProfile: boolean;
+  visitCount: number;
+  studyDuration: string;
+  studyAdminNote: string;
+  studyDurationUpdatedAtMs: number;
   joinedAtMs: number;
   lastActiveAtMs: number;
   attempts: TestAttemptRecord[];
   testsCount: number;
+  gradedTestsCount: number;
+  practiceRunsCount: number;
+  passedTestsCount: number;
+  bestScorePct: number | null;
   avgScorePct: number | null;
   latestScorePct: number | null;
   latestTestTitle: string;
@@ -233,7 +254,13 @@ export function AdminPortalView({
 
   const [studentSearch, setStudentSearch] = useState('');
   const [studentFilter, setStudentFilter] = useState<StudentFilter>('all');
-  const [expandedUid, setExpandedUid] = useState<string | null>(null);
+  const [studyMetaByUid, setStudyMetaByUid] = useState<Record<string, StudentStudyMetaRecord>>({});
+  const [selectedProfileUid, setSelectedProfileUid] = useState<string | null>(null);
+  const [durationInput, setDurationInput] = useState('');
+  const [adminNoteInput, setAdminNoteInput] = useState('');
+  const [durationSaving, setDurationSaving] = useState(false);
+  const [durationNotice, setDurationNotice] = useState('');
+  const [durationError, setDurationError] = useState('');
 
   const [scoreSearch, setScoreSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
@@ -430,6 +457,15 @@ export function AdminPortalView({
       }
     );
 
+    const unsubStudyMeta = subscribeAllStudentStudyMeta(
+      (metaMap) => {
+        setStudyMetaByUid(metaMap);
+      },
+      (err) => {
+        recordError('studentStudyMeta', err);
+      }
+    );
+
     return () => {
       unsubUsers();
       unsubActivity();
@@ -438,6 +474,7 @@ export function AdminPortalView({
       unsubVisits();
       unsubModuleVideos();
       unsubPromoFlyers();
+      unsubStudyMeta();
     };
   }, [isAuthorizedAdmin, adminUid]);
 
@@ -498,6 +535,22 @@ export function AdminPortalView({
       attemptsByUid.set(att.uid, list);
     }
 
+    const visitsByUid = new Map<string, { firstMs: number; lastMs: number; count: number }>();
+    for (const visit of studentVisits) {
+      if (!visit.uid || isExcludedAdminRecord(visit.uid, null)) continue;
+      const ms = toMillis(visit.visitedAt);
+      const prev = visitsByUid.get(visit.uid);
+      if (!prev) {
+        visitsByUid.set(visit.uid, { firstMs: ms, lastMs: ms, count: 1 });
+      } else {
+        visitsByUid.set(visit.uid, {
+          firstMs: prev.firstMs && ms ? Math.min(prev.firstMs, ms) : prev.firstMs || ms,
+          lastMs: Math.max(prev.lastMs, ms),
+          count: prev.count + 1,
+        });
+      }
+    }
+
     for (const u of usersList) {
       if (isExcludedAdminRecord(u.uid, u.email)) continue;
       const joinedMs = toMillis(u.createdAt);
@@ -516,10 +569,23 @@ export function AdminPortalView({
         currentStreak: u.currentStreak || 0,
         bestStreak: u.bestStreak || 0,
         totalModulesCompleted: u.totalModulesCompleted || 0,
+        lessonsPerDay: typeof u.lessonsPerDay === 'number' ? u.lessonsPerDay : null,
+        startModule: typeof u.startModule === 'number' ? u.startModule : null,
+        planStartDate: u.planStartDate || '',
+        learningGoals: u.learningGoals || '',
+        hasFullProfile: true,
+        visitCount: visitsByUid.get(u.uid)?.count ?? 0,
+        studyDuration: '',
+        studyAdminNote: '',
+        studyDurationUpdatedAtMs: 0,
         joinedAtMs: joinedMs,
         lastActiveAtMs: updatedMs || joinedMs,
         attempts: [],
         testsCount: 0,
+        gradedTestsCount: 0,
+        practiceRunsCount: 0,
+        passedTestsCount: 0,
+        bestScorePct: null,
         avgScorePct: null,
         latestScorePct: null,
         latestTestTitle: '',
@@ -541,7 +607,9 @@ export function AdminPortalView({
         existing.currentCourseTitle = act.currentCourseTitle || existing.currentCourseTitle;
         existing.currentModuleTitle = act.currentModuleTitle || existing.currentModuleTitle;
         if (Array.isArray(act.enrolledCourses) && act.enrolledCourses.length > 0) {
-          existing.enrolledCourses = act.enrolledCourses;
+          existing.enrolledCourses = Array.from(
+            new Set([...act.enrolledCourses, ...existing.enrolledCourses])
+          );
         }
         existing.joinedAtMs =
           existing.joinedAtMs && actCreatedMs
@@ -573,10 +641,23 @@ export function AdminPortalView({
           currentStreak: 0,
           bestStreak: 0,
           totalModulesCompleted: 0,
+          lessonsPerDay: null,
+          startModule: null,
+          planStartDate: '',
+          learningGoals: '',
+          hasFullProfile: false,
+          visitCount: visitsByUid.get(act.uid)?.count ?? 0,
+          studyDuration: '',
+          studyAdminNote: '',
+          studyDurationUpdatedAtMs: 0,
           joinedAtMs: actCreatedMs,
           lastActiveAtMs: actLastMs || actCreatedMs,
           attempts: [],
           testsCount: act.testsCompletedCount || 0,
+          gradedTestsCount: 0,
+          practiceRunsCount: 0,
+          passedTestsCount: 0,
+          bestScorePct: null,
           avgScorePct: null,
           latestScorePct: act.latestTestTitle ? act.latestTestScorePct : null,
           latestTestTitle: act.latestTestTitle || '',
@@ -614,10 +695,23 @@ export function AdminPortalView({
           currentStreak: streak.currentStreak || 0,
           bestStreak: streak.bestStreak || 0,
           totalModulesCompleted: streak.totalModulesCompleted || 0,
+          lessonsPerDay: null,
+          startModule: null,
+          planStartDate: '',
+          learningGoals: '',
+          hasFullProfile: false,
+          visitCount: visitsByUid.get(streak.uid)?.count ?? 0,
+          studyDuration: '',
+          studyAdminNote: '',
+          studyDurationUpdatedAtMs: 0,
           joinedAtMs: streakUpdatedMs,
           lastActiveAtMs: streakUpdatedMs,
           attempts: [],
           testsCount: 0,
+          gradedTestsCount: 0,
+          practiceRunsCount: 0,
+          passedTestsCount: 0,
+          bestScorePct: null,
           avgScorePct: null,
           latestScorePct: null,
           latestTestTitle: '',
@@ -632,6 +726,13 @@ export function AdminPortalView({
       const avg = Math.round(
         sorted.reduce((sum, item) => sum + item.percentage, 0) / sorted.length
       );
+      const best = Math.max(...sorted.map((item) => item.percentage));
+      const gradedCount = sorted.filter((item) => item.mode === 'exam').length;
+      const practiceCount = sorted.filter((item) => item.mode === 'practice').length;
+      const passedCount = sorted.filter((item) => item.passed).length;
+      const attemptCourseLabels = Array.from(
+        new Set(sorted.map((item) => `${item.courseCode}: ${item.courseTitle}`))
+      );
       const latest = sorted[0];
       const latestMs = toMillis(latest?.submittedAt);
       const existing = map.get(uid);
@@ -639,12 +740,19 @@ export function AdminPortalView({
       if (existing) {
         existing.attempts = sorted;
         existing.testsCount = Math.max(existing.testsCount, sorted.length);
+        existing.gradedTestsCount = gradedCount;
+        existing.practiceRunsCount = practiceCount;
+        existing.passedTestsCount = passedCount;
+        existing.bestScorePct = best;
         existing.avgScorePct = avg;
         existing.latestScorePct = latest?.percentage ?? existing.latestScorePct;
         existing.latestTestTitle = latest
           ? `${latest.moduleTitle} (${latest.setId === 'setA' ? 'Set A' : 'Set B'})`
           : existing.latestTestTitle;
         existing.lastActiveAtMs = Math.max(existing.lastActiveAtMs, latestMs);
+        existing.enrolledCourses = Array.from(
+          new Set([...existing.enrolledCourses, ...attemptCourseLabels])
+        );
       } else if (latest) {
         map.set(uid, {
           uid,
@@ -655,15 +763,28 @@ export function AdminPortalView({
           currentCourseCode: latest.courseCode,
           currentCourseTitle: latest.courseTitle,
           currentModuleTitle: latest.moduleTitle,
-          enrolledCourses: [`${latest.courseCode}: ${latest.courseTitle}`],
+          enrolledCourses: attemptCourseLabels,
           xp: 0,
           currentStreak: 0,
           bestStreak: 0,
           totalModulesCompleted: 0,
+          lessonsPerDay: null,
+          startModule: null,
+          planStartDate: '',
+          learningGoals: '',
+          hasFullProfile: false,
+          visitCount: visitsByUid.get(uid)?.count ?? 0,
+          studyDuration: '',
+          studyAdminNote: '',
+          studyDurationUpdatedAtMs: 0,
           joinedAtMs: latestMs,
           lastActiveAtMs: latestMs,
           attempts: sorted,
           testsCount: sorted.length,
+          gradedTestsCount: gradedCount,
+          practiceRunsCount: practiceCount,
+          passedTestsCount: passedCount,
+          bestScorePct: best,
           avgScorePct: avg,
           latestScorePct: latest.percentage,
           latestTestTitle: `${latest.moduleTitle} (${latest.setId === 'setA' ? 'Set A' : 'Set B'})`,
@@ -672,20 +793,6 @@ export function AdminPortalView({
     }
 
     // Fallback for any signed-in student who visited before profile/activity synced
-    const visitsByUid = new Map<string, { firstMs: number; lastMs: number }>();
-    for (const visit of studentVisits) {
-      if (!visit.uid || isExcludedAdminRecord(visit.uid, null)) continue;
-      const ms = toMillis(visit.visitedAt);
-      const prev = visitsByUid.get(visit.uid);
-      if (!prev) {
-        visitsByUid.set(visit.uid, { firstMs: ms, lastMs: ms });
-      } else {
-        visitsByUid.set(visit.uid, {
-          firstMs: prev.firstMs && ms ? Math.min(prev.firstMs, ms) : prev.firstMs || ms,
-          lastMs: Math.max(prev.lastMs, ms),
-        });
-      }
-    }
     for (const [uid, times] of visitsByUid.entries()) {
       if (map.has(uid)) continue;
       map.set(uid, {
@@ -702,26 +809,64 @@ export function AdminPortalView({
         currentStreak: 0,
         bestStreak: 0,
         totalModulesCompleted: 0,
+        lessonsPerDay: null,
+        startModule: null,
+        planStartDate: '',
+        learningGoals: '',
+        hasFullProfile: false,
+        visitCount: times.count,
+        studyDuration: '',
+        studyAdminNote: '',
+        studyDurationUpdatedAtMs: 0,
         joinedAtMs: times.firstMs,
         lastActiveAtMs: times.lastMs || times.firstMs,
         attempts: [],
         testsCount: 0,
+        gradedTestsCount: 0,
+        practiceRunsCount: 0,
+        passedTestsCount: 0,
+        bestScorePct: null,
         avgScorePct: null,
         latestScorePct: null,
         latestTestTitle: '',
       });
     }
 
+    for (const row of map.values()) {
+      const meta = studyMetaByUid[row.uid];
+      if (meta) {
+        row.studyDuration = meta.studyDuration || '';
+        row.studyAdminNote = meta.adminNote || '';
+        row.studyDurationUpdatedAtMs = toMillis(meta.updatedAt);
+      }
+    }
+
     return Array.from(map.values()).sort(
       (a, b) => b.lastActiveAtMs - a.lastActiveAtMs || b.joinedAtMs - a.joinedAtMs
     );
-  }, [usersList, activitiesList, streaksList, studentAttempts, studentVisits, adminUid]);
+  }, [usersList, activitiesList, streaksList, studentAttempts, studentVisits, studyMetaByUid, adminUid]);
 
   const studentLookupByUid = useMemo(() => {
     const map = new Map<string, MergedStudentRow>();
     for (const s of mergedStudents) map.set(s.uid, s);
     return map;
   }, [mergedStudents]);
+
+  const selectedStudent = useMemo(
+    () => (selectedProfileUid ? studentLookupByUid.get(selectedProfileUid) ?? null : null),
+    [selectedProfileUid, studentLookupByUid]
+  );
+
+  useEffect(() => {
+    if (!selectedProfileUid) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedProfileUid(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedProfileUid]);
 
   const analytics = useMemo(() => {
     const signups7d = mergedStudents.filter(
@@ -981,21 +1126,58 @@ export function AdminPortalView({
     );
   }
 
+  const openStudentProfile = (student: MergedStudentRow) => {
+    setSelectedProfileUid(student.uid);
+    setDurationInput(student.studyDuration || '');
+    setAdminNoteInput(student.studyAdminNote || '');
+    setDurationNotice('');
+    setDurationError('');
+  };
+
+  const handleSaveStudentStudyDuration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStudent || !adminUid) return;
+    setDurationSaving(true);
+    setDurationNotice('');
+    setDurationError('');
+    try {
+      await saveStudentStudyMeta({
+        uid: selectedStudent.uid,
+        studyDuration: durationInput,
+        adminNote: adminNoteInput,
+        adminUid,
+      });
+      setDurationNotice(`Saved study duration for ${selectedStudent.displayName}.`);
+    } catch (err) {
+      setDurationError(
+        err instanceof Error ? err.message : 'Failed to save student study duration.'
+      );
+    } finally {
+      setDurationSaving(false);
+    }
+  };
+
   const handleExportCsv = () => {
     const headers = [
       'Student Name',
       'Username',
       'Email',
-      'Joined Date',
+      'Started / Joined Date',
+      'Plan Start Date',
+      'Study Duration',
+      'Admin Study Note',
       'Active Track',
       'Current Course',
       'Current Module',
       'Enrolled Courses',
       'Tests Completed',
+      'Graded Tests',
       'Latest Score %',
       'Average Score %',
+      'Best Score %',
       'Current Streak',
       'XP',
+      'Learning Goals',
       'Last Active',
     ];
     const rows = mergedStudents.map((s) => [
@@ -1003,15 +1185,21 @@ export function AdminPortalView({
       s.username ? `@${s.username}` : 'Pending',
       s.email,
       formatDateShort(s.joinedAtMs),
+      s.planStartDate || '—',
+      s.studyDuration || 'Not set',
+      s.studyAdminNote || '',
       TRACK_LABELS[s.activeTrack],
       s.currentCourseTitle,
       s.currentModuleTitle,
       s.enrolledCourses.join('; '),
       s.testsCount,
+      s.gradedTestsCount,
       s.latestScorePct !== null ? `${s.latestScorePct}%` : '—',
       s.avgScorePct !== null ? `${s.avgScorePct}%` : '—',
+      s.bestScorePct !== null ? `${s.bestScorePct}%` : '—',
       `${s.currentStreak}d`,
       s.xp,
+      s.learningGoals || '',
       formatDateTimeShort(s.lastActiveAtMs),
     ]);
     const csv = [headers, ...rows]
@@ -1643,9 +1831,11 @@ export function AdminPortalView({
             ) : (
               <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
                 {mergedStudents.slice(0, 6).map((s) => (
-                  <div
+                  <button
                     key={s.uid}
-                    className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                    type="button"
+                    onClick={() => openStudentProfile(s)}
+                    className="w-full py-3 px-2 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-left hover:bg-slate-50 dark:hover:bg-[#080D0B] transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -1655,18 +1845,23 @@ export function AdminPortalView({
                         </span>
                       </p>
                       <p className="text-slate-500 dark:text-slate-400 truncate">
-                        {s.email || 'No email'} · {s.currentCourseCode} ({s.currentModuleTitle})
+                        {s.email || 'No email'} · {s.currentCourseCode} ·{' '}
+                        {s.testsCount} test{s.testsCount === 1 ? '' : 's'}
+                        {s.studyDuration ? ` · ${s.studyDuration}` : ''}
                       </p>
                     </div>
-                    <div className="text-right tabular-nums shrink-0">
-                      <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        {s.latestScorePct !== null ? `${s.latestScorePct}% latest` : 'Joined'}
-                      </p>
-                      <p className="text-slate-400">
-                        {formatRelativeTime(s.lastActiveAtMs || s.joinedAtMs, nowMs)}
-                      </p>
+                    <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                      <div className="text-right">
+                        <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {s.latestScorePct !== null ? `${s.latestScorePct}% latest` : 'Joined'}
+                        </p>
+                        <p className="text-slate-400">
+                          Started {formatDateShort(s.joinedAtMs)}
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -1724,146 +1919,97 @@ export function AdminPortalView({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                     <th className="py-3 pr-4 font-semibold">Student</th>
-                    <th className="py-3 pr-4 font-semibold">Joined</th>
-                    <th className="py-3 pr-4 font-semibold">Presently Taking</th>
-                    <th className="py-3 pr-4 font-semibold">Track · Streak</th>
+                    <th className="py-3 pr-4 font-semibold">Started</th>
+                    <th className="py-3 pr-4 font-semibold">Study Duration</th>
+                    <th className="py-3 pr-4 font-semibold">Courses Taking</th>
                     <th className="py-3 pr-4 font-semibold">Tests &amp; Scores</th>
-                    <th className="py-3 font-semibold text-right">Last Active</th>
+                    <th className="py-3 pr-4 font-semibold text-right">Last Active</th>
+                    <th className="py-3 font-semibold text-right">Profile</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800/80">
-                  {filteredStudents.map((student) => {
-                    const isExpanded = expandedUid === student.uid;
-                    return (
-                      <Fragment key={student.uid}>
-                        <tr
-                          onClick={() =>
-                            setExpandedUid((prev) =>
-                              prev === student.uid ? null : student.uid
-                            )
-                          }
-                          className="cursor-pointer hover:bg-slate-50 dark:hover:bg-[#080D0B]/80 transition-colors"
-                        >
-                          <td className="py-3.5 pr-4 align-top">
-                            <div className="flex items-start gap-2">
-                              {isExpanded ? (
-                                <ChevronDown className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" />
-                              ) : (
-                                <ChevronRight className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
-                              )}
-                              <div>
-                                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                                  {student.displayName}
-                                </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  {student.username ? `@${student.username}` : 'Handle pending'} ·{' '}
-                                  {student.email || 'No email'}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3.5 pr-4 align-top tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                            {formatDateShort(student.joinedAtMs)}
-                          </td>
-                          <td className="py-3.5 pr-4 align-top">
-                            <p className="font-semibold text-slate-800 dark:text-slate-200">
-                              {student.currentCourseTitle}
-                            </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {student.currentModuleTitle}
-                            </p>
-                          </td>
-                          <td className="py-3.5 pr-4 align-top tabular-nums">
-                            <p className="text-slate-700 dark:text-slate-300">
-                              {TRACK_LABELS[student.activeTrack]}
-                            </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {student.currentStreak}d streak · {student.xp.toLocaleString()} XP
-                            </p>
-                          </td>
-                          <td className="py-3.5 pr-4 align-top tabular-nums">
-                            {student.testsCount > 0 ? (
-                              <>
-                                <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                  {student.latestScorePct !== null
-                                    ? `${student.latestScorePct}% latest`
-                                    : `${student.testsCount} taken`}
-                                  {student.avgScorePct !== null &&
-                                    ` · ${student.avgScorePct}% avg`}
-                                </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  {student.testsCount} attempt{student.testsCount === 1 ? '' : 's'}
-                                </p>
-                              </>
-                            ) : (
-                              <span className="text-slate-400">No tests yet</span>
-                            )}
-                          </td>
-                          <td className="py-3.5 align-top text-right tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                            {formatRelativeTime(student.lastActiveAtMs, nowMs)}
-                          </td>
-                        </tr>
-
-                        {isExpanded && (
-                          <tr
-                            key={`${student.uid}-details`}
-                            className="bg-slate-50/70 dark:bg-[#080D0B]"
-                          >
-                            <td colSpan={6} className="p-4 space-y-3">
-                              <div className="flex flex-wrap items-center gap-4 text-xs">
-                                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                  Enrolled Courses:
-                                </span>
-                                <span className="text-slate-600 dark:text-slate-400">
-                                  {student.enrolledCourses.join(' · ')}
-                                </span>
-                              </div>
-
-                              {student.attempts.length === 0 ? (
-                                <p className="text-xs text-slate-500">
-                                  This student has not submitted any module tests yet.
-                                </p>
-                              ) : (
-                                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] divide-y divide-slate-200/80 dark:divide-slate-800/80">
-                                  {student.attempts.map((att) => (
-                                    <div
-                                      key={att.attemptId}
-                                      className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums"
-                                    >
-                                      <div>
-                                        <span className="font-semibold text-slate-800 dark:text-slate-200">
-                                          {att.moduleTitle}
-                                        </span>{' '}
-                                        <span className="text-slate-500">
-                                          · {att.setId === 'setA' ? 'Set A' : 'Set B'} ·{' '}
-                                          {att.mode === 'exam' ? 'Graded Test' : 'Practice'}
-                                        </span>
-                                      </div>
-                                      <div className="flex items-center gap-3">
-                                        <span
-                                          className={`font-semibold ${
-                                            att.passed
-                                              ? 'text-emerald-600 dark:text-emerald-400'
-                                              : 'text-amber-600 dark:text-amber-400'
-                                          }`}
-                                        >
-                                          {att.score}/{att.total} ({att.percentage}%) ·{' '}
-                                          {att.passed ? 'Passed' : 'Needs Review'}
-                                        </span>
-                                        <span className="text-slate-400">
-                                          {formatDateTimeShort(toMillis(att.submittedAt))}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </td>
-                          </tr>
+                  {filteredStudents.map((student) => (
+                    <tr
+                      key={student.uid}
+                      onClick={() => openStudentProfile(student)}
+                      className="cursor-pointer hover:bg-slate-50 dark:hover:bg-[#080D0B]/80 transition-colors"
+                    >
+                      <td className="py-3.5 pr-4 align-top">
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">
+                            {student.displayName}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {student.username ? `@${student.username}` : 'Handle pending'} ·{' '}
+                            {student.email || 'No email'}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="py-3.5 pr-4 align-top tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <p>{formatDateShort(student.joinedAtMs)}</p>
+                        {student.planStartDate && (
+                          <p className="text-[11px] text-slate-400">
+                            Plan: {student.planStartDate}
+                          </p>
                         )}
-                      </Fragment>
-                    );
-                  })}
+                      </td>
+                      <td className="py-3.5 pr-4 align-top whitespace-nowrap">
+                        {student.studyDuration ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            <Clock className="w-3 h-3" />
+                            {student.studyDuration}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">
+                            Not set · Click to add
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 pr-4 align-top">
+                        <p className="font-semibold text-slate-800 dark:text-slate-200">
+                          {student.currentCourseTitle}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {student.currentModuleTitle} · {student.enrolledCourses.length} course
+                          {student.enrolledCourses.length === 1 ? '' : 's'}
+                        </p>
+                      </td>
+                      <td className="py-3.5 pr-4 align-top tabular-nums">
+                        {student.testsCount > 0 ? (
+                          <>
+                            <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                              {student.testsCount} test{student.testsCount === 1 ? '' : 's'} taken
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {student.latestScorePct !== null
+                                ? `${student.latestScorePct}% latest`
+                                : ''}
+                              {student.avgScorePct !== null
+                                ? ` · ${student.avgScorePct}% avg`
+                                : ''}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-slate-400">0 tests taken</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 pr-4 align-top text-right tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {formatRelativeTime(student.lastActiveAtMs, nowMs)}
+                      </td>
+                      <td className="py-3.5 align-top text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openStudentProfile(student);
+                          }}
+                          className="min-h-8 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-[11px] font-bold hover:border-emerald-500 transition-colors"
+                        >
+                          View Profile
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -1957,12 +2103,21 @@ export function AdminPortalView({
                   {filteredAttempts.map((att) => (
                     <tr key={att.attemptId}>
                       <td className="py-3 pr-4">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100">
-                          {att.studentName}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {att.username ? `@${att.username}` : att.studentEmail || att.uid}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const found = studentLookupByUid.get(att.uid);
+                            if (found) openStudentProfile(found);
+                          }}
+                          className="text-left hover:text-emerald-500 transition-colors"
+                        >
+                          <p className="font-semibold text-slate-900 dark:text-slate-100 hover:underline">
+                            {att.studentName}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {att.username ? `@${att.username}` : att.studentEmail || att.uid}
+                          </p>
+                        </button>
                       </td>
                       <td className="py-3 pr-4">
                         <p className="font-medium text-slate-800 dark:text-slate-200">
@@ -2720,6 +2875,378 @@ export function AdminPortalView({
               <span>{saving ? 'Saving...' : 'Publish Config'}</span>
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Admin Student Profile Detail Modal */}
+      {selectedStudent && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Student profile for ${selectedStudent.displayName}`}
+          onClick={() => setSelectedProfileUid(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] shadow-2xl"
+          >
+            {/* Modal Header */}
+            <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#0B110F]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-5 sm:px-7 py-4 flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-extrabold font-display flex items-center justify-center text-base shrink-0">
+                  {selectedStudent.displayName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg sm:text-xl font-extrabold font-display text-slate-900 dark:text-white truncate">
+                      {selectedStudent.displayName}
+                    </h2>
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                      {TRACK_LABELS[selectedStudent.activeTrack]}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <span>
+                      {selectedStudent.username ? `@${selectedStudent.username}` : 'Username pending'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Mail className="w-3 h-3" />
+                      {selectedStudent.email || 'No email'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono text-[11px]">ID: {selectedStudent.uid.slice(0, 12)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedProfileUid(null)}
+                aria-label="Close student profile"
+                className="min-h-10 min-w-10 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/60 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-7 space-y-6">
+              {/* Top 4 Profile KPIs */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Started / Joined</span>
+                  </p>
+                  <p className="text-base font-extrabold font-display tabular-nums">
+                    {formatDateShort(selectedStudent.joinedAtMs)}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    {selectedStudent.planStartDate
+                      ? `Plan Start: ${selectedStudent.planStartDate}`
+                      : `Last active ${formatRelativeTime(selectedStudent.lastActiveAtMs, nowMs)}`}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Tests Taken</span>
+                  </p>
+                  <p className="text-base font-extrabold font-display tabular-nums">
+                    {selectedStudent.testsCount} total
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    {selectedStudent.gradedTestsCount} graded · {selectedStudent.practiceRunsCount}{' '}
+                    practice
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Score Performance</span>
+                  </p>
+                  <p className="text-base font-extrabold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {selectedStudent.avgScorePct !== null
+                      ? `${selectedStudent.avgScorePct}% avg`
+                      : 'No scores yet'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    {selectedStudent.bestScorePct !== null
+                      ? `Best ${selectedStudent.bestScorePct}% · ${selectedStudent.passedTestsCount} passed`
+                      : 'Waiting for first test'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <UserIcon className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>XP · Streak · Visits</span>
+                  </p>
+                  <p className="text-base font-extrabold font-display tabular-nums">
+                    {selectedStudent.xp.toLocaleString()} XP
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    {selectedStudent.currentStreak}d streak (best {selectedStudent.bestStreak}d) ·{' '}
+                    {selectedStudent.visitCount} visits
+                  </p>
+                </div>
+              </div>
+
+              {/* Admin-Editable Study Duration Card */}
+              <form
+                onSubmit={handleSaveStudentStudyDuration}
+                className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-5 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold font-display flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-emerald-500" />
+                      <span>Duration of Study (Admin Input)</span>
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Enter this student&apos;s enrolled training duration and optional cohort/instructor note. Saved securely to Firestore.
+                    </p>
+                  </div>
+                  {selectedStudent.studyDurationUpdatedAtMs > 0 && (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      Updated {formatDateTimeShort(selectedStudent.studyDurationUpdatedAtMs)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Study Duration
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={durationInput}
+                    onChange={(e) => setDurationInput(e.target.value)}
+                    placeholder="e.g. 8 Weeks (Dec 2026 – Jan 2027) or 3 Months Physical + Online"
+                    className="w-full min-h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[11px] text-slate-500 mr-1">Quick presets:</span>
+                    {['4 Weeks', '8 Weeks', '3 Months', '6 Months', '1 Year'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setDurationInput(preset)}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-[11px] font-semibold hover:border-emerald-500 transition-colors"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Instructor / Cohort Note (optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={adminNoteInput}
+                    onChange={(e) => setAdminNoteInput(e.target.value)}
+                    placeholder="Attendance schedule, physical/online mode, or project feedback..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+
+                {durationError && (
+                  <p className="text-xs text-rose-500 font-semibold">{durationError}</p>
+                )}
+                {durationNotice && (
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{durationNotice}</span>
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="submit"
+                    disabled={durationSaving}
+                    className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 flex items-center gap-2 disabled:opacity-60"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{durationSaving ? 'Saving...' : 'Save Study Duration'}</span>
+                  </button>
+                  {(durationInput || adminNoteInput) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDurationInput('');
+                        setAdminNoteInput('');
+                      }}
+                      className="min-h-10 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-slate-400"
+                    >
+                      Clear Fields
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Courses Taking & Student Profile Info */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                  <h3 className="text-sm font-bold font-display flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-emerald-500" />
+                    <span>Courses Taking</span>
+                  </h3>
+
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#080D0B] border border-slate-200/80 dark:border-slate-800 p-3 space-y-1 text-xs">
+                    <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      Currently Studying
+                    </p>
+                    <p className="font-bold text-slate-900 dark:text-slate-100">
+                      {selectedStudent.currentCourseCode} — {selectedStudent.currentCourseTitle}
+                    </p>
+                    <p className="text-slate-500 dark:text-slate-400">
+                      Active Module: {selectedStudent.currentModuleTitle}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Enrolled &amp; Active Courses ({selectedStudent.enrolledCourses.length})
+                    </p>
+                    <div className="space-y-1.5">
+                      {selectedStudent.enrolledCourses.map((courseLabel) => {
+                        const courseCodePrefix = courseLabel.split(':')[0]?.trim() || '';
+                        const courseAttempts = selectedStudent.attempts.filter(
+                          (a) => a.courseCode === courseCodePrefix
+                        );
+                        return (
+                          <div
+                            key={courseLabel}
+                            className="rounded-lg border border-slate-200/80 dark:border-slate-800 px-3 py-2 text-xs flex items-center justify-between gap-2"
+                          >
+                            <span className="font-medium text-slate-800 dark:text-slate-200">
+                              {courseLabel}
+                            </span>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                              {courseAttempts.length > 0
+                                ? `${courseAttempts.length} test${
+                                    courseAttempts.length === 1 ? '' : 's'
+                                  }`
+                                : 'Enrolled'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                  <h3 className="text-sm font-bold font-display flex items-center gap-2">
+                    <Target className="w-4 h-4 text-emerald-500" />
+                    <span>Learner Profile &amp; Study Plan</span>
+                  </h3>
+
+                  <dl className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#080D0B] p-2.5">
+                      <dt className="text-[11px] text-slate-500">Started Date</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                        {formatDateTimeShort(selectedStudent.joinedAtMs)}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#080D0B] p-2.5">
+                      <dt className="text-[11px] text-slate-500">Last Seen</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                        {formatDateTimeShort(selectedStudent.lastActiveAtMs)}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#080D0B] p-2.5">
+                      <dt className="text-[11px] text-slate-500">Daily Pace</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                        {selectedStudent.lessonsPerDay !== null
+                          ? `${selectedStudent.lessonsPerDay} lessons / day`
+                          : 'Standard pace'}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 dark:bg-[#080D0B] p-2.5">
+                      <dt className="text-[11px] text-slate-500">Profile Status</dt>
+                      <dd className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
+                        {selectedStudent.hasFullProfile ? 'Verified Profile' : 'Quick Sign-In'}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#080D0B] p-3 text-xs space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Student Learning Goals
+                    </p>
+                    <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {selectedStudent.learningGoals ||
+                        'No written learning goals entered by this student yet.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Test History for This Student */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold font-display flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-emerald-500" />
+                    <span>Tests Taken ({selectedStudent.testsCount})</span>
+                  </h3>
+                  {selectedStudent.latestTestTitle && (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Latest: {selectedStudent.latestTestTitle}
+                    </span>
+                  )}
+                </div>
+
+                {selectedStudent.attempts.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    This student has not submitted any module tests or 50-question practice runs yet.
+                  </p>
+                ) : (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200/80 dark:divide-slate-800/80 max-h-72 overflow-y-auto">
+                    {selectedStudent.attempts.map((att) => (
+                      <div
+                        key={att.attemptId}
+                        className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums"
+                      >
+                        <div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-200">
+                            {att.courseCode} · {att.moduleTitle}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {att.setId === 'setA' ? 'Set A' : 'Set B'} ·{' '}
+                            {att.mode === 'exam' ? 'Graded Test' : 'Practice'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`font-semibold ${
+                              att.passed
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-amber-600 dark:text-amber-400'
+                            }`}
+                          >
+                            {att.score}/{att.total} ({att.percentage}%) ·{' '}
+                            {att.passed ? 'Passed' : 'Needs Review'}
+                          </span>
+                          <span className="text-slate-400">
+                            {formatDateTimeShort(toMillis(att.submittedAt))}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -389,6 +389,17 @@ service cloud.firestore {
         data.sharedAt == request.time;
     }
 
+    function isValidStudentStudyMeta(data, uid) {
+      return data.keys().hasAll(['uid', 'studyDuration', 'adminNote', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'studyDuration', 'adminNote', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.uid) && data.uid == uid &&
+        data.studyDuration is string && data.studyDuration.size() <= 100 &&
+        data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -678,6 +689,13 @@ service cloud.firestore {
       allow list: if existing().isPublished == true || isAdmin();
       allow create, update: if isAdmin() && isValidId(flyerId) && isValidPromoFlyer(incoming(), flyerId);
       allow delete: if isAdmin() && isValidId(flyerId);
+    }
+
+    match /studentStudyMeta/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidStudentStudyMeta(incoming(), uid);
+      allow delete: if isAdmin() && isValidId(uid);
     }
   }
 }

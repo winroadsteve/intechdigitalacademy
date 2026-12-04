@@ -845,6 +845,36 @@
         }
       },
       "required": ["uid", "flyerId", "channel", "rewardXp", "sharedAt"]
+    },
+    "StudentStudyMeta": {
+      "title": "StudentStudyMeta",
+      "description": "Admin-managed study duration and instructor study notes for an individual student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studyDuration": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "studyDuration", "adminNote", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -919,6 +949,10 @@
     "/promoFlyers/{flyerId}": {
       "schema": { "$ref": "#/entities/PromoFlyer" },
       "description": "Admin-managed promotional copy and downloadable social flyers."
+    },
+    "/studentStudyMeta/{uid}": {
+      "schema": { "$ref": "#/entities/StudentStudyMeta" },
+      "description": "Admin-assigned study duration and study notes per student UID."
     }
   }
 }

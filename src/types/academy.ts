@@ -231,3 +231,11 @@ export interface FlyerShareRecord {
   rewardXp: number;
   sharedAt?: unknown;
 }
+
+export interface StudentStudyMetaRecord {
+  uid: string;
+  studyDuration: string;
+  adminNote: string;
+  updatedBy: string;
+  updatedAt?: unknown;
+}

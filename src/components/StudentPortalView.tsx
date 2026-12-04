@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   Copy,
   Download,
   Gift,
@@ -31,6 +32,7 @@ import {
   FLYER_SHARE_REWARD_XP,
   loadTestDraftsFromCloud,
   subscribeStudentFlyerShares,
+  subscribeStudentStudyMeta,
   subscribeStudentTestAttempts,
 } from '../lib/studentTracking';
 import { playTone } from '../lib/soundFx';
@@ -41,6 +43,7 @@ import type {
   FlyerShareRecord,
   PromoFlyerRecord,
   StudentActivityRecord,
+  StudentStudyMetaRecord,
   TestAttemptRecord,
   TestDraftRecord,
   UserProfile,
@@ -153,6 +156,7 @@ export function StudentPortalView({
   const [attempts, setAttempts] = useState<TestAttemptRecord[]>([]);
   const [cloudDrafts, setCloudDrafts] = useState<TestDraftRecord[]>([]);
   const [activity, setActivity] = useState<StudentActivityRecord | null>(null);
+  const [studyMeta, setStudyMeta] = useState<StudentStudyMetaRecord | null>(null);
   const [cloudShares, setCloudShares] = useState<Record<string, FlyerShareRecord>>({});
   const [localShares, setLocalShares] = useState<Record<string, boolean>>(() =>
     loadLocalShareClaims(studentUid)
@@ -171,12 +175,14 @@ export function StudentPortalView({
       setAttempts([]);
       setCloudDrafts([]);
       setActivity(null);
+      setStudyMeta(null);
       setCloudShares({});
       return;
     }
 
     const unsubAttempts = subscribeStudentTestAttempts(studentUid, setAttempts);
     const unsubShares = subscribeStudentFlyerShares(studentUid, setCloudShares);
+    const unsubStudyMeta = subscribeStudentStudyMeta(studentUid, setStudyMeta);
     const unsubActivity = onSnapshot(
       doc(db, 'studentActivity', studentUid),
       (snap) => {
@@ -196,6 +202,7 @@ export function StudentPortalView({
     return () => {
       unsubAttempts();
       unsubShares();
+      unsubStudyMeta();
       unsubActivity();
     };
   }, [studentUid]);
@@ -431,6 +438,15 @@ export function StudentPortalView({
             </span>
             <span aria-hidden="true">·</span>
             <span>{profile ? `@${profile.username}` : firebaseUser.email}</span>
+            {studyMeta?.studyDuration && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Clock className="w-3.5 h-3.5" />
+                  Study Duration: {studyMeta.studyDuration}
+                </span>
+              </>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
             Welcome back, {displayName}
