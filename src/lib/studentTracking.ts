@@ -23,7 +23,9 @@ import type {
   FlyerTheme,
   ModuleVideoRecord,
   PromoFlyerRecord,
+  StudentSex,
   StudentStudyMetaRecord,
+  TestimonialRecord,
   TestAttemptRecord,
   TestDraftRecord,
   TrackScope,
@@ -655,6 +657,71 @@ export async function claimFlyerShareReward(params: {
   }
 }
 
+export async function compressPassportImageFile(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose a JPG, PNG, or WebP passport photograph.');
+  }
+
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read selected image file.'));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Could not decode image file.'));
+    el.src = dataUrl;
+  });
+
+  const size = 280;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas image processing is unavailable in this browser.');
+  }
+
+  const srcSide = Math.min(img.width, img.height);
+  const srcX = Math.max(0, Math.round((img.width - srcSide) / 2));
+  const srcY = Math.max(0, Math.round((img.height - srcSide) / 2));
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(img, srcX, srcY, srcSide, srcSide, 0, 0, size, size);
+
+  let compressed = canvas.toDataURL('image/jpeg', 0.84);
+  if (compressed.length > 160000) {
+    compressed = canvas.toDataURL('image/jpeg', 0.65);
+  }
+  if (compressed.length > 175000) {
+    throw new Error('Passport image is too large even after compression. Try a smaller photo.');
+  }
+  return compressed;
+}
+
+function normalizeStudyMeta(raw: Record<string, unknown>, fallbackUid: string): StudentStudyMetaRecord {
+  const rawSex = raw.sex;
+  const safeSex: StudentSex =
+    rawSex === 'Male' || rawSex === 'Female' || rawSex === 'Other' ? rawSex : '';
+  return {
+    uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : fallbackUid,
+    fullName: typeof raw.fullName === 'string' ? raw.fullName : '',
+    passportPhotoUrl: typeof raw.passportPhotoUrl === 'string' ? raw.passportPhotoUrl : '',
+    sex: safeSex,
+    dateOfBirth: typeof raw.dateOfBirth === 'string' ? raw.dateOfBirth : '',
+    phone: typeof raw.phone === 'string' ? raw.phone : '',
+    address: typeof raw.address === 'string' ? raw.address : '',
+    studyDuration: typeof raw.studyDuration === 'string' ? raw.studyDuration : '',
+    adminNote: typeof raw.adminNote === 'string' ? raw.adminNote : '',
+    updatedBy: typeof raw.updatedBy === 'string' ? raw.updatedBy : '',
+    updatedAt: raw.updatedAt,
+  };
+}
+
 export function subscribeAllStudentStudyMeta(
   onUpdate: (metaByUid: Record<string, StudentStudyMetaRecord>) => void,
   onError?: (err: unknown) => void
@@ -665,9 +732,10 @@ export function subscribeAllStudentStudyMeta(
     (snap) => {
       const next: Record<string, StudentStudyMetaRecord> = {};
       snap.forEach((docSnap) => {
-        const data = docSnap.data() as StudentStudyMetaRecord;
-        if (data?.uid) {
-          next[data.uid] = data;
+        const raw = docSnap.data() as Record<string, unknown>;
+        const uid = (typeof raw.uid === 'string' && raw.uid) || docSnap.id;
+        if (uid) {
+          next[uid] = normalizeStudyMeta(raw, uid);
         }
       });
       onUpdate(next);
@@ -695,7 +763,11 @@ export function subscribeStudentStudyMeta(
   return onSnapshot(
     doc(db, 'studentStudyMeta', cleanUid),
     (snap) => {
-      onUpdate(snap.exists() ? (snap.data() as StudentStudyMetaRecord) : null);
+      onUpdate(
+        snap.exists()
+          ? normalizeStudyMeta(snap.data() as Record<string, unknown>, cleanUid)
+          : null
+      );
     },
     (err) => {
       if (onError) {
@@ -709,6 +781,12 @@ export function subscribeStudentStudyMeta(
 
 export async function saveStudentStudyMeta(params: {
   uid: string;
+  fullName: string;
+  passportPhotoUrl: string;
+  sex: StudentSex;
+  dateOfBirth: string;
+  phone: string;
+  address: string;
   studyDuration: string;
   adminNote: string;
   adminUid: string;
@@ -717,11 +795,198 @@ export async function saveStudentStudyMeta(params: {
   if (!cleanUid) {
     throw new Error('Invalid student ID.');
   }
+
+  const safeFullName = params.fullName.trim().slice(0, 80);
+  const safePassport = params.passportPhotoUrl.trim().slice(0, 180000);
+  const safeSex: StudentSex =
+    params.sex === 'Male' || params.sex === 'Female' || params.sex === 'Other' ? params.sex : '';
+  const safeDob = params.dateOfBirth.trim().slice(0, 20);
+  const safePhone = params.phone.trim().slice(0, 30);
+  const safeAddress = params.address.trim().slice(0, 200);
+  const safeDuration = params.studyDuration.trim().slice(0, 100);
+  const safeAdminNote = params.adminNote.trim().slice(0, 500);
+
   await setDoc(doc(db, 'studentStudyMeta', cleanUid), {
     uid: cleanUid,
-    studyDuration: params.studyDuration.trim().slice(0, 100),
-    adminNote: params.adminNote.trim().slice(0, 500),
+    fullName: safeFullName,
+    passportPhotoUrl: safePassport,
+    sex: safeSex,
+    dateOfBirth: safeDob,
+    phone: safePhone,
+    address: safeAddress,
+    studyDuration: safeDuration,
+    adminNote: safeAdminNote,
     updatedBy: params.adminUid,
     updatedAt: serverTimestamp(),
   });
+
+  // Sync verified name, passport face, and duration onto an existing testimonial if present
+  try {
+    const testRef = doc(db, 'testimonials', cleanUid);
+    const testSnap = await getDoc(testRef);
+    if (testSnap.exists()) {
+      const prev = testSnap.data() as TestimonialRecord;
+      await updateDoc(testRef, {
+        studentName: safeFullName || prev.studentName,
+        passportPhotoUrl: safePassport,
+        studyDuration: safeDuration || prev.studyDuration || '',
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    console.warn('Could not sync biodata onto testimonial:', err);
+  }
+}
+
+function toTestimonialSortMs(value: unknown): number {
+  if (!value) return 0;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'object') {
+    const obj = value as { toMillis?: () => number; seconds?: number };
+    if (typeof obj.toMillis === 'function') return obj.toMillis();
+    if (typeof obj.seconds === 'number') return obj.seconds * 1000;
+  }
+  return 0;
+}
+
+export function subscribePublishedTestimonials(
+  onUpdate: (testimonials: TestimonialRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(
+    collection(db, 'testimonials'),
+    where('isPublished', '==', true),
+    limit(40)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: TestimonialRecord[] = [];
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as TestimonialRecord;
+        if (data?.uid && data?.quote) {
+          items.push(data);
+        }
+      });
+      items.sort((a, b) => toTestimonialSortMs(b.updatedAt) - toTestimonialSortMs(a.updatedAt));
+      onUpdate(items);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Published testimonials subscription error:', err);
+      }
+    }
+  );
+}
+
+export function subscribeAllTestimonialsAdmin(
+  onUpdate: (byUid: Record<string, TestimonialRecord>) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const q = query(collection(db, 'testimonials'), limit(300));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const next: Record<string, TestimonialRecord> = {};
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as TestimonialRecord;
+        if (data?.uid) {
+          next[data.uid] = data;
+        }
+      });
+      onUpdate(next);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Admin testimonials subscription error:', err);
+      }
+    }
+  );
+}
+
+export function subscribeStudentTestimonial(
+  uid: string,
+  onUpdate: (testimonial: TestimonialRecord | null) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const cleanUid = uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) {
+    onUpdate(null);
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'testimonials', cleanUid),
+    (snap) => {
+      onUpdate(snap.exists() ? (snap.data() as TestimonialRecord) : null);
+    },
+    (err) => {
+      if (onError) {
+        onError(err);
+      } else {
+        console.warn('Student testimonial subscription error:', err);
+      }
+    }
+  );
+}
+
+export async function saveStudentTestimonial(params: {
+  uid: string;
+  studentName: string;
+  passportPhotoUrl: string;
+  courseLabel: string;
+  studyDuration: string;
+  rating: number;
+  quote: string;
+  isPublished: boolean;
+}): Promise<void> {
+  const cleanUid = params.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) throw new Error('Invalid student ID.');
+
+  const safeName = params.studentName.trim().slice(0, 80);
+  const safeQuote = params.quote.trim().slice(0, 500);
+  if (!safeName) throw new Error('Your display name is required.');
+  if (safeQuote.length < 10) {
+    throw new Error('Please write at least 10 characters for your testimonial.');
+  }
+
+  const ref = doc(db, 'testimonials', cleanUid);
+  const existing = await getDoc(ref);
+  const safeRating = Math.max(1, Math.min(5, Math.round(params.rating || 5)));
+
+  if (!existing.exists()) {
+    await setDoc(ref, {
+      uid: cleanUid,
+      studentName: safeName,
+      passportPhotoUrl: (params.passportPhotoUrl || '').trim().slice(0, 180000),
+      courseLabel: (params.courseLabel || 'Course 01 · Computer & MS-Office').trim().slice(0, 120),
+      studyDuration: (params.studyDuration || '').trim().slice(0, 100),
+      rating: safeRating,
+      quote: safeQuote,
+      isPublished: Boolean(params.isPublished),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    await updateDoc(ref, {
+      studentName: safeName,
+      passportPhotoUrl: (params.passportPhotoUrl || '').trim().slice(0, 180000),
+      courseLabel: (params.courseLabel || 'Course 01 · Computer & MS-Office').trim().slice(0, 120),
+      studyDuration: (params.studyDuration || '').trim().slice(0, 100),
+      rating: safeRating,
+      quote: safeQuote,
+      isPublished: Boolean(params.isPublished),
+      updatedAt: serverTimestamp(),
+    });
+  }
+}
+
+export async function deleteStudentTestimonial(uid: string): Promise<void> {
+  const cleanUid = uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) return;
+  await deleteDoc(doc(db, 'testimonials', cleanUid));
 }

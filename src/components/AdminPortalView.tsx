@@ -6,6 +6,7 @@ import {
   BarChart3,
   BookOpen,
   Calendar,
+  Camera,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -20,12 +21,14 @@ import {
   Megaphone,
   MessageCircle,
   Minus,
+  Phone,
   PlaySquare,
   Plus,
   RefreshCw,
   Save,
   Search,
   Shield,
+  Star,
   Target,
   Trash2,
   TrendingDown,
@@ -59,13 +62,17 @@ import {
   resolveFlyerImageSrc,
 } from '../data/promoFlyers';
 import {
+  compressPassportImageFile,
+  deleteStudentTestimonial,
   removeModuleVideo,
   removePromoFlyer,
   saveModuleVideo,
   savePromoFlyer,
   saveStudentStudyMeta,
+  saveStudentTestimonial,
   seedDefaultPromoFlyers,
   subscribeAllStudentStudyMeta,
+  subscribeAllTestimonialsAdmin,
   subscribeModuleVideos,
   subscribePromoFlyers,
   toYouTubeEmbedUrl,
@@ -79,7 +86,9 @@ import type {
   PublicStreak,
   SiteVisitRecord,
   StudentActivityRecord,
+  StudentSex,
   StudentStudyMetaRecord,
+  TestimonialRecord,
   TestAttemptRecord,
   TrackScope,
   UserProfile,
@@ -116,9 +125,16 @@ interface MergedStudentRow {
   learningGoals: string;
   hasFullProfile: boolean;
   visitCount: number;
+  officialFullName: string;
+  passportPhotoUrl: string;
+  sex: StudentSex;
+  dateOfBirth: string;
+  phone: string;
+  address: string;
   studyDuration: string;
   studyAdminNote: string;
   studyDurationUpdatedAtMs: number;
+  testimonial: TestimonialRecord | null;
   joinedAtMs: number;
   lastActiveAtMs: number;
   attempts: TestAttemptRecord[];
@@ -255,12 +271,21 @@ export function AdminPortalView({
   const [studentSearch, setStudentSearch] = useState('');
   const [studentFilter, setStudentFilter] = useState<StudentFilter>('all');
   const [studyMetaByUid, setStudyMetaByUid] = useState<Record<string, StudentStudyMetaRecord>>({});
+  const [testimonialsByUid, setTestimonialsByUid] = useState<Record<string, TestimonialRecord>>({});
   const [selectedProfileUid, setSelectedProfileUid] = useState<string | null>(null);
+  const [fullNameInput, setFullNameInput] = useState('');
+  const [passportInput, setPassportInput] = useState('');
+  const [sexInput, setSexInput] = useState<StudentSex>('');
+  const [dobInput, setDobInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [addressInput, setAddressInput] = useState('');
   const [durationInput, setDurationInput] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState('');
+  const [passportProcessing, setPassportProcessing] = useState(false);
   const [durationSaving, setDurationSaving] = useState(false);
   const [durationNotice, setDurationNotice] = useState('');
   const [durationError, setDurationError] = useState('');
+  const [testimonialModBusy, setTestimonialModBusy] = useState(false);
 
   const [scoreSearch, setScoreSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
@@ -466,6 +491,15 @@ export function AdminPortalView({
       }
     );
 
+    const unsubTestimonials = subscribeAllTestimonialsAdmin(
+      (testMap) => {
+        setTestimonialsByUid(testMap);
+      },
+      (err) => {
+        recordError('testimonials', err);
+      }
+    );
+
     return () => {
       unsubUsers();
       unsubActivity();
@@ -475,6 +509,7 @@ export function AdminPortalView({
       unsubModuleVideos();
       unsubPromoFlyers();
       unsubStudyMeta();
+      unsubTestimonials();
     };
   }, [isAuthorizedAdmin, adminUid]);
 
@@ -575,9 +610,16 @@ export function AdminPortalView({
         learningGoals: u.learningGoals || '',
         hasFullProfile: true,
         visitCount: visitsByUid.get(u.uid)?.count ?? 0,
+        officialFullName: '',
+        passportPhotoUrl: '',
+        sex: '',
+        dateOfBirth: '',
+        phone: '',
+        address: '',
         studyDuration: '',
         studyAdminNote: '',
         studyDurationUpdatedAtMs: 0,
+        testimonial: null,
         joinedAtMs: joinedMs,
         lastActiveAtMs: updatedMs || joinedMs,
         attempts: [],
@@ -647,9 +689,16 @@ export function AdminPortalView({
           learningGoals: '',
           hasFullProfile: false,
           visitCount: visitsByUid.get(act.uid)?.count ?? 0,
+          officialFullName: '',
+          passportPhotoUrl: '',
+          sex: '',
+          dateOfBirth: '',
+          phone: '',
+          address: '',
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          testimonial: null,
           joinedAtMs: actCreatedMs,
           lastActiveAtMs: actLastMs || actCreatedMs,
           attempts: [],
@@ -701,9 +750,16 @@ export function AdminPortalView({
           learningGoals: '',
           hasFullProfile: false,
           visitCount: visitsByUid.get(streak.uid)?.count ?? 0,
+          officialFullName: '',
+          passportPhotoUrl: '',
+          sex: '',
+          dateOfBirth: '',
+          phone: '',
+          address: '',
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          testimonial: null,
           joinedAtMs: streakUpdatedMs,
           lastActiveAtMs: streakUpdatedMs,
           attempts: [],
@@ -774,9 +830,16 @@ export function AdminPortalView({
           learningGoals: '',
           hasFullProfile: false,
           visitCount: visitsByUid.get(uid)?.count ?? 0,
+          officialFullName: '',
+          passportPhotoUrl: '',
+          sex: '',
+          dateOfBirth: '',
+          phone: '',
+          address: '',
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          testimonial: null,
           joinedAtMs: latestMs,
           lastActiveAtMs: latestMs,
           attempts: sorted,
@@ -815,9 +878,16 @@ export function AdminPortalView({
         learningGoals: '',
         hasFullProfile: false,
         visitCount: times.count,
+        officialFullName: '',
+        passportPhotoUrl: '',
+        sex: '',
+        dateOfBirth: '',
+        phone: '',
+        address: '',
         studyDuration: '',
         studyAdminNote: '',
         studyDurationUpdatedAtMs: 0,
+        testimonial: null,
         joinedAtMs: times.firstMs,
         lastActiveAtMs: times.lastMs || times.firstMs,
         attempts: [],
@@ -835,16 +905,26 @@ export function AdminPortalView({
     for (const row of map.values()) {
       const meta = studyMetaByUid[row.uid];
       if (meta) {
+        row.officialFullName = meta.fullName || '';
+        if (meta.fullName) {
+          row.displayName = meta.fullName;
+        }
+        row.passportPhotoUrl = meta.passportPhotoUrl || '';
+        row.sex = meta.sex || '';
+        row.dateOfBirth = meta.dateOfBirth || '';
+        row.phone = meta.phone || '';
+        row.address = meta.address || '';
         row.studyDuration = meta.studyDuration || '';
         row.studyAdminNote = meta.adminNote || '';
         row.studyDurationUpdatedAtMs = toMillis(meta.updatedAt);
       }
+      row.testimonial = testimonialsByUid[row.uid] ?? null;
     }
 
     return Array.from(map.values()).sort(
       (a, b) => b.lastActiveAtMs - a.lastActiveAtMs || b.joinedAtMs - a.joinedAtMs
     );
-  }, [usersList, activitiesList, streaksList, studentAttempts, studentVisits, studyMetaByUid, adminUid]);
+  }, [usersList, activitiesList, streaksList, studentAttempts, studentVisits, studyMetaByUid, testimonialsByUid, adminUid]);
 
   const studentLookupByUid = useMemo(() => {
     const map = new Map<string, MergedStudentRow>();
@@ -1128,10 +1208,34 @@ export function AdminPortalView({
 
   const openStudentProfile = (student: MergedStudentRow) => {
     setSelectedProfileUid(student.uid);
+    setFullNameInput(student.officialFullName || student.displayName || '');
+    setPassportInput(student.passportPhotoUrl || '');
+    setSexInput(student.sex || '');
+    setDobInput(student.dateOfBirth || '');
+    setPhoneInput(student.phone || '');
+    setAddressInput(student.address || '');
     setDurationInput(student.studyDuration || '');
     setAdminNoteInput(student.studyAdminNote || '');
     setDurationNotice('');
     setDurationError('');
+  };
+
+  const handlePassportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPassportProcessing(true);
+    setDurationError('');
+    try {
+      const compressedDataUrl = await compressPassportImageFile(file);
+      setPassportInput(compressedDataUrl);
+    } catch (err) {
+      setDurationError(
+        err instanceof Error ? err.message : 'Could not process passport photo.'
+      );
+    } finally {
+      setPassportProcessing(false);
+    }
   };
 
   const handleSaveStudentStudyDuration = async (e: React.FormEvent) => {
@@ -1143,17 +1247,56 @@ export function AdminPortalView({
     try {
       await saveStudentStudyMeta({
         uid: selectedStudent.uid,
+        fullName: fullNameInput,
+        passportPhotoUrl: passportInput,
+        sex: sexInput,
+        dateOfBirth: dobInput,
+        phone: phoneInput,
+        address: addressInput,
         studyDuration: durationInput,
         adminNote: adminNoteInput,
         adminUid,
       });
-      setDurationNotice(`Saved study duration for ${selectedStudent.displayName}.`);
+      setDurationNotice(
+        `Saved full profile & study duration for ${fullNameInput.trim() || selectedStudent.displayName}.`
+      );
     } catch (err) {
       setDurationError(
-        err instanceof Error ? err.message : 'Failed to save student study duration.'
+        err instanceof Error ? err.message : 'Failed to save student profile details.'
       );
     } finally {
       setDurationSaving(false);
+    }
+  };
+
+  const handleToggleStudentTestimonialPublish = async (
+    student: MergedStudentRow,
+    nextPublished: boolean
+  ) => {
+    if (!student.testimonial) return;
+    setTestimonialModBusy(true);
+    try {
+      await saveStudentTestimonial({
+        uid: student.uid,
+        studentName: student.testimonial.studentName,
+        passportPhotoUrl: student.testimonial.passportPhotoUrl,
+        courseLabel: student.testimonial.courseLabel,
+        studyDuration: student.testimonial.studyDuration,
+        rating: student.testimonial.rating,
+        quote: student.testimonial.quote,
+        isPublished: nextPublished,
+      });
+    } finally {
+      setTestimonialModBusy(false);
+    }
+  };
+
+  const handleDeleteStudentTestimonialAdmin = async (uid: string) => {
+    setTestimonialModBusy(true);
+    try {
+      await deleteStudentTestimonial(uid);
+    } finally {
+      setTestimonialModBusy(false);
     }
   };
 
@@ -1162,6 +1305,11 @@ export function AdminPortalView({
       'Student Name',
       'Username',
       'Email',
+      'Sex',
+      'Date of Birth',
+      'Phone',
+      'Address',
+      'Passport Uploaded',
       'Started / Joined Date',
       'Plan Start Date',
       'Study Duration',
@@ -1178,12 +1326,18 @@ export function AdminPortalView({
       'Current Streak',
       'XP',
       'Learning Goals',
+      'Testimonial Published',
       'Last Active',
     ];
     const rows = mergedStudents.map((s) => [
       s.displayName,
       s.username ? `@${s.username}` : 'Pending',
       s.email,
+      s.sex || '',
+      s.dateOfBirth || '',
+      s.phone || '',
+      s.address || '',
+      s.passportPhotoUrl ? 'Yes' : 'No',
       formatDateShort(s.joinedAtMs),
       s.planStartDate || '—',
       s.studyDuration || 'Not set',
@@ -1200,6 +1354,7 @@ export function AdminPortalView({
       `${s.currentStreak}d`,
       s.xp,
       s.learningGoals || '',
+      s.testimonial ? (s.testimonial.isPublished ? 'Published' : 'Hidden') : 'None',
       formatDateTimeShort(s.lastActiveAtMs),
     ]);
     const csv = [headers, ...rows]
@@ -1837,18 +1992,31 @@ export function AdminPortalView({
                     onClick={() => openStudentProfile(s)}
                     className="w-full py-3 px-2 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-left hover:bg-slate-50 dark:hover:bg-[#080D0B] transition-colors"
                   >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {s.displayName}{' '}
-                        <span className="font-normal text-slate-500 dark:text-slate-400">
-                          {s.username ? `(@${s.username})` : ''}
-                        </span>
-                      </p>
-                      <p className="text-slate-500 dark:text-slate-400 truncate">
-                        {s.email || 'No email'} · {s.currentCourseCode} ·{' '}
-                        {s.testsCount} test{s.testsCount === 1 ? '' : 's'}
-                        {s.studyDuration ? ` · ${s.studyDuration}` : ''}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      {s.passportPhotoUrl ? (
+                        <img
+                          src={s.passportPhotoUrl}
+                          alt={s.displayName}
+                          className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center text-[11px] shrink-0">
+                          {s.displayName.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {s.displayName}{' '}
+                          <span className="font-normal text-slate-500 dark:text-slate-400">
+                            {s.username ? `(@${s.username})` : ''}
+                          </span>
+                        </p>
+                        <p className="text-slate-500 dark:text-slate-400 truncate">
+                          {s.email || 'No email'} · {s.currentCourseCode} ·{' '}
+                          {s.testsCount} test{s.testsCount === 1 ? '' : 's'}
+                          {s.studyDuration ? ` · ${s.studyDuration}` : ''}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 tabular-nums">
                       <div className="text-right">
@@ -1935,14 +2103,28 @@ export function AdminPortalView({
                       className="cursor-pointer hover:bg-slate-50 dark:hover:bg-[#080D0B]/80 transition-colors"
                     >
                       <td className="py-3.5 pr-4 align-top">
-                        <div>
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">
-                            {student.displayName}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {student.username ? `@${student.username}` : 'Handle pending'} ·{' '}
-                            {student.email || 'No email'}
-                          </p>
+                        <div className="flex items-center gap-3">
+                          {student.passportPhotoUrl ? (
+                            <img
+                              src={student.passportPhotoUrl}
+                              alt={student.displayName}
+                              className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center text-[11px] shrink-0">
+                              {student.displayName.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-semibold text-slate-900 dark:text-slate-100">
+                              {student.displayName}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {student.username ? `@${student.username}` : 'Handle pending'} ·{' '}
+                              {student.email || 'No email'}
+                              {student.sex ? ` · ${student.sex}` : ''}
+                            </p>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3.5 pr-4 align-top tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -2894,9 +3076,17 @@ export function AdminPortalView({
             {/* Modal Header */}
             <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#0B110F]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-5 sm:px-7 py-4 flex items-start justify-between gap-4">
               <div className="flex items-start gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-extrabold font-display flex items-center justify-center text-base shrink-0">
-                  {selectedStudent.displayName.slice(0, 2).toUpperCase()}
-                </div>
+                {selectedStudent.passportPhotoUrl ? (
+                  <img
+                    src={selectedStudent.passportPhotoUrl}
+                    alt={selectedStudent.displayName}
+                    className="w-12 h-12 rounded-xl object-cover border border-emerald-500/40 shrink-0"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-extrabold font-display flex items-center justify-center text-base shrink-0">
+                    {selectedStudent.displayName.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-lg sm:text-xl font-extrabold font-display text-slate-900 dark:text-white truncate">
@@ -2905,6 +3095,11 @@ export function AdminPortalView({
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       {TRACK_LABELS[selectedStudent.activeTrack]}
                     </span>
+                    {selectedStudent.sex && (
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        · {selectedStudent.sex}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     <span>
@@ -2915,6 +3110,15 @@ export function AdminPortalView({
                       <Mail className="w-3 h-3" />
                       {selectedStudent.email || 'No email'}
                     </span>
+                    {selectedStudent.phone && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3" />
+                          {selectedStudent.phone}
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-[11px]">ID: {selectedStudent.uid.slice(0, 12)}</span>
                   </div>
@@ -2995,19 +3199,19 @@ export function AdminPortalView({
                 </div>
               </div>
 
-              {/* Admin-Editable Study Duration Card */}
+              {/* Admin-Editable Full Student Biodata, Passport & Study Duration Form */}
               <form
                 onSubmit={handleSaveStudentStudyDuration}
-                className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-5 space-y-4"
+                className="rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-5 space-y-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold font-display flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-emerald-500" />
-                      <span>Duration of Study (Admin Input)</span>
+                      <Camera className="w-4 h-4 text-emerald-500" />
+                      <span>Full Student Biodata, Passport &amp; Study Duration (Admin Input)</span>
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Enter this student&apos;s enrolled training duration and optional cohort/instructor note. Saved securely to Firestore.
+                      Enter this student&apos;s official name, passport photograph, sex, date of birth, contact details, and study duration. Name &amp; passport face automatically appear on any front-page testimonial they write.
                     </p>
                   </div>
                   {selectedStudent.studyDurationUpdatedAtMs > 0 && (
@@ -3017,9 +3221,125 @@ export function AdminPortalView({
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    Study Duration
+                {/* Passport Photo + Name / Sex / DOB */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                  <div className="md:col-span-4 flex flex-col items-center sm:items-start gap-2.5">
+                    <div className="w-28 h-28 rounded-2xl border-2 border-dashed border-emerald-500/40 bg-white dark:bg-[#080D0B] overflow-hidden flex items-center justify-center shrink-0">
+                      {passportInput ? (
+                        <img
+                          src={passportInput}
+                          alt="Student passport preview"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="text-center px-2 space-y-1">
+                          <Camera className="w-6 h-6 text-slate-400 mx-auto" />
+                          <p className="text-[10px] text-slate-400">No passport</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="cursor-pointer min-h-9 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] hover:bg-emerald-400 inline-flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>{passportProcessing ? 'Processing...' : 'Upload Passport'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => void handlePassportFileChange(e)}
+                          className="sr-only"
+                        />
+                      </label>
+                      {passportInput && (
+                        <button
+                          type="button"
+                          onClick={() => setPassportInput('')}
+                          className="min-h-9 px-2.5 py-1.5 rounded-lg border border-rose-500/40 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="sm:col-span-2 space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Official Full Name
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={fullNameInput}
+                        onChange={(e) => setFullNameInput(e.target.value)}
+                        placeholder="Student full name (shown on testimonial & profile)"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Sex
+                      </label>
+                      <select
+                        value={sexInput}
+                        onChange={(e) => setSexInput(e.target.value as StudentSex)}
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      >
+                        <option value="">Not specified</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Date of Birth (DOB)
+                      </label>
+                      <input
+                        type="date"
+                        value={dobInput}
+                        onChange={(e) => setDobInput(e.target.value)}
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Phone Number
+                      </label>
+                      <input
+                        type="tel"
+                        maxLength={30}
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value)}
+                        placeholder="e.g. +234 800 000 0000"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Address / City
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={addressInput}
+                        onChange={(e) => setAddressInput(e.target.value)}
+                        placeholder="Residential address or city"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Duration & Instructor Notes */}
+                <div className="space-y-2 pt-2 border-t border-emerald-500/20">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Duration of Study</span>
                   </label>
                   <input
                     type="text"
@@ -3071,26 +3391,77 @@ export function AdminPortalView({
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="submit"
-                    disabled={durationSaving}
+                    disabled={durationSaving || passportProcessing}
                     className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 flex items-center gap-2 disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{durationSaving ? 'Saving...' : 'Save Study Duration'}</span>
+                    <span>{durationSaving ? 'Saving...' : 'Save Full Student Profile'}</span>
                   </button>
-                  {(durationInput || adminNoteInput) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDurationInput('');
-                        setAdminNoteInput('');
-                      }}
-                      className="min-h-10 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-slate-400"
-                    >
-                      Clear Fields
-                    </button>
-                  )}
                 </div>
               </form>
+
+              {/* Linked Student Testimonial Preview & Moderation */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold font-display flex items-center gap-2">
+                    <Star className="w-4 h-4 text-emerald-500" />
+                    <span>Front-Page Student Testimonial</span>
+                  </h3>
+                  {selectedStudent.testimonial ? (
+                    <span
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        selectedStudent.testimonial.isPublished
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {selectedStudent.testimonial.isPublished ? 'Published on Home' : 'Hidden'}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">Not written yet</span>
+                  )}
+                </div>
+
+                {selectedStudent.testimonial ? (
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#080D0B] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {selectedStudent.testimonial.courseLabel} · {'★'.repeat(selectedStudent.testimonial.rating)}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={testimonialModBusy}
+                          onClick={() =>
+                            void handleToggleStudentTestimonialPublish(
+                              selectedStudent,
+                              !selectedStudent.testimonial!.isPublished
+                            )
+                          }
+                          className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-[11px] font-semibold hover:border-emerald-500"
+                        >
+                          {selectedStudent.testimonial.isPublished ? 'Hide' : 'Publish'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={testimonialModBusy}
+                          onClick={() => void handleDeleteStudentTestimonialAdmin(selectedStudent.uid)}
+                          className="min-h-8 px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-500 text-[11px] font-semibold hover:bg-rose-500/10"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-300 italic leading-relaxed">
+                      &ldquo;{selectedStudent.testimonial.quote}&rdquo;
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    The student can write their own testimonial from their account under <strong>My Portal → Write Testimonial</strong>. Their official name and passport photo saved above will link automatically.
+                  </p>
+                )}
+              </div>
 
               {/* Courses Taking & Student Profile Info */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

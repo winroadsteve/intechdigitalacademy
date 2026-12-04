@@ -232,10 +232,31 @@ export interface FlyerShareRecord {
   sharedAt?: unknown;
 }
 
+export type StudentSex = '' | 'Male' | 'Female' | 'Other';
+
 export interface StudentStudyMetaRecord {
   uid: string;
+  fullName: string;
+  passportPhotoUrl: string;
+  sex: StudentSex;
+  dateOfBirth: string;
+  phone: string;
+  address: string;
   studyDuration: string;
   adminNote: string;
   updatedBy: string;
+  updatedAt?: unknown;
+}
+
+export interface TestimonialRecord {
+  uid: string;
+  studentName: string;
+  passportPhotoUrl: string;
+  courseLabel: string;
+  studyDuration: string;
+  rating: number;
+  quote: string;
+  isPublished: boolean;
+  createdAt?: unknown;
   updatedAt?: unknown;
 }

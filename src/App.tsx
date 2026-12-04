@@ -9,11 +9,13 @@ import {
   Info,
   LayoutDashboard,
   MessageCircle,
+  MessageSquareQuote,
   Moon,
   Search,
   Share2,
   Shield,
   Sparkles,
+  Star,
   Sun,
   ThumbsUp,
   User as UserIcon,
@@ -42,6 +44,7 @@ import {
   loadActiveTestResume,
   recordTestAttempt,
   subscribePromoFlyers,
+  subscribePublishedTestimonials,
   syncStudentActivity,
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
@@ -61,12 +64,16 @@ import type {
   NavTab,
   PromoFlyerRecord,
   SavedSparkState,
+  TestimonialRecord,
   UserProfile,
 } from './types/academy';
 import { CourseWorkspaceView } from './components/CourseWorkspaceView';
 import { AboutView } from './components/AboutView';
 import { AdminPortalView } from './components/AdminPortalView';
-import { StudentPortalView } from './components/StudentPortalView';
+import {
+  StudentPortalView,
+  type StudentPortalSection,
+} from './components/StudentPortalView';
 import { DailySparkModal } from './components/DailySparkModal';
 import { ShareStudioModal } from './components/ShareStudioModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -145,6 +152,9 @@ export default function App() {
   const [publishedFlyers, setPublishedFlyers] = useState<PromoFlyerRecord[]>(() =>
     DEFAULT_PROMO_FLYERS.filter((f) => f.isPublished)
   );
+  const [publishedTestimonials, setPublishedTestimonials] = useState<TestimonialRecord[]>([]);
+  const [portalInitialSection, setPortalInitialSection] =
+    useState<StudentPortalSection>('progress');
 
   const [totalXp, setTotalXp] = useState<number>(() => {
     try {
@@ -268,6 +278,14 @@ export default function App() {
         // Default 2027 flyers fallback
       }
     );
+    return () => unsub();
+  }, []);
+
+  // Listen to published front-page student testimonials
+  useEffect(() => {
+    const unsub = subscribePublishedTestimonials(setPublishedTestimonials, () => {
+      // Non-fatal fallback
+    });
     return () => unsub();
   }, []);
 
@@ -718,7 +736,12 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => {
+                    if (item.id === 'portal') {
+                      setPortalInitialSection('progress');
+                    }
+                    setActiveTab(item.id);
+                  }}
                   className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                     active
                       ? 'border-emerald-500 text-slate-900 dark:text-white'
@@ -1077,6 +1100,142 @@ export default function App() {
                 </article>
               </div>
             </section>
+
+            {/* 4. Student Stories & Testimonials (Written by Students, Linked to Verified Biodata & Passport Photo) */}
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
+                    Student Stories &amp; Testimonials
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Written directly by our students from their own accounts, featuring their official profile name and portrait.
+                  </p>
+                </div>
+
+                {firebaseUser && !isAdminUser ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPortalInitialSection('testimonial');
+                      setActiveTab('portal');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <MessageSquareQuote className="w-3.5 h-3.5" />
+                    <span>Write Your Testimonial</span>
+                  </button>
+                ) : !firebaseUser ? (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('signin')}
+                    className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <MessageSquareQuote className="w-3.5 h-3.5 text-emerald-500" />
+                    <span>Sign In to Write Yours</span>
+                  </button>
+                ) : null}
+              </div>
+
+              {publishedTestimonials.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1 max-w-xl">
+                    <p className="text-sm font-extrabold font-display">
+                      Be the first student to share your experience
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Sign in to your student account and open My Portal to write a testimonial that showcases your verified name, passport face, and course progress.
+                    </p>
+                  </div>
+                  {firebaseUser && !isAdminUser ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPortalInitialSection('testimonial');
+                        setActiveTab('portal');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400"
+                    >
+                      Open Testimonial Editor
+                    </button>
+                  ) : !firebaseUser ? (
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('signin')}
+                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400"
+                    >
+                      Sign In
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {publishedTestimonials.slice(0, 9).map((t) => {
+                    const initials =
+                      t.studentName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p) => p[0]?.toUpperCase() ?? '')
+                        .join('') || 'S';
+
+                    return (
+                      <article
+                        key={t.uid}
+                        className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-5 flex flex-col justify-between gap-4"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-emerald-500/15 overflow-hidden shrink-0 flex items-center justify-center">
+                              {t.passportPhotoUrl ? (
+                                <img
+                                  src={t.passportPhotoUrl}
+                                  alt={`${t.studentName} portrait`}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-sm font-extrabold font-display text-emerald-600 dark:text-emerald-400">
+                                  {initials}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-extrabold font-display truncate">
+                                {t.studentName}
+                              </h3>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                {t.courseLabel}
+                                {t.studyDuration ? ` · ${t.studyDuration}` : ''}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-0.5">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                className={`w-3.5 h-3.5 ${
+                                  s <= t.rating
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-slate-300 dark:text-slate-700'
+                                }`}
+                              />
+                            ))}
+                          </div>
+
+                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            &ldquo;{t.quote}&rdquo;
+                          </p>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
@@ -1113,6 +1272,7 @@ export default function App() {
             profile={profile}
             totalXp={totalXp}
             promoFlyers={publishedFlyers}
+            initialSection={portalInitialSection}
             onAwardXp={(xp) => handleAwardXp(xp)}
             onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
             onOpenModule={openCourseAt}
@@ -1194,7 +1354,10 @@ export default function App() {
         {showStudentPortalNav && (
           <button
             type="button"
-            onClick={() => setActiveTab('portal')}
+            onClick={() => {
+              setPortalInitialSection('progress');
+              setActiveTab('portal');
+            }}
             className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
               activeTab === 'portal' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
             }`}
@@ -1307,6 +1470,7 @@ export default function App() {
           }}
           onOpenStudentPortal={() => {
             setAuthModalOpen(false);
+            setPortalInitialSection('progress');
             setActiveTab('portal');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}

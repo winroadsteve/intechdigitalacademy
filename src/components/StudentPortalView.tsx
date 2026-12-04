@@ -3,18 +3,27 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Calendar,
+  Camera,
   Check,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   Copy,
   Download,
+  Eye,
+  EyeOff,
   Gift,
   GraduationCap,
+  MapPin,
   Megaphone,
   MessageCircle,
+  MessageSquareQuote,
+  Phone,
   PlayCircle,
   Sparkles,
+  Star,
+  Trash2,
   Trophy,
   UserCheck,
 } from 'lucide-react';
@@ -29,10 +38,13 @@ import {
 } from '../data/promoFlyers';
 import {
   claimFlyerShareReward,
+  deleteStudentTestimonial,
   FLYER_SHARE_REWARD_XP,
   loadTestDraftsFromCloud,
+  saveStudentTestimonial,
   subscribeStudentFlyerShares,
   subscribeStudentStudyMeta,
+  subscribeStudentTestimonial,
   subscribeStudentTestAttempts,
 } from '../lib/studentTracking';
 import { playTone } from '../lib/soundFx';
@@ -46,8 +58,11 @@ import type {
   StudentStudyMetaRecord,
   TestAttemptRecord,
   TestDraftRecord,
+  TestimonialRecord,
   UserProfile,
 } from '../types/academy';
+
+export type StudentPortalSection = 'progress' | 'scores' | 'flyers' | 'testimonial';
 
 interface StudentPortalViewProps {
   studentUid: string | null;
@@ -55,6 +70,7 @@ interface StudentPortalViewProps {
   profile: UserProfile | null;
   totalXp: number;
   promoFlyers: PromoFlyerRecord[];
+  initialSection?: StudentPortalSection;
   onAwardXp: (amount: number) => void;
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
   onOpenModule: (
@@ -65,7 +81,7 @@ interface StudentPortalViewProps {
   ) => void;
 }
 
-type PortalTab = 'progress' | 'scores' | 'flyers';
+type PortalTab = StudentPortalSection;
 
 function toMillis(value: unknown): number {
   if (!value) return 0;
@@ -148,15 +164,27 @@ export function StudentPortalView({
   profile,
   totalXp,
   promoFlyers,
+  initialSection = 'progress',
   onAwardXp,
   onOpenAuth,
   onOpenModule,
 }: StudentPortalViewProps) {
-  const [activeTab, setActiveTab] = useState<PortalTab>('progress');
+  const [activeTab, setActiveTab] = useState<PortalTab>(initialSection);
   const [attempts, setAttempts] = useState<TestAttemptRecord[]>([]);
   const [cloudDrafts, setCloudDrafts] = useState<TestDraftRecord[]>([]);
   const [activity, setActivity] = useState<StudentActivityRecord | null>(null);
   const [studyMeta, setStudyMeta] = useState<StudentStudyMetaRecord | null>(null);
+  const [myTestimonial, setMyTestimonial] = useState<TestimonialRecord | null>(null);
+  const [testimonialCourse, setTestimonialCourse] = useState(
+    `${COURSES_CATALOG[0].code} · ${COURSES_CATALOG[0].shortTitle}`
+  );
+  const [testimonialRating, setTestimonialRating] = useState<number>(5);
+  const [testimonialQuote, setTestimonialQuote] = useState('');
+  const [testimonialPublished, setTestimonialPublished] = useState(true);
+  const [savingTestimonial, setSavingTestimonial] = useState(false);
+  const [deletingTestimonial, setDeletingTestimonial] = useState(false);
+  const [testimonialFeedback, setTestimonialFeedback] = useState('');
+  const [testimonialError, setTestimonialError] = useState('');
   const [cloudShares, setCloudShares] = useState<Record<string, FlyerShareRecord>>({});
   const [localShares, setLocalShares] = useState<Record<string, boolean>>(() =>
     loadLocalShareClaims(studentUid)
@@ -165,6 +193,10 @@ export function StudentPortalView({
   const [copiedFlyerId, setCopiedFlyerId] = useState<string | null>(null);
   const [downloadingFlyerId, setDownloadingFlyerId] = useState<string | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialSection);
+  }, [initialSection]);
 
   useEffect(() => {
     setLocalShares(loadLocalShareClaims(studentUid));
@@ -176,6 +208,7 @@ export function StudentPortalView({
       setCloudDrafts([]);
       setActivity(null);
       setStudyMeta(null);
+      setMyTestimonial(null);
       setCloudShares({});
       return;
     }
@@ -183,6 +216,17 @@ export function StudentPortalView({
     const unsubAttempts = subscribeStudentTestAttempts(studentUid, setAttempts);
     const unsubShares = subscribeStudentFlyerShares(studentUid, setCloudShares);
     const unsubStudyMeta = subscribeStudentStudyMeta(studentUid, setStudyMeta);
+    const unsubTestimonial = subscribeStudentTestimonial(studentUid, (docVal) => {
+      setMyTestimonial(docVal);
+      if (docVal) {
+        setTestimonialCourse(
+          docVal.courseLabel || `${COURSES_CATALOG[0].code} · ${COURSES_CATALOG[0].shortTitle}`
+        );
+        setTestimonialRating(docVal.rating || 5);
+        setTestimonialQuote(docVal.quote || '');
+        setTestimonialPublished(Boolean(docVal.isPublished));
+      }
+    });
     const unsubActivity = onSnapshot(
       doc(db, 'studentActivity', studentUid),
       (snap) => {
@@ -203,6 +247,7 @@ export function StudentPortalView({
       unsubAttempts();
       unsubShares();
       unsubStudyMeta();
+      unsubTestimonial();
       unsubActivity();
     };
   }, [studentUid]);
@@ -423,43 +468,138 @@ export function StudentPortalView({
 
   const displayName =
     profile?.displayName || firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Student';
+  const officialName = studyMeta?.fullName?.trim() || displayName;
+  const passportPhotoUrl = studyMeta?.passportPhotoUrl?.trim() || '';
+  const nameInitials = officialName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'S';
+
+  const handleSaveTestimonial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentUid) return;
+    setTestimonialError('');
+    setTestimonialFeedback('');
+    setSavingTestimonial(true);
+    try {
+      await saveStudentTestimonial({
+        uid: studentUid,
+        studentName: officialName,
+        passportPhotoUrl,
+        courseLabel: testimonialCourse,
+        studyDuration: studyMeta?.studyDuration || '',
+        rating: testimonialRating,
+        quote: testimonialQuote,
+        isPublished: testimonialPublished,
+      });
+      playTone('success', false);
+      setTestimonialFeedback(
+        testimonialPublished
+          ? 'Your testimonial is now live on the Academy front page!'
+          : 'Testimonial saved as a private draft.'
+      );
+    } catch (err) {
+      setTestimonialError(err instanceof Error ? err.message : 'Could not save testimonial.');
+    } finally {
+      setSavingTestimonial(false);
+    }
+  };
+
+  const handleDeleteTestimonial = async () => {
+    if (!studentUid) return;
+    setTestimonialError('');
+    setTestimonialFeedback('');
+    setDeletingTestimonial(true);
+    try {
+      await deleteStudentTestimonial(studentUid);
+      setTestimonialQuote('');
+      setTestimonialPublished(true);
+      setTestimonialFeedback('Your testimonial was removed from the front page.');
+    } catch (err) {
+      setTestimonialError(err instanceof Error ? err.message : 'Could not remove testimonial.');
+    } finally {
+      setDeletingTestimonial(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
       <canvas ref={exportCanvasRef} className="hidden" />
 
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
-              <GraduationCap className="w-3.5 h-3.5" />
-              Student Portal
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{profile ? `@${profile.username}` : firebaseUser.email}</span>
-            {studyMeta?.studyDuration && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
-                  <Clock className="w-3.5 h-3.5" />
-                  Study Duration: {studyMeta.studyDuration}
-                </span>
-              </>
+      {/* Header with Official Passport Portrait & Biodata */}
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div className="flex items-start gap-4 min-w-0">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-emerald-500/10 overflow-hidden shrink-0 flex items-center justify-center">
+            {passportPhotoUrl ? (
+              <img
+                src={passportPhotoUrl}
+                alt={`${officialName} passport`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-lg sm:text-xl font-extrabold font-display text-emerald-600 dark:text-emerald-400">
+                {nameInitials}
+              </span>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
-            Welcome back, {displayName}
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Track your full progress, classes taken, test scores, and earn XP rewards when you share academy flyers.
-          </p>
+
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
+                <GraduationCap className="w-3.5 h-3.5" />
+                Student Portal
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{profile ? `@${profile.username}` : firebaseUser.email}</span>
+              {studyMeta?.studyDuration && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                    <Clock className="w-3.5 h-3.5" />
+                    Duration: {studyMeta.studyDuration}
+                  </span>
+                </>
+              )}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight truncate">
+              Welcome back, {officialName}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+              {studyMeta?.sex && <span>Sex: <strong className="text-slate-800 dark:text-slate-200">{studyMeta.sex}</strong></span>}
+              {studyMeta?.dateOfBirth && (
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+                  DOB: <strong className="text-slate-800 dark:text-slate-200">{studyMeta.dateOfBirth}</strong>
+                </span>
+              )}
+              {studyMeta?.phone && (
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-emerald-500" />
+                  {studyMeta.phone}
+                </span>
+              )}
+              {studyMeta?.address && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                  {studyMeta.address}
+                </span>
+              )}
+              {!studyMeta?.fullName && !passportPhotoUrl && (
+                <span className="inline-flex items-center gap-1 text-slate-500">
+                  <Camera className="w-3.5 h-3.5" />
+                  Your official name &amp; passport portrait will appear here once added by your instructor.
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => onOpenModule('course01', COURSES_CATALOG[0].modules[0].id, null, null)}
-          className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
+          className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2 shrink-0"
         >
           <BookOpen className="w-4 h-4" />
           <span>Continue Studying</span>
@@ -586,6 +726,11 @@ export function StudentPortalView({
             id: 'flyers',
             label: `Ad Flyers & Rewards (${metrics.flyersSharedCount}/${flyers.length})`,
             icon: Megaphone,
+          },
+          {
+            id: 'testimonial',
+            label: myTestimonial ? 'My Testimonial (Published)' : 'Write Testimonial',
+            icon: MessageSquareQuote,
           },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -980,6 +1125,250 @@ export function StudentPortalView({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* TAB 4: WRITE TESTIMONIAL (LINKED TO OFFICIAL NAME & PASSPORT FACE ON HOME PAGE) */}
+      {activeTab === 'testimonial' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveTestimonial}
+            className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-5"
+          >
+            <div className="space-y-1">
+              <h2 className="text-base sm:text-lg font-extrabold font-display flex items-center gap-2">
+                <MessageSquareQuote className="w-5 h-5 text-emerald-500" />
+                <span>Share Your Academy Testimonial</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Write your honest review from your own account. Your official name and passport face from your academy profile appear alongside your story on the Home page.
+              </p>
+            </div>
+
+            {/* Verified Identity Strip */}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-3.5 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-emerald-500/10 overflow-hidden shrink-0 flex items-center justify-center">
+                {passportPhotoUrl ? (
+                  <img
+                    src={passportPhotoUrl}
+                    alt={`${officialName} passport`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-extrabold font-display text-emerald-600 dark:text-emerald-400">
+                    {nameInitials}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold truncate">{officialName}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {passportPhotoUrl
+                    ? 'Verified Passport Portrait & Name linked from Academy Admin'
+                    : 'Passport photo will appear once uploaded by your Academy Admin'}
+                  {studyMeta?.studyDuration ? ` · ${studyMeta.studyDuration}` : ''}
+                </p>
+              </div>
+            </div>
+
+            {testimonialFeedback && (
+              <div
+                role="status"
+                className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{testimonialFeedback}</span>
+              </div>
+            )}
+
+            {testimonialError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-700 dark:text-rose-300"
+              >
+                {testimonialError}
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Course Taken
+                </span>
+                <select
+                  value={testimonialCourse}
+                  onChange={(e) => setTestimonialCourse(e.target.value)}
+                  className="w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                >
+                  {COURSES_CATALOG.map((c) => {
+                    const label = `${c.code} · ${c.shortTitle}`;
+                    return (
+                      <option key={c.id} value={label}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                  <option value="Full Digital Skills Track">Full Digital Skills Track</option>
+                </select>
+              </label>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                  Your Rating
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((starVal) => {
+                    const filled = starVal <= testimonialRating;
+                    return (
+                      <button
+                        key={starVal}
+                        type="button"
+                        onClick={() => setTestimonialRating(starVal)}
+                        aria-label={`Rate ${starVal} star${starVal === 1 ? '' : 's'}`}
+                        className="p-1.5 rounded-lg hover:bg-emerald-500/10 transition-colors"
+                      >
+                        <Star
+                          className={`w-6 h-6 ${
+                            filled
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-300 dark:text-slate-700'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                  <span className="text-xs font-semibold text-slate-500 ml-2 tabular-nums">
+                    {testimonialRating}/5 Stars
+                  </span>
+                </div>
+              </div>
+
+              <label className="block space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700 dark:text-slate-300">
+                    Your Experience &amp; Story
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                    {testimonialQuote.trim().length}/500
+                  </span>
+                </div>
+                <textarea
+                  rows={4}
+                  maxLength={500}
+                  value={testimonialQuote}
+                  onChange={(e) => setTestimonialQuote(e.target.value)}
+                  placeholder="How has Intech Digital Academy helped your skills, confidence, or projects?"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] p-3.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-emerald-500"
+                />
+              </label>
+
+              <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={testimonialPublished}
+                  onChange={(e) => setTestimonialPublished(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-500 rounded"
+                />
+                <span>Show my testimonial on the Academy Front Page</span>
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="submit"
+                disabled={savingTestimonial}
+                className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {testimonialPublished ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+                <span>
+                  {savingTestimonial
+                    ? 'Saving...'
+                    : testimonialPublished
+                      ? 'Save & Publish Testimonial'
+                      : 'Save Private Draft'}
+                </span>
+              </button>
+
+              {myTestimonial && (
+                <button
+                  type="button"
+                  disabled={deletingTestimonial}
+                  onClick={() => void handleDeleteTestimonial()}
+                  className="min-h-10 px-4 py-2 rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold text-xs hover:bg-rose-500/10 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deletingTestimonial ? 'Removing...' : 'Remove'}</span>
+                </button>
+              )}
+            </div>
+          </form>
+
+          {/* Live Front-Page Preview */}
+          <aside className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Front Page Card Preview
+              </p>
+              <span
+                className={`text-[11px] font-bold ${
+                  testimonialPublished
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-500'
+                }`}
+              >
+                {testimonialPublished ? 'Visible on Home Page' : 'Hidden Draft'}
+              </span>
+            </div>
+
+            <article className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-emerald-500/15 overflow-hidden shrink-0 flex items-center justify-center">
+                  {passportPhotoUrl ? (
+                    <img
+                      src={passportPhotoUrl}
+                      alt={officialName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-sm font-extrabold font-display text-emerald-600 dark:text-emerald-400">
+                      {nameInitials}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold font-display truncate">{officialName}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {testimonialCourse}
+                    {studyMeta?.studyDuration ? ` · ${studyMeta.studyDuration}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-0.5">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    className={`w-3.5 h-3.5 ${
+                      s <= testimonialRating
+                        ? 'fill-amber-400 text-amber-400'
+                        : 'text-slate-300 dark:text-slate-700'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                &ldquo;
+                {testimonialQuote.trim() ||
+                  'Write your review on the left to preview how your name, passport photo, and story appear to visitors.'}
+                &rdquo;
+              </p>
+            </article>
+          </aside>
         </div>
       )}
     </div>

@@ -848,13 +848,37 @@
     },
     "StudentStudyMeta": {
       "title": "StudentStudyMeta",
-      "description": "Admin-managed study duration and instructor study notes for an individual student.",
+      "description": "Admin-managed full student biodata, passport photo, study duration, and instructor notes.",
       "type": "object",
       "properties": {
         "uid": {
           "type": "string",
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "passportPhotoUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "sex": {
+          "type": "string",
+          "enum": ["", "Male", "Female", "Other"]
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
         },
         "studyDuration": {
           "type": "string",
@@ -874,7 +898,79 @@
           "format": "date-time"
         }
       },
-      "required": ["uid", "studyDuration", "adminNote", "updatedBy", "updatedAt"]
+      "required": [
+        "uid",
+        "fullName",
+        "passportPhotoUrl",
+        "sex",
+        "dateOfBirth",
+        "phone",
+        "address",
+        "studyDuration",
+        "adminNote",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Student-written public front-page testimonial linked with their name and passport photo.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "passportPhotoUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "courseLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "studyDuration": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "studentName",
+        "passportPhotoUrl",
+        "courseLabel",
+        "studyDuration",
+        "rating",
+        "quote",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -952,7 +1048,11 @@
     },
     "/studentStudyMeta/{uid}": {
       "schema": { "$ref": "#/entities/StudentStudyMeta" },
-      "description": "Admin-assigned study duration and study notes per student UID."
+      "description": "Admin-assigned biodata, passport photo, study duration, and notes per student UID."
+    },
+    "/testimonials/{uid}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Student-written front-page testimonials linked with their name and passport face."
     }
   }
 }
