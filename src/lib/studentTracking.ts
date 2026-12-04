@@ -23,6 +23,7 @@ import type {
   FlyerTheme,
   ModuleVideoRecord,
   PromoFlyerRecord,
+  ReceiptStatus,
   StudentSex,
   StudentStudyMetaRecord,
   TestimonialRecord,
@@ -703,10 +704,29 @@ export async function compressPassportImageFile(file: File): Promise<string> {
   return compressed;
 }
 
+export function formatNaira(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+  return `₦${safe.toLocaleString('en-NG')}`;
+}
+
+export function generateReceiptNumber(uid: string): string {
+  const year = new Date().getFullYear();
+  const suffix = (uid.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'STDN');
+  const seq = String(Date.now()).slice(-4);
+  return `IDA-${year}-${suffix}-${seq}`;
+}
+
 function normalizeStudyMeta(raw: Record<string, unknown>, fallbackUid: string): StudentStudyMetaRecord {
   const rawSex = raw.sex;
   const safeSex: StudentSex =
     rawSex === 'Male' || rawSex === 'Female' || rawSex === 'Other' ? rawSex : '';
+  const rawReceiptStatus = raw.receiptStatus;
+  const safeReceiptStatus: ReceiptStatus =
+    rawReceiptStatus === 'processed' ? 'processed' : 'pending';
+  const rawAmount = typeof raw.amountPaidNaira === 'number' && Number.isFinite(raw.amountPaidNaira)
+    ? Math.max(0, Math.min(100000000, Math.round(raw.amountPaidNaira)))
+    : 0;
+
   return {
     uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : fallbackUid,
     fullName: typeof raw.fullName === 'string' ? raw.fullName : '',
@@ -717,6 +737,13 @@ function normalizeStudyMeta(raw: Record<string, unknown>, fallbackUid: string): 
     address: typeof raw.address === 'string' ? raw.address : '',
     studyDuration: typeof raw.studyDuration === 'string' ? raw.studyDuration : '',
     adminNote: typeof raw.adminNote === 'string' ? raw.adminNote : '',
+    amountPaidNaira: rawAmount,
+    receiptNumber: typeof raw.receiptNumber === 'string' ? raw.receiptNumber : '',
+    paymentCourse: typeof raw.paymentCourse === 'string' ? raw.paymentCourse : '',
+    paymentMethod: typeof raw.paymentMethod === 'string' ? raw.paymentMethod : '',
+    paymentDate: typeof raw.paymentDate === 'string' ? raw.paymentDate : '',
+    receiptStatus: safeReceiptStatus,
+    receiptNote: typeof raw.receiptNote === 'string' ? raw.receiptNote : '',
     updatedBy: typeof raw.updatedBy === 'string' ? raw.updatedBy : '',
     updatedAt: raw.updatedAt,
   };
@@ -789,6 +816,13 @@ export async function saveStudentStudyMeta(params: {
   address: string;
   studyDuration: string;
   adminNote: string;
+  amountPaidNaira: number;
+  receiptNumber: string;
+  paymentCourse: string;
+  paymentMethod: string;
+  paymentDate: string;
+  receiptStatus: ReceiptStatus;
+  receiptNote: string;
   adminUid: string;
 }): Promise<void> {
   const cleanUid = params.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
@@ -805,6 +839,20 @@ export async function saveStudentStudyMeta(params: {
   const safeAddress = params.address.trim().slice(0, 200);
   const safeDuration = params.studyDuration.trim().slice(0, 100);
   const safeAdminNote = params.adminNote.trim().slice(0, 500);
+  const safeAmount = Number.isFinite(params.amountPaidNaira)
+    ? Math.max(0, Math.min(100000000, Math.round(params.amountPaidNaira)))
+    : 0;
+  const safeReceiptStatus: ReceiptStatus =
+    params.receiptStatus === 'processed' ? 'processed' : 'pending';
+  const safeReceiptNo =
+    params.receiptNumber.trim().slice(0, 60) ||
+    (safeReceiptStatus === 'processed' ? generateReceiptNumber(cleanUid) : '');
+  const safePaymentCourse = params.paymentCourse.trim().slice(0, 140);
+  const safePaymentMethod = params.paymentMethod.trim().slice(0, 60);
+  const safePaymentDate =
+    params.paymentDate.trim().slice(0, 32) ||
+    (safeReceiptStatus === 'processed' ? new Date().toISOString().slice(0, 10) : '');
+  const safeReceiptNote = params.receiptNote.trim().slice(0, 300);
 
   await setDoc(doc(db, 'studentStudyMeta', cleanUid), {
     uid: cleanUid,
@@ -816,6 +864,13 @@ export async function saveStudentStudyMeta(params: {
     address: safeAddress,
     studyDuration: safeDuration,
     adminNote: safeAdminNote,
+    amountPaidNaira: safeAmount,
+    receiptNumber: safeReceiptNo,
+    paymentCourse: safePaymentCourse,
+    paymentMethod: safePaymentMethod,
+    paymentDate: safePaymentDate,
+    receiptStatus: safeReceiptStatus,
+    receiptNote: safeReceiptNote,
     updatedBy: params.adminUid,
     updatedAt: serverTimestamp(),
   });

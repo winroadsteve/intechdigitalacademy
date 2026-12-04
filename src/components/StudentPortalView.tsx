@@ -21,6 +21,8 @@ import {
   MessageSquareQuote,
   Phone,
   PlayCircle,
+  Printer,
+  Receipt,
   Sparkles,
   Star,
   Trash2,
@@ -40,6 +42,7 @@ import {
   claimFlyerShareReward,
   deleteStudentTestimonial,
   FLYER_SHARE_REWARD_XP,
+  formatNaira,
   loadTestDraftsFromCloud,
   saveStudentTestimonial,
   subscribeStudentFlyerShares,
@@ -47,6 +50,11 @@ import {
   subscribeStudentTestimonial,
   subscribeStudentTestAttempts,
 } from '../lib/studentTracking';
+import {
+  downloadPrintableReceiptPng,
+  type PrintableReceiptData,
+} from '../lib/receiptGenerator';
+import { ReceiptPreviewModal } from './ReceiptPreviewModal';
 import { playTone } from '../lib/soundFx';
 import type {
   CourseCatalogItem,
@@ -192,6 +200,8 @@ export function StudentPortalView({
   const [rewardBanner, setRewardBanner] = useState('');
   const [copiedFlyerId, setCopiedFlyerId] = useState<string | null>(null);
   const [downloadingFlyerId, setDownloadingFlyerId] = useState<string | null>(null);
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -507,6 +517,36 @@ export function StudentPortalView({
     }
   };
 
+  const amountPaidNaira = studyMeta?.amountPaidNaira ?? 0;
+  const isReceiptProcessed =
+    studyMeta?.receiptStatus === 'processed' && amountPaidNaira > 0;
+
+  const printableReceiptData: PrintableReceiptData = {
+    studentName: officialName,
+    studentEmail: firebaseUser.email || '',
+    studentUsername: profile?.username || '',
+    passportPhotoUrl,
+    phone: studyMeta?.phone || '',
+    studyDuration: studyMeta?.studyDuration || '',
+    amountPaidNaira,
+    receiptNumber: studyMeta?.receiptNumber || '',
+    paymentCourse: studyMeta?.paymentCourse || 'Digital Skills Training Program',
+    paymentMethod: studyMeta?.paymentMethod || 'Bank Transfer',
+    paymentDate: studyMeta?.paymentDate || '',
+    receiptStatus: studyMeta?.receiptStatus || 'pending',
+    receiptNote: studyMeta?.receiptNote || '',
+  };
+
+  const handleDownloadStudentReceipt = async () => {
+    if (!isReceiptProcessed) return;
+    setDownloadingReceipt(true);
+    try {
+      await downloadPrintableReceiptPng(printableReceiptData);
+    } finally {
+      setDownloadingReceipt(false);
+    }
+  };
+
   const handleDeleteTestimonial = async () => {
     if (!studentUid) return;
     setTestimonialError('');
@@ -706,6 +746,71 @@ export function StudentPortalView({
           <p className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
             {metrics.flyersSharedCount} / {flyers.length} flyers shared (+{FLYER_SHARE_REWARD_XP} XP each)
           </p>
+        </div>
+      </section>
+
+      {/* Tuition Paid (₦) & Printable Receipt Banner */}
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
+              <Receipt className="w-4 h-4" />
+              Tuition &amp; Payment Status
+            </span>
+            {studyMeta?.receiptNumber && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono">{studyMeta.receiptNumber}</span>
+              </>
+            )}
+            {studyMeta?.paymentDate && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{studyMeta.paymentDate}</span>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums text-slate-900 dark:text-white">
+              {formatNaira(amountPaidNaira)}
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {isReceiptProcessed
+                ? `Processed (${studyMeta?.paymentMethod || 'Bank Transfer'}) · ${studyMeta?.paymentCourse || 'Digital Skills Program'}`
+                : amountPaidNaira > 0
+                  ? 'Recorded · Receipt awaiting admin processing before download'
+                  : 'No payment receipt processed yet by Academy Admin'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {isReceiptProcessed ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setReceiptModalOpen(true)}
+                className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5 text-emerald-500" />
+                <span>View / Print Receipt</span>
+              </button>
+              <button
+                type="button"
+                disabled={downloadingReceipt}
+                onClick={() => void handleDownloadStudentReceipt()}
+                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{downloadingReceipt ? 'Preparing...' : 'Download Receipt'}</span>
+              </button>
+            </>
+          ) : (
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {amountPaidNaira > 0 ? 'Receipt Pending Admin' : 'Awaiting Payment Record'}
+            </span>
+          )}
         </div>
       </section>
 
@@ -1370,6 +1475,13 @@ export function StudentPortalView({
             </article>
           </aside>
         </div>
+      )}
+
+      {receiptModalOpen && isReceiptProcessed && (
+        <ReceiptPreviewModal
+          receipt={printableReceiptData}
+          onClose={() => setReceiptModalOpen(false)}
+        />
       )}
     </div>
   );

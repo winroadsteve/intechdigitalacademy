@@ -20,10 +20,13 @@ import {
   Mail,
   Megaphone,
   MessageCircle,
+  MessageSquareQuote,
   Minus,
   Phone,
   PlaySquare,
   Plus,
+  Printer,
+  Receipt,
   RefreshCw,
   Save,
   Search,
@@ -62,8 +65,14 @@ import {
   resolveFlyerImageSrc,
 } from '../data/promoFlyers';
 import {
+  downloadPrintableReceiptPng,
+  type PrintableReceiptData,
+} from '../lib/receiptGenerator';
+import {
   compressPassportImageFile,
   deleteStudentTestimonial,
+  formatNaira,
+  generateReceiptNumber,
   removeModuleVideo,
   removePromoFlyer,
   saveModuleVideo,
@@ -77,6 +86,7 @@ import {
   subscribePromoFlyers,
   toYouTubeEmbedUrl,
 } from '../lib/studentTracking';
+import { ReceiptPreviewModal } from './ReceiptPreviewModal';
 import type {
   AppConfig,
   CourseCatalogItem,
@@ -84,6 +94,7 @@ import type {
   ModuleVideoRecord,
   PromoFlyerRecord,
   PublicStreak,
+  ReceiptStatus,
   SiteVisitRecord,
   StudentActivityRecord,
   StudentSex,
@@ -102,7 +113,14 @@ interface AdminPortalViewProps {
   onConfigSaved: (next: AppConfig) => void;
 }
 
-type AdminSectionTab = 'overview' | 'students' | 'scores' | 'videos' | 'flyers' | 'traffic';
+type AdminSectionTab =
+  | 'overview'
+  | 'students'
+  | 'scores'
+  | 'testimonials'
+  | 'videos'
+  | 'flyers'
+  | 'traffic';
 type StudentFilter = 'all' | 'new7d' | 'active7d' | 'tested';
 
 interface MergedStudentRow {
@@ -134,6 +152,13 @@ interface MergedStudentRow {
   studyDuration: string;
   studyAdminNote: string;
   studyDurationUpdatedAtMs: number;
+  amountPaidNaira: number;
+  receiptNumber: string;
+  paymentCourse: string;
+  paymentMethod: string;
+  paymentDate: string;
+  receiptStatus: ReceiptStatus;
+  receiptNote: string;
   testimonial: TestimonialRecord | null;
   joinedAtMs: number;
   lastActiveAtMs: number;
@@ -281,11 +306,26 @@ export function AdminPortalView({
   const [addressInput, setAddressInput] = useState('');
   const [durationInput, setDurationInput] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState('');
+  const [amountPaidInput, setAmountPaidInput] = useState('0');
+  const [receiptNumberInput, setReceiptNumberInput] = useState('');
+  const [paymentCourseInput, setPaymentCourseInput] = useState('');
+  const [paymentMethodInput, setPaymentMethodInput] = useState('Bank Transfer');
+  const [paymentDateInput, setPaymentDateInput] = useState('');
+  const [receiptStatusInput, setReceiptStatusInput] = useState<ReceiptStatus>('pending');
+  const [receiptNoteInput, setReceiptNoteInput] = useState('');
+  const [adminReceiptPreviewOpen, setAdminReceiptPreviewOpen] = useState(false);
   const [passportProcessing, setPassportProcessing] = useState(false);
   const [durationSaving, setDurationSaving] = useState(false);
   const [durationNotice, setDurationNotice] = useState('');
   const [durationError, setDurationError] = useState('');
   const [testimonialModBusy, setTestimonialModBusy] = useState(false);
+  const [testimonialSearch, setTestimonialSearch] = useState('');
+  const [testimonialStatusFilter, setTestimonialStatusFilter] = useState<
+    'all' | 'published' | 'hidden'
+  >('all');
+  const [confirmDeleteTestimonialUid, setConfirmDeleteTestimonialUid] = useState<string | null>(
+    null
+  );
 
   const [scoreSearch, setScoreSearch] = useState('');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
@@ -619,6 +659,13 @@ export function AdminPortalView({
         studyDuration: '',
         studyAdminNote: '',
         studyDurationUpdatedAtMs: 0,
+        amountPaidNaira: 0,
+        receiptNumber: '',
+        paymentCourse: '',
+        paymentMethod: '',
+        paymentDate: '',
+        receiptStatus: 'pending',
+        receiptNote: '',
         testimonial: null,
         joinedAtMs: joinedMs,
         lastActiveAtMs: updatedMs || joinedMs,
@@ -698,6 +745,13 @@ export function AdminPortalView({
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          amountPaidNaira: 0,
+          receiptNumber: '',
+          paymentCourse: '',
+          paymentMethod: '',
+          paymentDate: '',
+          receiptStatus: 'pending',
+          receiptNote: '',
           testimonial: null,
           joinedAtMs: actCreatedMs,
           lastActiveAtMs: actLastMs || actCreatedMs,
@@ -759,6 +813,13 @@ export function AdminPortalView({
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          amountPaidNaira: 0,
+          receiptNumber: '',
+          paymentCourse: '',
+          paymentMethod: '',
+          paymentDate: '',
+          receiptStatus: 'pending',
+          receiptNote: '',
           testimonial: null,
           joinedAtMs: streakUpdatedMs,
           lastActiveAtMs: streakUpdatedMs,
@@ -839,6 +900,13 @@ export function AdminPortalView({
           studyDuration: '',
           studyAdminNote: '',
           studyDurationUpdatedAtMs: 0,
+          amountPaidNaira: 0,
+          receiptNumber: '',
+          paymentCourse: '',
+          paymentMethod: '',
+          paymentDate: '',
+          receiptStatus: 'pending',
+          receiptNote: '',
           testimonial: null,
           joinedAtMs: latestMs,
           lastActiveAtMs: latestMs,
@@ -887,6 +955,13 @@ export function AdminPortalView({
         studyDuration: '',
         studyAdminNote: '',
         studyDurationUpdatedAtMs: 0,
+        amountPaidNaira: 0,
+        receiptNumber: '',
+        paymentCourse: '',
+        paymentMethod: '',
+        paymentDate: '',
+        receiptStatus: 'pending',
+        receiptNote: '',
         testimonial: null,
         joinedAtMs: times.firstMs,
         lastActiveAtMs: times.lastMs || times.firstMs,
@@ -917,6 +992,13 @@ export function AdminPortalView({
         row.studyDuration = meta.studyDuration || '';
         row.studyAdminNote = meta.adminNote || '';
         row.studyDurationUpdatedAtMs = toMillis(meta.updatedAt);
+        row.amountPaidNaira = meta.amountPaidNaira ?? 0;
+        row.receiptNumber = meta.receiptNumber || '';
+        row.paymentCourse = meta.paymentCourse || '';
+        row.paymentMethod = meta.paymentMethod || '';
+        row.paymentDate = meta.paymentDate || '';
+        row.receiptStatus = meta.receiptStatus || 'pending';
+        row.receiptNote = meta.receiptNote || '';
       }
       row.testimonial = testimonialsByUid[row.uid] ?? null;
     }
@@ -931,6 +1013,24 @@ export function AdminPortalView({
     for (const s of mergedStudents) map.set(s.uid, s);
     return map;
   }, [mergedStudents]);
+
+  const allTestimonialsList = useMemo(() => {
+    return Object.values(testimonialsByUid).sort(
+      (a, b) => toMillis(b.updatedAt) - toMillis(a.updatedAt)
+    );
+  }, [testimonialsByUid]);
+
+  const filteredTestimonials = useMemo(() => {
+    const q = testimonialSearch.trim().toLowerCase();
+    return allTestimonialsList.filter((t) => {
+      if (testimonialStatusFilter === 'published' && !t.isPublished) return false;
+      if (testimonialStatusFilter === 'hidden' && t.isPublished) return false;
+      if (!q) return true;
+      const linked = studentLookupByUid.get(t.uid);
+      const hay = `${t.studentName} ${t.courseLabel} ${t.quote} ${linked?.email ?? ''} ${linked?.username ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [allTestimonialsList, testimonialSearch, testimonialStatusFilter, studentLookupByUid]);
 
   const selectedStudent = useMemo(
     () => (selectedProfileUid ? studentLookupByUid.get(selectedProfileUid) ?? null : null),
@@ -1216,6 +1316,16 @@ export function AdminPortalView({
     setAddressInput(student.address || '');
     setDurationInput(student.studyDuration || '');
     setAdminNoteInput(student.studyAdminNote || '');
+    setAmountPaidInput(String(student.amountPaidNaira || 0));
+    setReceiptNumberInput(student.receiptNumber || '');
+    setPaymentCourseInput(
+      student.paymentCourse || `${student.currentCourseCode} · ${student.currentCourseTitle}`
+    );
+    setPaymentMethodInput(student.paymentMethod || 'Bank Transfer');
+    setPaymentDateInput(student.paymentDate || new Date().toISOString().slice(0, 10));
+    setReceiptStatusInput(student.receiptStatus || 'pending');
+    setReceiptNoteInput(student.receiptNote || '');
+    setAdminReceiptPreviewOpen(false);
     setDurationNotice('');
     setDurationError('');
   };
@@ -1238,12 +1348,23 @@ export function AdminPortalView({
     }
   };
 
-  const handleSaveStudentStudyDuration = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persistStudentProfile = async (overrideReceiptStatus?: ReceiptStatus) => {
     if (!selectedStudent || !adminUid) return;
     setDurationSaving(true);
     setDurationNotice('');
     setDurationError('');
+    const parsedAmount = Math.max(
+      0,
+      Math.min(100000000, Math.round(Number(amountPaidInput.replace(/[^0-9.]/g, '')) || 0))
+    );
+    const nextReceiptStatus = overrideReceiptStatus ?? receiptStatusInput;
+    const resolvedReceiptNo =
+      receiptNumberInput.trim() ||
+      (nextReceiptStatus === 'processed' ? generateReceiptNumber(selectedStudent.uid) : '');
+    const resolvedPayDate =
+      paymentDateInput.trim() ||
+      (nextReceiptStatus === 'processed' ? new Date().toISOString().slice(0, 10) : '');
+
     try {
       await saveStudentStudyMeta({
         uid: selectedStudent.uid,
@@ -1255,10 +1376,27 @@ export function AdminPortalView({
         address: addressInput,
         studyDuration: durationInput,
         adminNote: adminNoteInput,
+        amountPaidNaira: parsedAmount,
+        receiptNumber: resolvedReceiptNo,
+        paymentCourse: paymentCourseInput,
+        paymentMethod: paymentMethodInput,
+        paymentDate: resolvedPayDate,
+        receiptStatus: nextReceiptStatus,
+        receiptNote: receiptNoteInput,
         adminUid,
       });
+      setReceiptStatusInput(nextReceiptStatus);
+      setReceiptNumberInput(resolvedReceiptNo);
+      setPaymentDateInput(resolvedPayDate);
+      setAmountPaidInput(String(parsedAmount));
       setDurationNotice(
-        `Saved full profile & study duration for ${fullNameInput.trim() || selectedStudent.displayName}.`
+        nextReceiptStatus === 'processed'
+          ? `Saved profile & processed printable receipt (${resolvedReceiptNo}) for ${
+              fullNameInput.trim() || selectedStudent.displayName
+            }.`
+          : `Saved full profile & payment record for ${
+              fullNameInput.trim() || selectedStudent.displayName
+            }.`
       );
     } catch (err) {
       setDurationError(
@@ -1269,21 +1407,25 @@ export function AdminPortalView({
     }
   };
 
-  const handleToggleStudentTestimonialPublish = async (
-    student: MergedStudentRow,
+  const handleSaveStudentStudyDuration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await persistStudentProfile();
+  };
+
+  const handleToggleTestimonialPublishRecord = async (
+    t: TestimonialRecord,
     nextPublished: boolean
   ) => {
-    if (!student.testimonial) return;
     setTestimonialModBusy(true);
     try {
       await saveStudentTestimonial({
-        uid: student.uid,
-        studentName: student.testimonial.studentName,
-        passportPhotoUrl: student.testimonial.passportPhotoUrl,
-        courseLabel: student.testimonial.courseLabel,
-        studyDuration: student.testimonial.studyDuration,
-        rating: student.testimonial.rating,
-        quote: student.testimonial.quote,
+        uid: t.uid,
+        studentName: t.studentName,
+        passportPhotoUrl: t.passportPhotoUrl,
+        courseLabel: t.courseLabel,
+        studyDuration: t.studyDuration,
+        rating: t.rating,
+        quote: t.quote,
         isPublished: nextPublished,
       });
     } finally {
@@ -1291,10 +1433,19 @@ export function AdminPortalView({
     }
   };
 
+  const handleToggleStudentTestimonialPublish = async (
+    student: MergedStudentRow,
+    nextPublished: boolean
+  ) => {
+    if (!student.testimonial) return;
+    await handleToggleTestimonialPublishRecord(student.testimonial, nextPublished);
+  };
+
   const handleDeleteStudentTestimonialAdmin = async (uid: string) => {
     setTestimonialModBusy(true);
     try {
       await deleteStudentTestimonial(uid);
+      setConfirmDeleteTestimonialUid((prev) => (prev === uid ? null : prev));
     } finally {
       setTestimonialModBusy(false);
     }
@@ -1313,6 +1464,9 @@ export function AdminPortalView({
       'Started / Joined Date',
       'Plan Start Date',
       'Study Duration',
+      'Amount Paid (NGN)',
+      'Receipt Status',
+      'Receipt Number',
       'Admin Study Note',
       'Active Track',
       'Current Course',
@@ -1341,6 +1495,9 @@ export function AdminPortalView({
       formatDateShort(s.joinedAtMs),
       s.planStartDate || '—',
       s.studyDuration || 'Not set',
+      s.amountPaidNaira || 0,
+      s.receiptStatus === 'processed' ? 'Processed' : 'Pending',
+      s.receiptNumber || '',
       s.studyAdminNote || '',
       TRACK_LABELS[s.activeTrack],
       s.currentCourseTitle,
@@ -1650,6 +1807,11 @@ export function AdminPortalView({
             id: 'scores',
             label: `Test Scores (${studentAttempts.length})`,
             icon: Award,
+          },
+          {
+            id: 'testimonials',
+            label: `Testimonials (${allTestimonialsList.length})`,
+            icon: MessageSquareQuote,
           },
           {
             id: 'videos',
@@ -2089,6 +2251,7 @@ export function AdminPortalView({
                     <th className="py-3 pr-4 font-semibold">Student</th>
                     <th className="py-3 pr-4 font-semibold">Started</th>
                     <th className="py-3 pr-4 font-semibold">Study Duration</th>
+                    <th className="py-3 pr-4 font-semibold">Paid (₦) &amp; Receipt</th>
                     <th className="py-3 pr-4 font-semibold">Courses Taking</th>
                     <th className="py-3 pr-4 font-semibold">Tests &amp; Scores</th>
                     <th className="py-3 pr-4 font-semibold text-right">Last Active</th>
@@ -2146,6 +2309,22 @@ export function AdminPortalView({
                             Not set · Click to add
                           </span>
                         )}
+                      </td>
+                      <td className="py-3.5 pr-4 align-top whitespace-nowrap tabular-nums">
+                        <p className="font-bold text-slate-900 dark:text-slate-100">
+                          {formatNaira(student.amountPaidNaira)}
+                        </p>
+                        <p
+                          className={`text-[11px] font-semibold ${
+                            student.receiptStatus === 'processed' && student.amountPaidNaira > 0
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-400'
+                          }`}
+                        >
+                          {student.receiptStatus === 'processed' && student.amountPaidNaira > 0
+                            ? `Receipt Ready${student.receiptNumber ? ` · ${student.receiptNumber}` : ''}`
+                            : 'Pending receipt'}
+                        </p>
                       </td>
                       <td className="py-3.5 pr-4 align-top">
                         <p className="font-semibold text-slate-800 dark:text-slate-200">
@@ -2334,6 +2513,219 @@ export function AdminPortalView({
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB: STUDENT TESTIMONIALS MODERATION */}
+      {sectionTab === 'testimonials' && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-base sm:text-lg font-bold font-display flex items-center gap-2">
+                <MessageSquareQuote className="w-5 h-5 text-emerald-500" />
+                <span>Student Testimonials Moderation</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Review every testimonial submitted by students. Hide or permanently delete any unreasonable entries from the academy front page.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+              <span>
+                Total: <strong>{allTestimonialsList.length}</strong>
+              </span>
+              <span className="text-emerald-600 dark:text-emerald-400">
+                Published: <strong>{allTestimonialsList.filter((t) => t.isPublished).length}</strong>
+              </span>
+              <span className="text-slate-500">
+                Hidden: <strong>{allTestimonialsList.filter((t) => !t.isPublished).length}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[240px] max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={testimonialSearch}
+                onChange={(e) => setTestimonialSearch(e.target.value)}
+                placeholder="Search student name, course, or quote..."
+                className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] pl-9 pr-3.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'all', label: 'All Testimonials' },
+                { id: 'published', label: 'Published on Home' },
+                { id: 'hidden', label: 'Hidden' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() =>
+                    setTestimonialStatusFilter(f.id as 'all' | 'published' | 'hidden')
+                  }
+                  className={`min-h-9 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    testimonialStatusFilter === f.id
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredTestimonials.length === 0 ? (
+            <p className="text-sm text-slate-500 py-10 text-center">
+              {allTestimonialsList.length === 0
+                ? 'No student testimonials have been submitted yet.'
+                : 'No testimonials match your current search or filter.'}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredTestimonials.map((t) => {
+                const linkedStudent = studentLookupByUid.get(t.uid);
+                const confirmingDelete = confirmDeleteTestimonialUid === t.uid;
+                const initials =
+                  t.studentName
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((p) => p[0]?.toUpperCase() ?? '')
+                    .join('') || 'S';
+
+                return (
+                  <article
+                    key={t.uid}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {t.passportPhotoUrl ? (
+                            <img
+                              src={t.passportPhotoUrl}
+                              alt={t.studentName}
+                              className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center text-xs shrink-0">
+                              {initials}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                              {t.studentName}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {linkedStudent?.email || t.uid.slice(0, 12)}
+                              {linkedStudent?.username ? ` · @${linkedStudent.username}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`text-[11px] font-bold shrink-0 ${
+                            t.isPublished
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {t.isPublished ? 'Published' : 'Hidden'}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                        <span className="font-semibold">
+                          {t.courseLabel}
+                          {t.studyDuration ? ` · ${t.studyDuration}` : ''}
+                        </span>
+                        <span className="text-amber-500 font-bold">
+                          {'★'.repeat(t.rating)} ({t.rating}/5)
+                        </span>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                        &ldquo;{t.quote}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        Updated {formatDateTimeShort(toMillis(t.updatedAt))}
+                      </span>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {linkedStudent && (
+                          <button
+                            type="button"
+                            onClick={() => openStudentProfile(linkedStudent)}
+                            className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-[11px] font-semibold hover:border-emerald-500"
+                          >
+                            Student Profile
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={testimonialModBusy}
+                          onClick={() =>
+                            void handleToggleTestimonialPublishRecord(t, !t.isPublished)
+                          }
+                          className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-[11px] font-semibold hover:border-emerald-500 inline-flex items-center gap-1 disabled:opacity-50"
+                        >
+                          {t.isPublished ? (
+                            <>
+                              <EyeOff className="w-3 h-3" />
+                              <span>Hide</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-3 h-3" />
+                              <span>Publish</span>
+                            </>
+                          )}
+                        </button>
+
+                        {confirmingDelete ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={testimonialModBusy}
+                              onClick={() => void handleDeleteStudentTestimonialAdmin(t.uid)}
+                              className="min-h-8 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-500 disabled:opacity-50"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteTestimonialUid(null)}
+                              className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={testimonialModBusy}
+                            onClick={() => setConfirmDeleteTestimonialUid(t.uid)}
+                            className="min-h-8 px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-500 text-[11px] font-semibold hover:bg-rose-500/10 inline-flex items-center gap-1 disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -3378,6 +3770,159 @@ export function AdminPortalView({
                   />
                 </div>
 
+                {/* Admin-Only Amount Paid (₦) & Printable Receipt Controls */}
+                <div className="pt-4 border-t border-emerald-500/20 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold font-display flex items-center gap-2">
+                        <Receipt className="w-4 h-4 text-emerald-500" />
+                        <span>Tuition Amount Paid (₦) &amp; Official Receipt (Admin Only)</span>
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        Only you (Admin) can edit payment amounts and process receipts. Students see their Naira amount paid on their dashboard and can print/download once you mark the receipt as Processed.
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[11px] font-bold ${
+                        receiptStatusInput === 'processed'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      {receiptStatusInput === 'processed'
+                        ? 'Processed · Student Can Download'
+                        : 'Pending · Not Downloadable Yet'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Amount Paid (₦ Naira)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100000000}
+                        step={500}
+                        value={amountPaidInput}
+                        onChange={(e) => setAmountPaidInput(e.target.value)}
+                        placeholder="e.g. 150000"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {[50000, 100000, 150000, 250000].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setAmountPaidInput(String(amt))}
+                            className="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-[10px] font-mono font-semibold hover:border-emerald-500"
+                          >
+                            {formatNaira(amt)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Receipt Status
+                      </label>
+                      <select
+                        value={receiptStatusInput}
+                        onChange={(e) =>
+                          setReceiptStatusInput(e.target.value as ReceiptStatus)
+                        }
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      >
+                        <option value="pending">Pending (Admin Processing)</option>
+                        <option value="processed">Processed (Ready for Student Download)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          Receipt Number
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReceiptNumberInput(generateReceiptNumber(selectedStudent.uid))
+                          }
+                          className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        >
+                          Auto-generate
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={receiptNumberInput}
+                        onChange={(e) => setReceiptNumberInput(e.target.value)}
+                        placeholder="e.g. IDA-2026-0042"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm font-mono"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Program / Course Paid For
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={140}
+                        value={paymentCourseInput}
+                        onChange={(e) => setPaymentCourseInput(e.target.value)}
+                        placeholder="e.g. Course 01 · Computer Applications & MS-Office"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Payment Method
+                      </label>
+                      <select
+                        value={paymentMethodInput}
+                        onChange={(e) => setPaymentMethodInput(e.target.value)}
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      >
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cash">Cash</option>
+                        <option value="POS Terminal">POS Terminal</option>
+                        <option value="Online Card / Transfer">Online Card / Transfer</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Payment Date
+                      </label>
+                      <input
+                        type="date"
+                        value={paymentDateInput}
+                        onChange={(e) => setPaymentDateInput(e.target.value)}
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-sm"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2 space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Receipt Remarks / Note
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={receiptNoteInput}
+                        onChange={(e) => setReceiptNoteInput(e.target.value)}
+                        placeholder="e.g. Full tuition payment cleared — Physical + Online classes"
+                        className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {durationError && (
                   <p className="text-xs text-rose-500 font-semibold">{durationError}</p>
                 )}
@@ -3395,8 +3940,58 @@ export function AdminPortalView({
                     className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 flex items-center gap-2 disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{durationSaving ? 'Saving...' : 'Save Full Student Profile'}</span>
+                    <span>{durationSaving ? 'Saving...' : 'Save Full Profile & Payment'}</span>
                   </button>
+
+                  <button
+                    type="button"
+                    disabled={durationSaving || passportProcessing}
+                    onClick={() => void persistStudentProfile('processed')}
+                    className="min-h-10 px-4 py-2 rounded-xl border border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-500/25 flex items-center gap-2 disabled:opacity-60"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Process &amp; Issue Receipt</span>
+                  </button>
+
+                  {(Number(amountPaidInput) > 0 || receiptStatusInput === 'processed') && (
+                    <button
+                      type="button"
+                      onClick={() => setAdminReceiptPreviewOpen(true)}
+                      className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] font-bold text-xs hover:border-emerald-500 flex items-center gap-1.5"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Preview / Print Receipt</span>
+                    </button>
+                  )}
+
+                  {(Number(amountPaidInput) > 0 || receiptStatusInput === 'processed') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const receiptData: PrintableReceiptData = {
+                          studentName: fullNameInput.trim() || selectedStudent.displayName,
+                          studentEmail: selectedStudent.email,
+                          studentUsername: selectedStudent.username,
+                          passportPhotoUrl: passportInput,
+                          phone: phoneInput,
+                          studyDuration: durationInput,
+                          amountPaidNaira: Math.max(0, Math.round(Number(amountPaidInput) || 0)),
+                          receiptNumber:
+                            receiptNumberInput || generateReceiptNumber(selectedStudent.uid),
+                          paymentCourse: paymentCourseInput,
+                          paymentMethod: paymentMethodInput,
+                          paymentDate: paymentDateInput,
+                          receiptStatus: receiptStatusInput,
+                          receiptNote: receiptNoteInput,
+                        };
+                        void downloadPrintableReceiptPng(receiptData);
+                      }}
+                      className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] font-semibold text-xs hover:border-emerald-500 flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Download PNG</span>
+                    </button>
+                  )}
                 </div>
               </form>
 
@@ -3619,6 +4214,27 @@ export function AdminPortalView({
             </div>
           </div>
         </div>
+      )}
+
+      {selectedStudent && adminReceiptPreviewOpen && (
+        <ReceiptPreviewModal
+          receipt={{
+            studentName: fullNameInput.trim() || selectedStudent.displayName,
+            studentEmail: selectedStudent.email,
+            studentUsername: selectedStudent.username,
+            passportPhotoUrl: passportInput,
+            phone: phoneInput,
+            studyDuration: durationInput,
+            amountPaidNaira: Math.max(0, Math.round(Number(amountPaidInput) || 0)),
+            receiptNumber: receiptNumberInput || generateReceiptNumber(selectedStudent.uid),
+            paymentCourse: paymentCourseInput || 'Digital Skills Training Program',
+            paymentMethod: paymentMethodInput || 'Bank Transfer',
+            paymentDate: paymentDateInput || new Date().toISOString().slice(0, 10),
+            receiptStatus: receiptStatusInput,
+            receiptNote: receiptNoteInput,
+          }}
+          onClose={() => setAdminReceiptPreviewOpen(false)}
+        />
       )}
     </div>
   );

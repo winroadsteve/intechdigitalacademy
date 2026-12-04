@@ -402,11 +402,17 @@ service cloud.firestore {
     function isValidStudentStudyMeta(data, uid) {
       return data.keys().hasAll([
           'uid', 'fullName', 'passportPhotoUrl', 'sex', 'dateOfBirth',
-          'phone', 'address', 'studyDuration', 'adminNote', 'updatedBy', 'updatedAt'
+          'phone', 'address', 'studyDuration', 'adminNote',
+          'amountPaidNaira', 'receiptNumber', 'paymentCourse', 'paymentMethod',
+          'paymentDate', 'receiptStatus', 'receiptNote',
+          'updatedBy', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'uid', 'fullName', 'passportPhotoUrl', 'sex', 'dateOfBirth',
-          'phone', 'address', 'studyDuration', 'adminNote', 'updatedBy', 'updatedAt'
+          'phone', 'address', 'studyDuration', 'adminNote',
+          'amountPaidNaira', 'receiptNumber', 'paymentCourse', 'paymentMethod',
+          'paymentDate', 'receiptStatus', 'receiptNote',
+          'updatedBy', 'updatedAt'
         ]) &&
         isValidId(data.uid) && data.uid == uid &&
         data.fullName is string && data.fullName.size() <= 80 &&
@@ -417,6 +423,13 @@ service cloud.firestore {
         data.address is string && data.address.size() <= 200 &&
         data.studyDuration is string && data.studyDuration.size() <= 100 &&
         data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.amountPaidNaira is int && data.amountPaidNaira >= 0 && data.amountPaidNaira <= 100000000 &&
+        data.receiptNumber is string && data.receiptNumber.size() <= 60 &&
+        data.paymentCourse is string && data.paymentCourse.size() <= 140 &&
+        data.paymentMethod is string && data.paymentMethod.size() <= 60 &&
+        data.paymentDate is string && data.paymentDate.size() <= 32 &&
+        data.receiptStatus in ['pending', 'processed'] &&
+        data.receiptNote is string && data.receiptNote.size() <= 300 &&
         data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;

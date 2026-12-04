@@ -888,6 +888,33 @@
           "type": "string",
           "maxLength": 500
         },
+        "amountPaidNaira": {
+          "type": "integer"
+        },
+        "receiptNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentCourse": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "paymentDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "receiptStatus": {
+          "type": "string",
+          "enum": ["pending", "processed"]
+        },
+        "receiptNote": {
+          "type": "string",
+          "maxLength": 300
+        },
         "updatedBy": {
           "type": "string",
           "maxLength": 128,
@@ -908,6 +935,13 @@
         "address",
         "studyDuration",
         "adminNote",
+        "amountPaidNaira",
+        "receiptNumber",
+        "paymentCourse",
+        "paymentMethod",
+        "paymentDate",
+        "receiptStatus",
+        "receiptNote",
         "updatedBy",
         "updatedAt"
       ]

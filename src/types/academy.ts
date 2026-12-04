@@ -233,6 +233,7 @@ export interface FlyerShareRecord {
 }
 
 export type StudentSex = '' | 'Male' | 'Female' | 'Other';
+export type ReceiptStatus = 'pending' | 'processed';
 
 export interface StudentStudyMetaRecord {
   uid: string;
@@ -244,6 +245,13 @@ export interface StudentStudyMetaRecord {
   address: string;
   studyDuration: string;
   adminNote: string;
+  amountPaidNaira: number;
+  receiptNumber: string;
+  paymentCourse: string;
+  paymentMethod: string;
+  paymentDate: string;
+  receiptStatus: ReceiptStatus;
+  receiptNote: string;
   updatedBy: string;
   updatedAt?: unknown;
 }
