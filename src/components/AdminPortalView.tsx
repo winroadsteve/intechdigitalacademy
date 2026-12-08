@@ -85,6 +85,7 @@ import {
   subscribeModuleVideos,
   subscribePromoFlyers,
   toYouTubeEmbedUrl,
+  updateTestimonialCourseAdmin,
 } from '../lib/studentTracking';
 import { ReceiptPreviewModal } from './ReceiptPreviewModal';
 import type {
@@ -159,6 +160,7 @@ interface MergedStudentRow {
   paymentDate: string;
   receiptStatus: ReceiptStatus;
   receiptNote: string;
+  testimonialCourse: string;
   testimonial: TestimonialRecord | null;
   joinedAtMs: number;
   lastActiveAtMs: number;
@@ -182,6 +184,13 @@ const TRACK_LABELS: Record<TrackScope, string> = {
   design: 'UI/UX & Product',
   cloud: 'Data & Cloud',
 };
+
+const TESTIMONIAL_COURSE_PRESETS = [
+  ...COURSES_CATALOG.map((c) => `${c.code} · ${c.shortTitle}`),
+  'Data Analytics (Excel, SQL, Power BI & Python)',
+  'Graphic Design & Digital Content Creation',
+  'Full Digital Skills Track',
+];
 
 function toMillis(value: unknown): number {
   if (!value) return 0;
@@ -319,6 +328,12 @@ export function AdminPortalView({
   const [durationNotice, setDurationNotice] = useState('');
   const [durationError, setDurationError] = useState('');
   const [testimonialModBusy, setTestimonialModBusy] = useState(false);
+  const [testimonialCourseInput, setTestimonialCourseInput] = useState('');
+  const [testimonialCourseDrafts, setTestimonialCourseDrafts] = useState<Record<string, string>>(
+    {}
+  );
+  const [testimonialModNotice, setTestimonialModNotice] = useState('');
+  const [testimonialModError, setTestimonialModError] = useState('');
   const [testimonialSearch, setTestimonialSearch] = useState('');
   const [testimonialStatusFilter, setTestimonialStatusFilter] = useState<
     'all' | 'published' | 'hidden'
@@ -666,6 +681,7 @@ export function AdminPortalView({
         paymentDate: '',
         receiptStatus: 'pending',
         receiptNote: '',
+        testimonialCourse: '',
         testimonial: null,
         joinedAtMs: joinedMs,
         lastActiveAtMs: updatedMs || joinedMs,
@@ -752,6 +768,7 @@ export function AdminPortalView({
           paymentDate: '',
           receiptStatus: 'pending',
           receiptNote: '',
+          testimonialCourse: '',
           testimonial: null,
           joinedAtMs: actCreatedMs,
           lastActiveAtMs: actLastMs || actCreatedMs,
@@ -820,6 +837,7 @@ export function AdminPortalView({
           paymentDate: '',
           receiptStatus: 'pending',
           receiptNote: '',
+          testimonialCourse: '',
           testimonial: null,
           joinedAtMs: streakUpdatedMs,
           lastActiveAtMs: streakUpdatedMs,
@@ -907,6 +925,7 @@ export function AdminPortalView({
           paymentDate: '',
           receiptStatus: 'pending',
           receiptNote: '',
+          testimonialCourse: '',
           testimonial: null,
           joinedAtMs: latestMs,
           lastActiveAtMs: latestMs,
@@ -962,6 +981,7 @@ export function AdminPortalView({
         paymentDate: '',
         receiptStatus: 'pending',
         receiptNote: '',
+        testimonialCourse: '',
         testimonial: null,
         joinedAtMs: times.firstMs,
         lastActiveAtMs: times.lastMs || times.firstMs,
@@ -999,6 +1019,7 @@ export function AdminPortalView({
         row.paymentDate = meta.paymentDate || '';
         row.receiptStatus = meta.receiptStatus || 'pending';
         row.receiptNote = meta.receiptNote || '';
+        row.testimonialCourse = meta.testimonialCourse || '';
       }
       row.testimonial = testimonialsByUid[row.uid] ?? null;
     }
@@ -1325,6 +1346,9 @@ export function AdminPortalView({
     setPaymentDateInput(student.paymentDate || new Date().toISOString().slice(0, 10));
     setReceiptStatusInput(student.receiptStatus || 'pending');
     setReceiptNoteInput(student.receiptNote || '');
+    setTestimonialCourseInput(
+      student.testimonialCourse || student.testimonial?.courseLabel || ''
+    );
     setAdminReceiptPreviewOpen(false);
     setDurationNotice('');
     setDurationError('');
@@ -1383,6 +1407,7 @@ export function AdminPortalView({
         paymentDate: resolvedPayDate,
         receiptStatus: nextReceiptStatus,
         receiptNote: receiptNoteInput,
+        testimonialCourse: testimonialCourseInput,
         adminUid,
       });
       setReceiptStatusInput(nextReceiptStatus);
@@ -1443,9 +1468,52 @@ export function AdminPortalView({
 
   const handleDeleteStudentTestimonialAdmin = async (uid: string) => {
     setTestimonialModBusy(true);
+    setTestimonialModNotice('');
+    setTestimonialModError('');
     try {
       await deleteStudentTestimonial(uid);
       setConfirmDeleteTestimonialUid((prev) => (prev === uid ? null : prev));
+      setTestimonialModNotice('Student testimonial deleted.');
+    } catch (err) {
+      setTestimonialModError(
+        err instanceof Error ? err.message : 'Could not delete student testimonial.'
+      );
+    } finally {
+      setTestimonialModBusy(false);
+    }
+  };
+
+  const handleUpdateTestimonialCourse = async (
+    uid: string,
+    nextCourseLabel: string,
+    fallbackStudentName?: string
+  ) => {
+    setTestimonialModBusy(true);
+    setTestimonialModNotice('');
+    setTestimonialModError('');
+    try {
+      const cleanCourse = nextCourseLabel.trim().slice(0, 120);
+      await updateTestimonialCourseAdmin({
+        uid,
+        courseLabel: cleanCourse,
+        adminUid,
+        fallbackStudentName,
+      });
+      setTestimonialCourseDrafts((prev) => {
+        const next = { ...prev };
+        delete next[uid];
+        return next;
+      });
+      if (selectedStudent?.uid === uid) {
+        setTestimonialCourseInput(cleanCourse);
+      }
+      setTestimonialModNotice(
+        `Updated displayed testimonial course to "${cleanCourse}".`
+      );
+    } catch (err) {
+      setTestimonialModError(
+        err instanceof Error ? err.message : 'Could not update testimonial course.'
+      );
     } finally {
       setTestimonialModBusy(false);
     }
@@ -2544,6 +2612,31 @@ export function AdminPortalView({
             </div>
           </div>
 
+          {testimonialModNotice && (
+            <div
+              role="status"
+              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2"
+            >
+              <span>{testimonialModNotice}</span>
+              <button
+                type="button"
+                onClick={() => setTestimonialModNotice('')}
+                className="text-[11px] underline opacity-80 hover:opacity-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {testimonialModError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300"
+            >
+              {testimonialModError}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[240px] max-w-md">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -2591,6 +2684,9 @@ export function AdminPortalView({
               {filteredTestimonials.map((t) => {
                 const linkedStudent = studentLookupByUid.get(t.uid);
                 const confirmingDelete = confirmDeleteTestimonialUid === t.uid;
+                const draftCourse = testimonialCourseDrafts[t.uid] ?? t.courseLabel;
+                const hasCourseChange =
+                  draftCourse.trim().length > 0 && draftCourse.trim() !== t.courseLabel;
                 const initials =
                   t.studentName
                     .split(/\s+/)
@@ -2650,9 +2746,71 @@ export function AdminPortalView({
                         </span>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
                         &ldquo;{t.quote}&rdquo;
                       </p>
+
+                      {/* Admin Course Override for Testimonial */}
+                      <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-2.5 space-y-2">
+                        <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                          Course Displayed on Testimonial (Admin Override)
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          <select
+                            value={
+                              TESTIMONIAL_COURSE_PRESETS.includes(draftCourse)
+                                ? draftCourse
+                                : ''
+                            }
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                setTestimonialCourseDrafts((prev) => ({
+                                  ...prev,
+                                  [t.uid]: e.target.value,
+                                }));
+                              }
+                            }}
+                            aria-label={`Select course preset for ${t.studentName}`}
+                            className="w-full sm:w-auto sm:flex-1 min-h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-2.5 text-[11px]"
+                          >
+                            <option value="">Choose course preset...</option>
+                            {TESTIMONIAL_COURSE_PRESETS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={draftCourse}
+                            onChange={(e) =>
+                              setTestimonialCourseDrafts((prev) => ({
+                                ...prev,
+                                [t.uid]: e.target.value,
+                              }))
+                            }
+                            placeholder="Type or pick course shown on testimonial"
+                            className="flex-1 min-w-0 min-h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-2.5 text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            disabled={testimonialModBusy || !hasCourseChange}
+                            onClick={() =>
+                              void handleUpdateTestimonialCourse(
+                                t.uid,
+                                draftCourse,
+                                t.studentName
+                              )
+                            }
+                            className="min-h-8 px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-bold hover:bg-emerald-400 disabled:opacity-40 shrink-0"
+                          >
+                            Save Course
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
@@ -3756,6 +3914,50 @@ export function AdminPortalView({
                   </div>
                 </div>
 
+                <div className="space-y-2 pt-2 border-t border-emerald-500/20">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                      <MessageSquareQuote className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Course Shown on Student Testimonial (Admin Override)</span>
+                    </label>
+                    {testimonialCourseInput && (
+                      <button
+                        type="button"
+                        onClick={() => setTestimonialCourseInput('')}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-rose-500"
+                      >
+                        Clear (let student choose)
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select
+                      value={
+                        TESTIMONIAL_COURSE_PRESETS.includes(testimonialCourseInput)
+                          ? testimonialCourseInput
+                          : ''
+                      }
+                      onChange={(e) => setTestimonialCourseInput(e.target.value)}
+                      className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3 text-xs sm:text-sm"
+                    >
+                      <option value="">Select preset course (or type custom →)</option>
+                      {TESTIMONIAL_COURSE_PRESETS.map((preset) => (
+                        <option key={preset} value={preset}>
+                          {preset}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={testimonialCourseInput}
+                      onChange={(e) => setTestimonialCourseInput(e.target.value)}
+                      placeholder="Leave blank to let student choose, or type course"
+                      className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#080D0B] px-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Instructor / Cohort Note (optional)
@@ -4018,7 +4220,7 @@ export function AdminPortalView({
                 </div>
 
                 {selectedStudent.testimonial ? (
-                  <div className="rounded-xl bg-slate-50 dark:bg-[#080D0B] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-2.5 text-xs">
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#080D0B] border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-slate-800 dark:text-slate-200">
                         {selectedStudent.testimonial.courseLabel} · {'★'.repeat(selectedStudent.testimonial.rating)}
@@ -4047,9 +4249,56 @@ export function AdminPortalView({
                         </button>
                       </div>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 italic leading-relaxed">
+                    <p className="text-slate-700 dark:text-slate-300 italic leading-relaxed whitespace-pre-line">
                       &ldquo;{selectedStudent.testimonial.quote}&rdquo;
                     </p>
+                    <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                      <select
+                        value={
+                          TESTIMONIAL_COURSE_PRESETS.includes(testimonialCourseInput)
+                            ? testimonialCourseInput
+                            : ''
+                        }
+                        onChange={(e) => {
+                          if (e.target.value) setTestimonialCourseInput(e.target.value);
+                        }}
+                        aria-label="Choose course for student testimonial"
+                        className="min-h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] px-2.5 text-[11px]"
+                      >
+                        <option value="">Pick course preset...</option>
+                        {TESTIMONIAL_COURSE_PRESETS.map((preset) => (
+                          <option key={preset} value={preset}>
+                            {preset}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        maxLength={120}
+                        value={testimonialCourseInput}
+                        onChange={(e) => setTestimonialCourseInput(e.target.value)}
+                        placeholder="Course to display on testimonial"
+                        className="flex-1 min-w-[180px] min-h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] px-2.5 text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        disabled={
+                          testimonialModBusy ||
+                          !testimonialCourseInput.trim() ||
+                          testimonialCourseInput.trim() === selectedStudent.testimonial.courseLabel
+                        }
+                        onClick={() =>
+                          void handleUpdateTestimonialCourse(
+                            selectedStudent.uid,
+                            testimonialCourseInput,
+                            selectedStudent.officialFullName || selectedStudent.displayName
+                          )
+                        }
+                        className="min-h-8 px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] hover:bg-emerald-400 disabled:opacity-40"
+                      >
+                        Update Course
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">

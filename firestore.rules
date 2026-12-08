@@ -404,14 +404,14 @@ service cloud.firestore {
           'uid', 'fullName', 'passportPhotoUrl', 'sex', 'dateOfBirth',
           'phone', 'address', 'studyDuration', 'adminNote',
           'amountPaidNaira', 'receiptNumber', 'paymentCourse', 'paymentMethod',
-          'paymentDate', 'receiptStatus', 'receiptNote',
+          'paymentDate', 'receiptStatus', 'receiptNote', 'testimonialCourse',
           'updatedBy', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'uid', 'fullName', 'passportPhotoUrl', 'sex', 'dateOfBirth',
           'phone', 'address', 'studyDuration', 'adminNote',
           'amountPaidNaira', 'receiptNumber', 'paymentCourse', 'paymentMethod',
-          'paymentDate', 'receiptStatus', 'receiptNote',
+          'paymentDate', 'receiptStatus', 'receiptNote', 'testimonialCourse',
           'updatedBy', 'updatedAt'
         ]) &&
         isValidId(data.uid) && data.uid == uid &&
@@ -430,6 +430,7 @@ service cloud.firestore {
         data.paymentDate is string && data.paymentDate.size() <= 32 &&
         data.receiptStatus in ['pending', 'processed'] &&
         data.receiptNote is string && data.receiptNote.size() <= 300 &&
+        data.testimonialCourse is string && data.testimonialCourse.size() <= 120 &&
         data.updatedBy is string && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
@@ -450,7 +451,7 @@ service cloud.firestore {
         data.courseLabel is string && data.courseLabel.size() <= 120 &&
         data.studyDuration is string && data.studyDuration.size() <= 100 &&
         data.rating is int && data.rating >= 1 && data.rating <= 5 &&
-        data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 500 &&
+        data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 1000 &&
         data.isPublished is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&

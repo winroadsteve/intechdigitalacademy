@@ -915,6 +915,10 @@
           "type": "string",
           "maxLength": 300
         },
+        "testimonialCourse": {
+          "type": "string",
+          "maxLength": 120
+        },
         "updatedBy": {
           "type": "string",
           "maxLength": 128,
@@ -942,6 +946,7 @@
         "paymentDate",
         "receiptStatus",
         "receiptNote",
+        "testimonialCourse",
         "updatedBy",
         "updatedAt"
       ]
@@ -979,7 +984,7 @@
         "quote": {
           "type": "string",
           "minLength": 10,
-          "maxLength": 500
+          "maxLength": 1000
         },
         "isPublished": {
           "type": "boolean"

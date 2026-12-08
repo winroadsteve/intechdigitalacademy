@@ -487,6 +487,9 @@ export function StudentPortalView({
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('') || 'S';
 
+  const adminAssignedTestimonialCourse = studyMeta?.testimonialCourse?.trim() || '';
+  const effectiveTestimonialCourse = adminAssignedTestimonialCourse || testimonialCourse;
+
   const handleSaveTestimonial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentUid) return;
@@ -498,7 +501,7 @@ export function StudentPortalView({
         uid: studentUid,
         studentName: officialName,
         passportPhotoUrl,
-        courseLabel: testimonialCourse,
+        courseLabel: effectiveTestimonialCourse,
         studyDuration: studyMeta?.studyDuration || '',
         rating: testimonialRating,
         quote: testimonialQuote,
@@ -1296,26 +1299,54 @@ export function StudentPortalView({
             )}
 
             <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Course Taken
-                </span>
-                <select
-                  value={testimonialCourse}
-                  onChange={(e) => setTestimonialCourse(e.target.value)}
-                  className="w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
-                >
-                  {COURSES_CATALOG.map((c) => {
-                    const label = `${c.code} · ${c.shortTitle}`;
-                    return (
-                      <option key={c.id} value={label}>
-                        {label}
-                      </option>
-                    );
-                  })}
-                  <option value="Full Digital Skills Track">Full Digital Skills Track</option>
-                </select>
-              </label>
+              {adminAssignedTestimonialCourse ? (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-3 space-y-1">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
+                    Course Shown on Testimonial (Verified by Academy Admin)
+                  </span>
+                  <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                    {adminAssignedTestimonialCourse}
+                  </p>
+                </div>
+              ) : (
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Course Taken
+                  </span>
+                  <select
+                    value={testimonialCourse}
+                    onChange={(e) => setTestimonialCourse(e.target.value)}
+                    className="w-full min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-3.5 text-xs sm:text-sm font-medium focus:outline-none focus:border-emerald-500"
+                  >
+                    {COURSES_CATALOG.map((c) => {
+                      const label = `${c.code} · ${c.shortTitle}`;
+                      return (
+                        <option key={c.id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                    <option value="Data Analytics (Excel, SQL, Power BI & Python)">
+                      Data Analytics (Excel, SQL, Power BI &amp; Python)
+                    </option>
+                    <option value="Graphic Design & Digital Content Creation">
+                      Graphic Design &amp; Digital Content Creation
+                    </option>
+                    <option value="Full Digital Skills Track">Full Digital Skills Track</option>
+                    {testimonialCourse &&
+                      !COURSES_CATALOG.some(
+                        (c) => `${c.code} · ${c.shortTitle}` === testimonialCourse
+                      ) &&
+                      ![
+                        'Data Analytics (Excel, SQL, Power BI & Python)',
+                        'Graphic Design & Digital Content Creation',
+                        'Full Digital Skills Track',
+                      ].includes(testimonialCourse) && (
+                        <option value={testimonialCourse}>{testimonialCourse}</option>
+                      )}
+                  </select>
+                </label>
+              )}
 
               <div className="space-y-1.5">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
@@ -1354,12 +1385,12 @@ export function StudentPortalView({
                     Your Experience &amp; Story
                   </span>
                   <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    {testimonialQuote.trim().length}/500
+                    {testimonialQuote.trim().length}/1000
                   </span>
                 </div>
                 <textarea
-                  rows={4}
-                  maxLength={500}
+                  rows={5}
+                  maxLength={1000}
                   value={testimonialQuote}
                   onChange={(e) => setTestimonialQuote(e.target.value)}
                   placeholder="How has Intech Digital Academy helped your skills, confidence, or projects?"
@@ -1447,7 +1478,7 @@ export function StudentPortalView({
                 <div className="min-w-0">
                   <p className="text-sm font-extrabold font-display truncate">{officialName}</p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                    {testimonialCourse}
+                    {effectiveTestimonialCourse}
                     {studyMeta?.studyDuration ? ` · ${studyMeta.studyDuration}` : ''}
                   </p>
                 </div>

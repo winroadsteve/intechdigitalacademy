@@ -252,6 +252,7 @@ export interface StudentStudyMetaRecord {
   paymentDate: string;
   receiptStatus: ReceiptStatus;
   receiptNote: string;
+  testimonialCourse: string;
   updatedBy: string;
   updatedAt?: unknown;
 }

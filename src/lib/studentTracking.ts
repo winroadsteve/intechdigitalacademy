@@ -744,6 +744,7 @@ function normalizeStudyMeta(raw: Record<string, unknown>, fallbackUid: string): 
     paymentDate: typeof raw.paymentDate === 'string' ? raw.paymentDate : '',
     receiptStatus: safeReceiptStatus,
     receiptNote: typeof raw.receiptNote === 'string' ? raw.receiptNote : '',
+    testimonialCourse: typeof raw.testimonialCourse === 'string' ? raw.testimonialCourse : '',
     updatedBy: typeof raw.updatedBy === 'string' ? raw.updatedBy : '',
     updatedAt: raw.updatedAt,
   };
@@ -823,6 +824,7 @@ export async function saveStudentStudyMeta(params: {
   paymentDate: string;
   receiptStatus: ReceiptStatus;
   receiptNote: string;
+  testimonialCourse?: string;
   adminUid: string;
 }): Promise<void> {
   const cleanUid = params.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
@@ -853,6 +855,7 @@ export async function saveStudentStudyMeta(params: {
     params.paymentDate.trim().slice(0, 32) ||
     (safeReceiptStatus === 'processed' ? new Date().toISOString().slice(0, 10) : '');
   const safeReceiptNote = params.receiptNote.trim().slice(0, 300);
+  const safeTestimonialCourse = (params.testimonialCourse ?? '').trim().slice(0, 120);
 
   await setDoc(doc(db, 'studentStudyMeta', cleanUid), {
     uid: cleanUid,
@@ -871,11 +874,12 @@ export async function saveStudentStudyMeta(params: {
     paymentDate: safePaymentDate,
     receiptStatus: safeReceiptStatus,
     receiptNote: safeReceiptNote,
+    testimonialCourse: safeTestimonialCourse,
     updatedBy: params.adminUid,
     updatedAt: serverTimestamp(),
   });
 
-  // Sync verified name, passport face, and duration onto an existing testimonial if present
+  // Sync verified name, passport face, duration, and admin-set course onto an existing testimonial if present
   try {
     const testRef = doc(db, 'testimonials', cleanUid);
     const testSnap = await getDoc(testRef);
@@ -885,11 +889,72 @@ export async function saveStudentStudyMeta(params: {
         studentName: safeFullName || prev.studentName,
         passportPhotoUrl: safePassport,
         studyDuration: safeDuration || prev.studyDuration || '',
+        courseLabel:
+          safeTestimonialCourse || prev.courseLabel || 'Course 01 · Computer & MS-Office',
         updatedAt: serverTimestamp(),
       });
     }
   } catch (err) {
     console.warn('Could not sync biodata onto testimonial:', err);
+  }
+}
+
+export async function updateTestimonialCourseAdmin(params: {
+  uid: string;
+  courseLabel: string;
+  adminUid?: string | null;
+  fallbackStudentName?: string;
+}): Promise<void> {
+  const cleanUid = params.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!cleanUid) throw new Error('Invalid student ID.');
+  const safeCourse = params.courseLabel.trim().slice(0, 120);
+  if (!safeCourse) {
+    throw new Error('Please choose or type the course to display on this testimonial.');
+  }
+
+  const testRef = doc(db, 'testimonials', cleanUid);
+  const testSnap = await getDoc(testRef);
+  if (testSnap.exists()) {
+    await updateDoc(testRef, {
+      courseLabel: safeCourse,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  if (params.adminUid) {
+    const metaRef = doc(db, 'studentStudyMeta', cleanUid);
+    const metaSnap = await getDoc(metaRef);
+    const base = metaSnap.exists()
+      ? normalizeStudyMeta(metaSnap.data() as Record<string, unknown>, cleanUid)
+      : normalizeStudyMeta(
+          {
+            uid: cleanUid,
+            fullName: (params.fallbackStudentName || '').trim().slice(0, 80),
+          },
+          cleanUid
+        );
+
+    await setDoc(metaRef, {
+      uid: cleanUid,
+      fullName: base.fullName,
+      passportPhotoUrl: base.passportPhotoUrl,
+      sex: base.sex,
+      dateOfBirth: base.dateOfBirth,
+      phone: base.phone,
+      address: base.address,
+      studyDuration: base.studyDuration,
+      adminNote: base.adminNote,
+      amountPaidNaira: base.amountPaidNaira,
+      receiptNumber: base.receiptNumber,
+      paymentCourse: base.paymentCourse,
+      paymentMethod: base.paymentMethod,
+      paymentDate: base.paymentDate,
+      receiptStatus: base.receiptStatus,
+      receiptNote: base.receiptNote,
+      testimonialCourse: safeCourse,
+      updatedBy: params.adminUid,
+      updatedAt: serverTimestamp(),
+    });
   }
 }
 
@@ -1003,7 +1068,7 @@ export async function saveStudentTestimonial(params: {
   if (!cleanUid) throw new Error('Invalid student ID.');
 
   const safeName = params.studentName.trim().slice(0, 80);
-  const safeQuote = params.quote.trim().slice(0, 500);
+  const safeQuote = params.quote.trim().slice(0, 1000);
   if (!safeName) throw new Error('Your display name is required.');
   if (safeQuote.length < 10) {
     throw new Error('Please write at least 10 characters for your testimonial.');
