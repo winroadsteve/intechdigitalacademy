@@ -460,9 +460,10 @@ export default function App() {
   const syncUserXp = useCallback(
     async (nextXp: number) => {
       if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
+      const safeXp = Math.max(0, Math.min(1000000, Math.round(Number(nextXp) || 0)));
       const merged: UserProfile = {
         ...profile,
-        xp: nextXp,
+        xp: safeXp,
       };
       setProfile(merged);
 
@@ -475,7 +476,7 @@ export default function App() {
           currentStreak: merged.currentStreak,
           bestStreak: merged.bestStreak,
           totalModulesCompleted: merged.totalModulesCompleted,
-          xp: nextXp,
+          xp: safeXp,
           lessonsPerDay: merged.lessonsPerDay,
           trackScope: merged.trackScope,
           startModule: merged.startModule,
@@ -490,7 +491,7 @@ export default function App() {
           currentStreak: merged.currentStreak,
           bestStreak: merged.bestStreak,
           totalModulesCompleted: merged.totalModulesCompleted,
-          xp: nextXp,
+          xp: safeXp,
           trackScope: merged.trackScope,
           updatedAt: serverTimestamp(),
         });

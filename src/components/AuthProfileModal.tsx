@@ -26,6 +26,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -207,11 +209,8 @@ export function AuthProfileModal({
 
   const handleClaimUsernameAndCreateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firebaseUser) return;
-    if (!firebaseUser.emailVerified) {
-      setAuthError('Please verify your email first before claiming your @username.');
-      return;
-    }
+    const currentUser = auth.currentUser ?? firebaseUser;
+    if (!currentUser) return;
 
     const cleanHandle = normalizeUsername(usernameInput);
     if (!/^[a-z0-9_]{3,24}$/.test(cleanHandle)) {
@@ -222,69 +221,157 @@ export function AuthProfileModal({
     setSubmitting(true);
     setAuthError('');
     try {
+      // Ensure Firebase ID token has the freshest email_verified claim before Firestore writes
+      try {
+        await currentUser.reload();
+        await currentUser.getIdToken(true);
+      } catch {
+        // Proceed with current session state if network reload is momentarily unavailable
+      }
+
+      if (!currentUser.emailVerified) {
+        setAuthError(
+          'Your email is not verified yet. Please click the verification link in your email inbox, tap "I Verified — Refresh", and try again.'
+        );
+        setSubmitting(false);
+        return;
+      }
+
       const handleRef = doc(db, 'usernames', cleanHandle);
       const handleSnap = await getDoc(handleRef);
-      if (handleSnap.exists() && handleSnap.data()?.uid !== firebaseUser.uid) {
+      if (handleSnap.exists() && handleSnap.data()?.uid !== currentUser.uid) {
         setAuthError(`@${cleanHandle} is already taken. Try another handle.`);
         setSubmitting(false);
         return;
       }
 
-      const displayName =
-        displayNameInput.trim() || firebaseUser.displayName || cleanHandle;
-      const newProfile: UserProfile = {
-        uid: firebaseUser.uid,
-        username: cleanHandle,
-        displayName: displayName.slice(0, 80),
-        email: (firebaseUser.email || '').slice(0, 160),
-        completedDayNumbers: [],
-        currentStreak: 0,
-        bestStreak: 0,
-        totalModulesCompleted: 0,
-        xp: localXp,
-        lessonsPerDay: 1,
-        trackScope: 'all',
-        startModule: 1,
-        planStartDate: new Date().toISOString().slice(0, 10),
-        learningGoals:
-          'Master Course 01 (Computer & MS-Office), Web Development (02–03), and Practical AI (04).',
-      };
+      const safeDisplayName = (
+        displayNameInput.trim() ||
+        currentUser.displayName ||
+        cleanHandle
+      )
+        .trim()
+        .slice(0, 80) || cleanHandle;
+      const safeEmail = (
+        currentUser.email?.trim() || `${currentUser.uid.slice(0, 8)}@student.academy`
+      ).slice(0, 160);
+      const safeXp = Math.max(0, Math.min(1000000, Math.round(Number(localXp) || 0)));
 
-      const batch = writeBatch(db);
-      if (!handleSnap.exists()) {
-        batch.set(handleRef, {
-          uid: firebaseUser.uid,
+      const userRef = doc(db, 'users', currentUser.uid);
+      const existingUserSnap = await getDoc(userRef);
+
+      let finalProfile: UserProfile;
+
+      if (!existingUserSnap.exists()) {
+        const newProfile: UserProfile = {
+          uid: currentUser.uid,
           username: cleanHandle,
+          displayName: safeDisplayName,
+          email: safeEmail,
+          completedDayNumbers: [],
+          currentStreak: 0,
+          bestStreak: 0,
+          totalModulesCompleted: 0,
+          xp: safeXp,
+          lessonsPerDay: 1,
+          trackScope: 'all',
+          startModule: 1,
+          planStartDate: new Date().toISOString().slice(0, 10),
+          learningGoals:
+            'Master Course 01 (Computer & MS-Office), Web Development (02–03), and Practical AI (04).',
+        };
+
+        const batch = writeBatch(db);
+        if (!handleSnap.exists()) {
+          batch.set(handleRef, {
+            uid: currentUser.uid,
+            username: cleanHandle,
+            createdAt: serverTimestamp(),
+          });
+        }
+        batch.set(userRef, {
+          ...newProfile,
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
+        await batch.commit();
+        finalProfile = newProfile;
+      } else {
+        const existingData = existingUserSnap.data() as UserProfile;
+        if (!handleSnap.exists()) {
+          await setDoc(handleRef, {
+            uid: currentUser.uid,
+            username: cleanHandle,
+            createdAt: serverTimestamp(),
+          });
+        }
+        const mergedXp = Math.max(
+          0,
+          Math.min(1000000, Math.round(Math.max(existingData.xp || 0, safeXp)))
+        );
+        await updateDoc(userRef, {
+          username: cleanHandle,
+          displayName: safeDisplayName,
+          xp: mergedXp,
+          updatedAt: serverTimestamp(),
+        });
+        finalProfile = {
+          ...existingData,
+          username: cleanHandle,
+          displayName: safeDisplayName,
+          xp: mergedXp,
+        };
       }
-      batch.set(doc(db, 'users', firebaseUser.uid), {
-        ...newProfile,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      batch.set(doc(db, 'publicStreaks', firebaseUser.uid), {
-        uid: firebaseUser.uid,
-        username: cleanHandle,
-        displayName: newProfile.displayName,
-        currentStreak: 0,
-        bestStreak: 0,
-        totalModulesCompleted: 0,
-        xp: newProfile.xp,
-        trackScope: 'all',
-        updatedAt: serverTimestamp(),
-      });
-      await batch.commit();
-      touchSessionWindow();
-      onProfileUpdated(newProfile);
-    } catch (err) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : 'Could not save your student profile. Please try again.'
-      );
+
+      // Sync public leaderboard after users/{uid} exists so exists()/existsAfter() always pass
       try {
-        handleFirestoreError(err, OperationType.WRITE, `users/${firebaseUser.uid}`);
+        const streakRef = doc(db, 'publicStreaks', currentUser.uid);
+        const streakSnap = await getDoc(streakRef);
+        if (!streakSnap.exists()) {
+          await setDoc(streakRef, {
+            uid: currentUser.uid,
+            username: finalProfile.username,
+            displayName: finalProfile.displayName,
+            currentStreak: finalProfile.currentStreak || 0,
+            bestStreak: finalProfile.bestStreak || 0,
+            totalModulesCompleted: finalProfile.totalModulesCompleted || 0,
+            xp: finalProfile.xp,
+            trackScope: finalProfile.trackScope || 'all',
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(streakRef, {
+            username: finalProfile.username,
+            displayName: finalProfile.displayName,
+            currentStreak: finalProfile.currentStreak || 0,
+            bestStreak: finalProfile.bestStreak || 0,
+            totalModulesCompleted: finalProfile.totalModulesCompleted || 0,
+            xp: finalProfile.xp,
+            trackScope: finalProfile.trackScope || 'all',
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch (streakErr) {
+        console.warn('Public streak sync skipped after profile save:', streakErr);
+      }
+
+      touchSessionWindow();
+      onProfileUpdated(finalProfile);
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (rawMsg.toLowerCase().includes('permission')) {
+        setAuthError(
+          !currentUser.emailVerified
+            ? 'Please verify your email address first via the link sent to your inbox, click "I Verified — Refresh", and save again.'
+            : 'Missing or insufficient permissions while saving your profile. Please tap "Sign Out" and sign back in (or refresh the page), then try again.'
+        );
+      } else {
+        setAuthError(
+          rawMsg || 'Could not save your student profile. Please try again.'
+        );
+      }
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `users/${currentUser.uid}`);
       } catch {
         // Error surfaced cleanly in modal banner
       }

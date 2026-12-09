@@ -558,7 +558,7 @@ service cloud.firestore {
 
     match /publicStreaks/{uid} {
       allow get: if isValidId(uid);
-      allow list: if existing().xp >= 0;
+      allow list: if isAdmin() || existing().xp >= 0;
       allow create: if isVerifiedUser() && isValidId(uid) && isOwner(uid) &&
         isValidPublicStreak(incoming()) &&
         existsAfter(/databases/$(database)/documents/users/$(uid));
@@ -737,7 +737,7 @@ service cloud.firestore {
 
     match /moduleVideos/{moduleId} {
       allow get: if isValidId(moduleId);
-      allow list: if existing().courseId in ['course01', 'course02', 'course03', 'course04'];
+      allow list: if isAdmin() || existing().courseId in ['course01', 'course02', 'course03', 'course04'];
       allow create, update: if isAdmin() && isValidId(moduleId) && isValidModuleVideo(incoming(), moduleId);
       allow delete: if isAdmin() && isValidId(moduleId);
     }

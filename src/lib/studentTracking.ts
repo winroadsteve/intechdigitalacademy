@@ -402,7 +402,11 @@ export function subscribeModuleVideos(
   onUpdate: (videosByModuleId: Record<string, ModuleVideoRecord>) => void,
   onError?: (err: unknown) => void
 ): () => void {
-  const q = query(collection(db, 'moduleVideos'), limit(100));
+  const q = query(
+    collection(db, 'moduleVideos'),
+    where('courseId', 'in', ['course01', 'course02', 'course03', 'course04']),
+    limit(100)
+  );
   return onSnapshot(
     q,
     (snap) => {

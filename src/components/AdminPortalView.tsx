@@ -49,6 +49,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import {
   ADMIN_EMAIL,
@@ -452,7 +453,12 @@ export function AdminPortalView({
     );
 
     const unsubStreaks = onSnapshot(
-      query(collection(db, 'publicStreaks'), orderBy('xp', 'desc'), limit(500)),
+      query(
+        collection(db, 'publicStreaks'),
+        where('xp', '>=', 0),
+        orderBy('xp', 'desc'),
+        limit(500)
+      ),
       (snap) => {
         const rows: Array<PublicStreak & { updatedAt?: unknown }> = [];
         snap.forEach((docSnap) =>
