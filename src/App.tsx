@@ -138,6 +138,9 @@ export default function App() {
   const [courseInitialQuestionIndex, setCourseInitialQuestionIndex] = useState<number | null>(
     initialResume?.currentIndex ?? null
   );
+  const [courseInitialViewMode, setCourseInitialViewMode] = useState<
+    'study' | 'test' | 'rwd' | 'computers' | null
+  >(null);
 
   const [sparkModalOpen, setSparkModalOpen] = useState(false);
   const [focusedSparkId, setFocusedSparkId] = useState<string | null>(null);
@@ -223,6 +226,16 @@ export default function App() {
       if (courseParam && COURSES_CATALOG.some((c) => c.id === courseParam)) {
         setCourseInitialCourseId(courseParam as CourseCatalogItem['id']);
       }
+      setActiveTab('courses');
+    } else if (viewParam === 'rwd') {
+      setCourseInitialCourseId('course02');
+      setCourseInitialModuleId(COURSES_CATALOG[1].modules[0].id);
+      setCourseInitialViewMode('rwd');
+      setActiveTab('courses');
+    } else if (viewParam === 'computers') {
+      setCourseInitialCourseId('course01');
+      setCourseInitialModuleId(COURSES_CATALOG[0].modules[0].id);
+      setCourseInitialViewMode('computers');
       setActiveTab('courses');
     } else if (viewParam === 'about') {
       setActiveTab('about');
@@ -650,7 +663,8 @@ export default function App() {
     courseId: CourseCatalogItem['id'] = 'course01',
     moduleId: string | null = null,
     setId: CourseTestSetId | null = null,
-    quizMode: 'practice' | 'exam' | null = null
+    quizMode: 'practice' | 'exam' | null = null,
+    viewMode: 'study' | 'test' | 'rwd' | 'computers' | null = null
   ) => {
     const targetCourse = getCourseById(courseId);
     setCourseInitialCourseId(targetCourse.id);
@@ -658,6 +672,7 @@ export default function App() {
     setCourseInitialSetId(setId);
     setCourseInitialQuizMode(quizMode);
     setCourseInitialQuestionIndex(null);
+    setCourseInitialViewMode(setId ? 'test' : viewMode);
     if (!setId) {
       clearActiveTestResume();
     }
@@ -934,23 +949,47 @@ export default function App() {
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200/80 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
-                        className="min-h-10 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors"
-                      >
-                        {firebaseUser ? 'Study' : 'Preview'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
-                        }
-                        className="min-h-10 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors"
-                      >
-                        Practice
-                      </button>
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
+                          className="min-h-10 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors"
+                        >
+                          {firebaseUser ? 'Study' : 'Preview'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
+                          }
+                          className="min-h-10 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors"
+                        >
+                          Practice
+                        </button>
+                      </div>
+                      {course.id === 'course01' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course01', course.modules[0].id, null, null, 'computers')
+                          }
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-500/20 transition-colors"
+                        >
+                          16 Interactive Computer Basics Steps
+                        </button>
+                      )}
+                      {course.id === 'course02' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course02', course.modules[0].id, null, null, 'rwd')
+                          }
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-500/20 transition-colors"
+                        >
+                          20 Interactive RWD Challenges
+                        </button>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -1252,6 +1291,7 @@ export default function App() {
             initialSetId={courseInitialSetId}
             initialQuizMode={courseInitialQuizMode}
             initialQuestionIndex={courseInitialQuestionIndex}
+            initialViewMode={courseInitialViewMode}
             onStudyModuleChange={handleCourseStudyModuleChange}
             onTestSubmitted={handleCourseTestSubmitted}
           />

@@ -9,8 +9,10 @@ import {
   ChevronUp,
   ClipboardCheck,
   CloudCheck,
+  Code2,
   Filter,
   GraduationCap,
+  Laptop,
   Lock,
   LogIn,
   PlaySquare,
@@ -34,6 +36,8 @@ import type {
   ModuleVideoRecord,
 } from '../types/academy';
 import { LessonAudioPlayer } from './LessonAudioPlayer';
+import { RwdStudioView } from './RwdStudioView';
+import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import {
   clearActiveTestResume,
   deleteTestDraftFromCloud,
@@ -56,11 +60,12 @@ interface CourseWorkspaceViewProps {
   initialSetId?: CourseTestSetId | null;
   initialQuizMode?: 'practice' | 'exam' | null;
   initialQuestionIndex?: number | null;
+  initialViewMode?: 'study' | 'test' | 'rwd' | 'computers' | null;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
 
-type ModuleViewMode = 'study' | 'test';
+type ModuleViewMode = 'study' | 'test' | 'rwd' | 'computers';
 type QuizMode = 'practice' | 'exam';
 
 const SCORES_STORAGE_KEY = 'intech_course01_scores';
@@ -177,6 +182,7 @@ export function CourseWorkspaceView({
   initialSetId = null,
   initialQuizMode = null,
   initialQuestionIndex = null,
+  initialViewMode = null,
   onStudyModuleChange,
   onTestSubmitted,
 }: CourseWorkspaceViewProps) {
@@ -193,7 +199,15 @@ export function CourseWorkspaceView({
       ? initialModuleId
       : startingCourse.modules[0].id
   );
-  const [viewMode, setViewMode] = useState<ModuleViewMode>(initialSetId ? 'test' : 'study');
+  const [viewMode, setViewMode] = useState<ModuleViewMode>(
+    initialSetId
+      ? 'test'
+      : initialViewMode === 'rwd' && startingCourse.id === 'course02'
+      ? 'rwd'
+      : initialViewMode === 'computers' && startingCourse.id === 'course01'
+      ? 'computers'
+      : 'study'
+  );
   const [activeSetId, setActiveSetId] = useState<CourseTestSetId>(initialSetId || 'setA');
   const [quizMode, setQuizMode] = useState<QuizMode>(initialQuizMode || 'practice');
 
@@ -281,11 +295,23 @@ export function CourseWorkspaceView({
       setActiveSetId(initialSetId);
       setViewMode('test');
       setOnlyShowWrong(false);
+    } else if (initialViewMode === 'rwd' && (targetCourse?.id ?? selectedCourseId) === 'course02') {
+      setViewMode('rwd');
+      setOnlyShowWrong(false);
+    } else if (
+      initialViewMode === 'computers' &&
+      (targetCourse?.id ?? selectedCourseId) === 'course01'
+    ) {
+      setViewMode('computers');
+      setOnlyShowWrong(false);
+    } else if (initialViewMode === 'study') {
+      setViewMode('study');
+      setOnlyShowWrong(false);
     }
     if (initialQuizMode) {
       setQuizMode(initialQuizMode);
     }
-  }, [initialCourseId, initialModuleId, initialSetId, initialQuizMode]);
+  }, [initialCourseId, initialModuleId, initialSetId, initialQuizMode, initialViewMode, selectedCourseId]);
 
   // Merge user-scoped localStorage + Firestore cloud drafts when studentUid resolves
   useEffect(() => {
@@ -874,6 +900,12 @@ export function CourseWorkspaceView({
     const nextCourse = getCourseById(nextCourseId);
     setSelectedCourseId(nextCourse.id);
     setSelectedModuleId(nextCourse.modules[0].id);
+    if (
+      (nextCourse.id !== 'course02' && viewMode === 'rwd') ||
+      (nextCourse.id !== 'course01' && viewMode === 'computers')
+    ) {
+      setViewMode('study');
+    }
     setOnlyShowWrong(false);
   };
 
@@ -1162,12 +1194,127 @@ export function CourseWorkspaceView({
               <GraduationCap className="w-4 h-4" />
               <span>Set B (50 Qs)</span>
             </button>
+            {activeCourse.id === 'course01' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('computers');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'computers'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Laptop className="w-4 h-4" />
+                <span>Computer Basics (16 Steps)</span>
+              </button>
+            )}
+            {activeCourse.id === 'course02' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('rwd');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'rwd'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Code2 className="w-4 h-4" />
+                <span>20 RWD Coding Challenges</span>
+              </button>
+            )}
           </div>
         </div>
+
+        {/* INTERACTIVE COMPUTERS -> COMPUTER BASICS (16 STEPS) */}
+        {activeCourse.id === 'course01' && viewMode === 'computers' && (
+          <ComputerBasicsStudioView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveStepChange={(stepLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 01 · COMPUTERS',
+                activeCourse.title,
+                stepLabel
+              )
+            }
+          />
+        )}
+
+        {/* INTERACTIVE RESPONSIVE WEB DESIGN CODING STUDIO (20 CLASSES & 5 PROJECTS) */}
+        {activeCourse.id === 'course02' && viewMode === 'rwd' && (
+          <RwdStudioView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveClassChange={(classLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 02 · RWD STUDIO',
+                activeCourse.title,
+                classLabel
+              )
+            }
+          />
+        )}
 
         {/* CLASS READING MODE (BOLD SECTION-BY-SECTION / PAGE-BY-PAGE) */}
         {viewMode === 'study' && (
           <div className="space-y-6">
+            {activeCourse.id === 'course01' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Interactive Track · Computers &amp; Computer Basics (16 Steps)
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Step through Hardware, Pointing Devices, ISPs, Safe Logins, Developer Tools, File Systems, Web Browsing, Review, and Quiz.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('computers');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Laptop className="w-4 h-4" />
+                  <span>Open 16-Step Track</span>
+                </button>
+              </div>
+            )}
+            {activeCourse.id === 'course02' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Hands-On Coding Track · 20 Classes &amp; 5 Projects
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Practice real HTML5 &amp; CSS3 inside the live Intech Responsive Web Design Studio with instant automated checks.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('rwd');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Code2 className="w-4 h-4" />
+                  <span>Open Coding Studio</span>
+                </button>
+              </div>
+            )}
+
             {isSignedIn ? (
               <LessonAudioPlayer
                 title={`Module ${activeModule.romanNumeral} · Page ${safeStudyPageIndex + 1}: ${activeStudySection?.title ?? activeModule.title}`}
