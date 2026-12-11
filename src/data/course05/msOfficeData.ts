@@ -267,7 +267,7 @@ export const COURSE_05_MODULES: CourseModuleData[] = [
         title: 'Why Spreadsheets Power Workplaces',
         body: [
           'Microsoft Excel is an electronic spreadsheet built to organize numbers, calculate totals automatically, manage payroll, track inventory, and uncover trends visually.',
-          'Once you finish this MS-Office overview module, check out our standalone Excel Mastery & Data Analytics course for deep XLOOKUP, PivotTables, Power Query, and interactive formula labs.',
+          'Once you finish this MS-Office overview module, check out our dedicated Excel Mastery & Data Analytics course for deeper XLOOKUP, PivotTables, Power Query, and interactive formula labs.',
         ],
       },
       {

@@ -5,7 +5,7 @@ export const COURSE_01_INFO = {
   code: 'Track 01 · Computers',
   title: 'Computers & Digital Foundations',
   subtitle:
-    'Standalone beginner-friendly course covering computer hardware, IPO cycle, input/output devices, memory units, file systems, safe sign-ins, internet tools, plus 16 interactive Computer Basics steps and 100 exam questions.',
+    'A dedicated beginner course covering computer hardware, the IPO cycle, input/output devices, memory units, file systems, safe sign-ins, internet tools, plus 16 interactive Computer Basics steps and 100 exam questions.',
   totalModules: 1,
   questionsPerSet: 50,
   setsPerModule: 2,
@@ -34,7 +34,7 @@ export const COURSE_01_MODULES: CourseModuleData[] = [
         code: '1.1',
         title: 'Learning Objectives',
         body: [
-          'This standalone starter track builds a solid mental model of how personal computers work from power-on to daily productivity. Launch the built-in 16-Step Computer Basics track anytime right alongside these pages.',
+          'This focused starter course builds a clear picture of how personal computers work from power-on to daily work. You can open the built-in 16-Step Computer Basics track anytime right alongside these lessons.',
         ],
       },
       {

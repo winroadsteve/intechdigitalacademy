@@ -46,7 +46,7 @@ export function CommandPaletteModal({
       {
         id: 'nav-courses',
         group: 'Navigation',
-        title: `All ${COURSES_CATALOG.length} Standalone Courses`,
+        title: `All ${COURSES_CATALOG.length} Courses`,
         subtitle: 'Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI Studio',
         onExecute: () => onNavigate('courses'),
       },
@@ -54,7 +54,7 @@ export function CommandPaletteModal({
         id: 'nav-about',
         group: 'Navigation',
         title: 'About Intech Digital Academy',
-        subtitle: 'Start anywhere — how our standalone tracks build job-ready skills',
+        subtitle: 'How our practical courses build job-ready skills',
         onExecute: () => onNavigate('about'),
       },
       ...COURSES_CATALOG.flatMap((course) => [

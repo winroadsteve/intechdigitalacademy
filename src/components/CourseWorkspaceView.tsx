@@ -1022,15 +1022,15 @@ export function CourseWorkspaceView({
         </div>
       )}
 
-      {/* 7-Course Switcher (Start Anywhere) */}
+      {/* 7-Course Switcher */}
       <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              Academy Learning Catalog · {COURSES_CATALOG.length} Standalone Courses · More Coming Soon
+              Academy Course Catalog · {COURSES_CATALOG.length} Courses · More Coming Soon
             </p>
             <h2 className="text-base sm:text-lg font-extrabold font-display">
-              Start Your Learning Journey Anywhere — Pick Any Track That Excites You
+              Pick Any Course to Begin Learning
             </h2>
           </div>
           <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">

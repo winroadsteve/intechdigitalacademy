@@ -85,16 +85,24 @@ import { DailySparkModal } from './components/DailySparkModal';
 import { ShareStudioModal } from './components/ShareStudioModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { AuthProfileModal } from './components/AuthProfileModal';
+import { WhyLearnSection } from './components/WhyLearnSection';
+import heroWorkspaceImg from './assets/images/hero_sanctuary_academy_1796045092101.jpg';
+import aiCreatorWorkspaceImg from './assets/images/ai_creator_workspace_1796219104625.jpg';
 
 const DEFAULT_CONFIG: AppConfig = {
   announcement:
-    'Start anywhere in 2027 — Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
+    'Try something new in 2027 — Learn digital skills in Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
   whatsappUrl: 'https://chat.whatsapp.com/',
   cohortBannerTitle: 'Physical & Online Classes · 2027 Cohort',
   cohortBannerSubtitle:
-    'Learn faster with direct instructor access, real projects, and hands-on skills beyond certificates.',
+    'Learn faster with direct instructor help, real projects, and hands-on skills employers value.',
   activeLearnersBaseline: 428,
 };
+
+const LEGACY_PRESET_ANNOUNCEMENTS = new Set([
+  'Try something new in 2027 — Learn digital skills in Computer Apps, Web Dev, Data & AI.',
+  'Start anywhere in 2027 — Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
+]);
 
 type CatalogFilter = 'all' | 'bestsellers' | 'office-data' | 'security' | 'web-computers' | 'ai';
 
@@ -346,9 +354,15 @@ export default function App() {
       (snap) => {
         if (snap.exists()) {
           const data = snap.data() as Partial<AppConfig>;
+          const incomingAnnouncement = data.announcement?.trim();
+          const safeAnnouncement =
+            incomingAnnouncement && !LEGACY_PRESET_ANNOUNCEMENTS.has(incomingAnnouncement)
+              ? incomingAnnouncement
+              : DEFAULT_CONFIG.announcement;
           setAppConfig((prev) => ({
             ...prev,
             ...data,
+            announcement: safeAnnouncement,
           }));
         }
       },
@@ -933,8 +947,8 @@ export default function App() {
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               <div className="lg:col-span-7 rounded-2xl border-2 border-slate-900/10 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6 shadow-sm">
                 <div className="space-y-4">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    {COURSES_CATALOG.length} Standalone Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Qs ·{' '}
+                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {COURSES_CATALOG.length} Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Questions ·{' '}
                     {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
                   </p>
 
@@ -943,20 +957,20 @@ export default function App() {
                   </h1>
 
                   <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                    Zero locked order. Jump straight into{' '}
+                    Pick whichever subject fits your goals right now —{' '}
                     <strong className="text-slate-950 dark:text-white">Excel Mastery</strong>,{' '}
                     <strong className="text-slate-950 dark:text-white">Cybersecurity (Security-101)</strong>,{' '}
                     <strong className="text-slate-950 dark:text-white">MS-Office Suite</strong>,{' '}
-                    <strong className="text-slate-950 dark:text-white">Standalone Computers</strong>,{' '}
+                    <strong className="text-slate-950 dark:text-white">Computers</strong>,{' '}
                     <strong className="text-slate-950 dark:text-white">Web Coding</strong>, or{' '}
-                    <strong className="text-slate-950 dark:text-white">Google AI Studio</strong>. More courses coming soon!
+                    <strong className="text-slate-950 dark:text-white">Google AI Studio</strong>. You can start with any course, and new classes are on the way.
                   </p>
                 </div>
 
                 {/* Interactive Interest Picker */}
                 <div className="space-y-2.5">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Step 1 · Tap what sparks your curiosity right now:
+                  <p className="text-xs font-extrabold text-slate-600 dark:text-slate-400">
+                    Step 1 · Choose what you want to learn first:
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {[
@@ -1036,14 +1050,14 @@ export default function App() {
               <div className="lg:col-span-5 rounded-2xl border-2 border-slate-900/15 dark:border-slate-800 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
                 <div className="relative h-48 sm:h-52 bg-slate-950">
                   <img
-                    src="/src/assets/images/hero_sanctuary_academy_1796045092101.jpg"
+                    src={heroWorkspaceImg}
                     alt="Intech Digital Academy practical learning workspace"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover opacity-85"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                   <div className="absolute bottom-4 left-5 right-5 text-white space-y-1">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                    <p className="text-xs font-extrabold text-emerald-400">
                       {selectedGoalCourse.code}
                       {selectedGoalCourse.isOpenSource ? ' · Open Source' : ''}
                     </p>
@@ -1137,19 +1151,19 @@ export default function App() {
               </div>
             </section>
 
-            {/* 2. Best Selling Courses Showcase (MS-Office + Standalone Excel Mastery + Cybersecurity) */}
+            {/* 2. Best Selling Courses Showcase (MS-Office + Excel Mastery + Cybersecurity) */}
             <section className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <Flame className="w-4 h-4 text-amber-500" />
                     <span>Best Selling Courses</span>
                   </p>
                   <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
-                    Most Popular Career Launchpads
+                    Most Popular Courses
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Featuring Windows &amp; MS-Office together with standalone MIT Excel Mastery and CC0 Cybersecurity Security-101.
+                    Featuring Windows &amp; MS-Office alongside our MIT Excel Mastery and CC0 Cybersecurity courses.
                   </p>
                 </div>
               </div>
@@ -1237,15 +1251,18 @@ export default function App() {
               </div>
             </section>
 
-            {/* 3. All 7 Standalone Courses Catalog + Interactive Filter */}
+            {/* 3. Graphic "Why Learn With Us" Showcase */}
+            <WhyLearnSection />
+
+            {/* 4. All 7 Courses Catalog + Interactive Filter */}
             <section className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
                   <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    All {COURSES_CATALOG.length} Standalone Courses
+                    All {COURSES_CATALOG.length} Courses
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Computers is now 100% standalone. Pick any interest below to begin immediately.
+                    Computers is now its own course. Choose any subject below to get started.
                   </p>
                 </div>
 
@@ -1376,19 +1393,19 @@ export default function App() {
               </div>
             </section>
 
-            {/* 4. More Courses Coming Soon (Interactive Roadmap Voter) */}
+            {/* 5. More Courses Coming Soon (Interactive Roadmap Voter) */}
             <section className="rounded-2xl border-2 border-dashed border-emerald-500/45 bg-white dark:bg-[#0B110F] p-6 sm:p-8 space-y-5 shadow-sm">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1 max-w-2xl">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <Rocket className="w-4 h-4" />
                     <span>More Courses Coming Soon</span>
                   </p>
                   <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    Our catalog is expanding — vote on which course launches next
+                    Our catalog is growing — vote on which course we release next
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    New standalone tracks are in development so learners can keep building high-income digital skills.
+                    New courses are on the way so you can keep building practical career skills.
                   </p>
                 </div>
               </div>
@@ -1446,7 +1463,7 @@ export default function App() {
               <article className="lg:col-span-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
                 <div className="relative h-48 sm:h-52 bg-gradient-to-br from-slate-900 via-emerald-950/60 to-slate-950">
                   <img
-                    src="/src/assets/images/ai_creator_workspace_1796219104625.jpg"
+                    src={aiCreatorWorkspaceImg}
                     alt="Google AI Studio, websites, and video creation workspace"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"

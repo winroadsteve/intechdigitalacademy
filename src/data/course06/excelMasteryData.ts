@@ -8,7 +8,7 @@ export const COURSE_06_INFO = {
   code: 'Best Seller · Excel',
   title: 'Excel Mastery & Data Analytics (Beginner to Advanced)',
   subtitle:
-    'Standalone MIT-licensed open-source Excel curriculum adapted from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced, featuring an interactive live Formula & Spreadsheet Lab and 400 exam questions.',
+    'MIT-licensed open-source Excel curriculum adapted from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced, featuring an interactive Formula & Spreadsheet Lab and 400 exam questions.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,
@@ -34,7 +34,7 @@ export const COURSE_06_MODULES: CourseModuleData[] = [
         code: '1.1',
         title: 'MIT Open-Source Curriculum & Modern Excel Workspace',
         body: [
-          'This standalone Excel Mastery track adapts the MIT-licensed open-source curriculum from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced—built completely distinct from our general MS-Office overview so learners aiming for Finance, Operations, Accounting, and Data Analytics can master Excel end-to-end.',
+          'This dedicated Excel Mastery course adapts the MIT-licensed open-source curriculum from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced—built separately from our general MS-Office overview so learners aiming for Finance, Operations, Accounting, and Data Analytics can master Excel end-to-end.',
           'Every modern `.xlsx` worksheet spans 1,048,576 rows and 16,384 columns (A through XFD). Use the Name Box (top-left) to jump anywhere, Formula Bar to inspect logic, and `Ctrl + ~` (Grave Accent) to toggle Formula View across an entire sheet.',
         ],
         bullets: [

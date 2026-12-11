@@ -756,7 +756,7 @@ export function ExcelPlaygroundView({
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              This standalone Excel Mastery &amp; Data Analytics track adapts the curriculum scope from{' '}
+              This dedicated Excel Mastery &amp; Data Analytics course adapts the curriculum scope from{' '}
               <strong>PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced</strong>, published openly under the{' '}
               <strong>MIT License</strong>.
             </p>

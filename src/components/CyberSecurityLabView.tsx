@@ -426,7 +426,7 @@ export function CyberSecurityLabView({
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              This standalone Cybersecurity Fundamentals track adapts all 8 vendor-neutral units from{' '}
+              This dedicated Cybersecurity Fundamentals course adapts all 8 vendor-neutral units from{' '}
               <strong>microsoft/Security-101</strong>, released under the{' '}
               <strong>CC0 1.0 Universal Public Domain Dedication</strong> (selected over freeCodeCamp’s Node/Python InfoSec superblock which sits under freeCodeCamp curriculum copyright).
             </p>

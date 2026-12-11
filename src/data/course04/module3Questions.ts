@@ -605,7 +605,7 @@ export const C4_MODULE_3_SET_A: ModuleQuizQuestion[] = [
       'Deleting the source repository',
     ],
     correctIndex: 0,
-    explanation: 'Thoughtful handoff empowers clients and earns enthusiastic referrals.',
+    explanation: 'Thoughtful handoff helps clients run their own site and earns enthusiastic referrals.',
   },
   {
     id: 'c4-m3-a-48',

@@ -1284,7 +1284,7 @@ export const CYBER_MOD_4_SET_B: ModuleQuizQuestion[] = [
   {
     id: 'cy4-b-50',
     sectionRef: '8.2',
-    question: 'What is the best career launchpad after completing **Security-101** at Intech Digital Academy?',
+    question: 'What is the best career next step after completing **Security-101** at Intech Digital Academy?',
     options: [
       'Apply IAM, network hygiene, secure coding, and AI safety inside real hands-on labs/projects, document your defense workflows, and validate knowledge across Set A & B tests',
       'Collect one certificate without ever practicing a single real configuration',

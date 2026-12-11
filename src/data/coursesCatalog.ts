@@ -14,10 +14,10 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     shortTitle: 'Computers & Digital Foundations',
     title: COURSE_01_INFO.title,
     subtitle: COURSE_01_INFO.subtitle,
-    trackLabel: 'Track 01 · Standalone Computers',
+    trackLabel: 'Track 01 · Computers',
     interestCategory: 'computers',
     audienceNote:
-      'Standalone Computers track: master hardware, peripherals, ISPs, safe logins, developer tools, file systems & web browsing in 16 guided steps.',
+      'Learn computer hardware, peripherals, internet providers, safe sign-ins, developer tools, file systems & web browsing across 16 guided steps.',
     recommended: false,
     isBestSeller: false,
     isOpenSource: true,
@@ -38,7 +38,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Best Seller · Office Productivity',
     interestCategory: 'office',
     audienceNote:
-      'Workplace & administrative fluency across Windows 10/11, Microsoft Word formatting, everyday Excel basics, and confident PowerPoint presentations.',
+      'Everyday office skills across Windows 10/11, Microsoft Word formatting, practical Excel basics, and confident PowerPoint presentations.',
     recommended: false,
     isBestSeller: true,
     isOpenSource: false,
@@ -57,7 +57,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Best Seller · Open Source Excel',
     interestCategory: 'excel',
     audienceNote:
-      'Standalone MIT open-source Excel track from beginner formulas to XLOOKUP, dynamic arrays, PivotTables, Power Query & live interactive spreadsheet lab.',
+      'Complete MIT open-source Excel course from beginner formulas to XLOOKUP, dynamic arrays, PivotTables, Power Query & a live spreadsheet lab.',
     recommended: false,
     isBestSeller: true,
     isOpenSource: true,
@@ -78,7 +78,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Best Seller · Open Source Security',
     interestCategory: 'cybersecurity',
     audienceNote:
-      'Standalone CC0 1.0 Public Domain cybersecurity track covering CIA Triad, Zero Trust, IAM, Network Defense, SecOps, AppSec, Data & AI Security + live lab.',
+      'Complete CC0 1.0 cybersecurity course covering the CIA Triad, Zero Trust, IAM, Network Defense, SecOps, AppSec, Data & AI Security + live lab.',
     recommended: false,
     isBestSeller: true,
     isOpenSource: true,
@@ -138,7 +138,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'AI Studio & Creator Track',
     interestCategory: 'ai',
     audienceNote:
-      'Master structured prompting, Google AI Studio prototypes, AI website launching, and studio-grade video creation.',
+      'Learn structured prompting, Google AI Studio prototypes, website launching, and practical video editing.',
     recommended: false,
     isBestSeller: false,
     totalModules: COURSE_04_INFO.totalModules,

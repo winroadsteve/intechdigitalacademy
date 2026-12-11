@@ -18,14 +18,14 @@ export function AboutView({
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 space-y-5 shadow-sm">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+        <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
           About Intech Digital Academy
         </p>
         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-display max-w-2xl leading-tight tracking-tight">
-          Start anywhere across {COURSES_CATALOG.length} standalone career tracks — build real proof beyond certificates.
+          Learn at your own pace across {COURSES_CATALOG.length} practical courses — build real work beyond certificates.
         </h1>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-          Begin directly in whichever track sparks your interest: standalone <strong>Computers</strong>, Best-Selling <strong>MS-Office Suite</strong>, MIT open-source <strong>Excel Mastery &amp; Analytics</strong>, CC0 public-domain <strong>Cybersecurity (Security-101)</strong>, <strong>Web Development</strong>, or <strong>Google AI Studio &amp; Video</strong> — with more standalone courses coming soon.
+          Begin directly with whichever subject fits your goals right now: <strong>Computers</strong>, Best-Selling <strong>MS-Office Suite</strong>, MIT open-source <strong>Excel Mastery &amp; Analytics</strong>, CC0 public-domain <strong>Cybersecurity (Security-101)</strong>, <strong>Web Development</strong>, or <strong>Google AI Studio &amp; Video</strong> — with more classes on the way.
         </p>
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
@@ -71,8 +71,8 @@ export function AboutView({
         {[
           {
             icon: BookOpen,
-            title: '01. Start Anywhere',
-            copy: 'Every course is standalone—jump straight into Excel Mastery, Cybersecurity, Computers, MS-Office, Web Dev, or AI Studio.',
+            title: '01. Learn What Matters First',
+            copy: 'Every course works on its own—pick up Excel Mastery, Cybersecurity, Computers, MS-Office, Web Dev, or AI Studio right away.',
           },
           {
             icon: ClipboardCheck,
@@ -82,12 +82,12 @@ export function AboutView({
           {
             icon: Headphones,
             title: '03. Open-Source & Audio',
-            copy: 'Listen to module study guides hands-free while learning MIT Excel, CC0 Security-101, and BSD-3-Clause web/computer standards.',
+            copy: 'Listen to module study guides hands-free while learning MIT Excel, CC0 Security-101, and BSD-3-Clause web and computer lessons.',
           },
           {
             icon: MessageCircle,
             title: '04. Real Project Proof',
-            copy: 'Solve interactive coding, formula, and cyber-defense challenges, document progress, and let your skills speak beyond certificates.',
+            copy: 'Solve interactive coding, spreadsheet, and cyber-defense exercises, save your progress, and build work you can show employers.',
           },
         ].map((pillar) => {
           const Icon = pillar.icon;
