@@ -319,7 +319,7 @@ service cloud.firestore {
         ]) &&
         isValidId(data.draftId) &&
         data.uid is string && data.uid.size() <= 128 && data.uid == request.auth.uid &&
-        data.courseId in ['course01', 'course02', 'course03', 'course04'] &&
+        data.courseId in ['course01', 'course02', 'course03', 'course04', 'course05', 'course06', 'course07'] &&
         isValidId(data.moduleId) &&
         data.setId in ['setA', 'setB'] &&
         data.quizMode in ['practice', 'exam'] &&
@@ -347,7 +347,7 @@ service cloud.firestore {
       return data.keys().hasAll(['moduleId', 'courseId', 'youtubeUrl', 'videoTitle', 'updatedBy', 'updatedAt']) &&
         data.keys().hasOnly(['moduleId', 'courseId', 'youtubeUrl', 'videoTitle', 'updatedBy', 'updatedAt']) &&
         isValidId(data.moduleId) && data.moduleId == moduleId &&
-        data.courseId in ['course01', 'course02', 'course03', 'course04'] &&
+        data.courseId in ['course01', 'course02', 'course03', 'course04', 'course05', 'course06', 'course07'] &&
         isValidYouTubeUrl(data.youtubeUrl) &&
         data.videoTitle is string && data.videoTitle.size() <= 140 &&
         data.updatedBy is string && data.updatedBy == request.auth.uid &&
@@ -737,7 +737,7 @@ service cloud.firestore {
 
     match /moduleVideos/{moduleId} {
       allow get: if isValidId(moduleId);
-      allow list: if isAdmin() || existing().courseId in ['course01', 'course02', 'course03', 'course04'];
+      allow list: if isAdmin() || existing().courseId in ['course01', 'course02', 'course03', 'course04', 'course05', 'course06', 'course07'];
       allow create, update: if isAdmin() && isValidId(moduleId) && isValidModuleVideo(incoming(), moduleId);
       allow delete: if isAdmin() && isValidId(moduleId);
     }

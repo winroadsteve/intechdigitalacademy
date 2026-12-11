@@ -404,7 +404,15 @@ export function subscribeModuleVideos(
 ): () => void {
   const q = query(
     collection(db, 'moduleVideos'),
-    where('courseId', 'in', ['course01', 'course02', 'course03', 'course04']),
+    where('courseId', 'in', [
+      'course01',
+      'course02',
+      'course03',
+      'course04',
+      'course05',
+      'course06',
+      'course07',
+    ]),
     limit(100)
   );
   return onSnapshot(

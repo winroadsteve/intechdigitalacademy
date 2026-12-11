@@ -4,19 +4,25 @@ import {
   Bookmark,
   BookOpen,
   ClipboardCheck,
+  Code2,
+  Flame,
   GraduationCap,
   Home,
   Info,
+  Laptop,
   LayoutDashboard,
   MessageCircle,
   MessageSquareQuote,
   Moon,
+  Rocket,
   Search,
   Share2,
   Shield,
+  ShieldCheck,
   Sparkles,
   Star,
   Sun,
+  Table2,
   ThumbsUp,
   User as UserIcon,
 } from 'lucide-react';
@@ -49,6 +55,7 @@ import {
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
 import {
+  BEST_SELLING_COURSES,
   COURSES_CATALOG,
   getCourseById,
   TOTAL_ACADEMY_QUESTIONS,
@@ -81,7 +88,7 @@ import { AuthProfileModal } from './components/AuthProfileModal';
 
 const DEFAULT_CONFIG: AppConfig = {
   announcement:
-    'Try something new in 2027 — Learn digital skills in Computer Apps, Web Dev, Data & AI.',
+    'Start anywhere in 2027 — Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
   whatsappUrl: 'https://chat.whatsapp.com/',
   cohortBannerTitle: 'Physical & Online Classes · 2027 Cohort',
   cohortBannerSubtitle:
@@ -89,13 +96,59 @@ const DEFAULT_CONFIG: AppConfig = {
   activeLearnersBaseline: 428,
 };
 
+type CatalogFilter = 'all' | 'bestsellers' | 'office-data' | 'security' | 'web-computers' | 'ai';
+
+interface UpcomingCourseItem {
+  id: string;
+  title: string;
+  trackLabel: string;
+  summary: string;
+  etaLabel: string;
+  baseVotes: number;
+}
+
+const UPCOMING_COURSES: UpcomingCourseItem[] = [
+  {
+    id: 'upcoming-sql',
+    title: 'SQL & Relational Databases',
+    trackLabel: 'Data Engineering Track',
+    summary: 'Query PostgreSQL & real business tables with JOINs, aggregations, window functions, and schema design.',
+    etaLabel: 'Coming Next · Q2 2027',
+    baseVotes: 94,
+  },
+  {
+    id: 'upcoming-powerbi',
+    title: 'Power BI Executive Dashboards',
+    trackLabel: 'Business Intelligence Track',
+    summary: 'Connect live datasets, model DAX measures, and publish interactive Naira KPI & sales dashboards.',
+    etaLabel: 'In Production · 2027',
+    baseVotes: 81,
+  },
+  {
+    id: 'upcoming-python',
+    title: 'Python Programming & Automation',
+    trackLabel: 'Software & Data Track',
+    summary: 'Automate Excel reports, scrape structured feeds safely, and build backend APIs from scratch.',
+    etaLabel: 'In Production · 2027',
+    baseVotes: 112,
+  },
+  {
+    id: 'upcoming-design',
+    title: 'Graphic Design & Content Creation',
+    trackLabel: 'Creative Digital Media',
+    summary: 'Design high-converting flyers, brand kits, social carousels, and engaging short-form content.',
+    etaLabel: 'Planned · 2027',
+    baseVotes: 67,
+  },
+];
+
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('intech_theme');
-      return saved ? saved === 'dark' : true;
+      return saved === 'dark';
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -139,8 +192,20 @@ export default function App() {
     initialResume?.currentIndex ?? null
   );
   const [courseInitialViewMode, setCourseInitialViewMode] = useState<
-    'study' | 'test' | 'rwd' | 'computers' | null
+    'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null
   >(null);
+
+  const [selectedGoalCourseId, setSelectedGoalCourseId] =
+    useState<CourseCatalogItem['id']>('course06');
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
+  const [upcomingVotes, setUpcomingVotes] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem('intech_upcoming_votes_v1');
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const [sparkModalOpen, setSparkModalOpen] = useState(false);
   const [focusedSparkId, setFocusedSparkId] = useState<string | null>(null);
@@ -177,7 +242,9 @@ export default function App() {
           'Windows OS',
           'MS Word',
           'MS Excel',
+          'Excel Analytics',
           'PowerPoint',
+          'Cybersecurity',
           'HTML & CSS',
           'JavaScript & React',
           'AI & Video',
@@ -212,7 +279,7 @@ export default function App() {
     setAuthModalOpen(true);
   }, []);
 
-  // URL Deep Linking (?view=courses&course=course02 | ?view=spark&spark=<id> | ?view=about | ?view=admin)
+  // URL Deep Linking (?view=courses&course=course06 | ?view=excel | ?view=cyber | ?view=rwd | ?view=computers | ?view=spark)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get('view');
@@ -228,14 +295,28 @@ export default function App() {
       }
       setActiveTab('courses');
     } else if (viewParam === 'rwd') {
+      const c2 = getCourseById('course02');
       setCourseInitialCourseId('course02');
-      setCourseInitialModuleId(COURSES_CATALOG[1].modules[0].id);
+      setCourseInitialModuleId(c2.modules[0].id);
       setCourseInitialViewMode('rwd');
       setActiveTab('courses');
     } else if (viewParam === 'computers') {
+      const c1 = getCourseById('course01');
       setCourseInitialCourseId('course01');
-      setCourseInitialModuleId(COURSES_CATALOG[0].modules[0].id);
+      setCourseInitialModuleId(c1.modules[0].id);
       setCourseInitialViewMode('computers');
+      setActiveTab('courses');
+    } else if (viewParam === 'excel') {
+      const c6 = getCourseById('course06');
+      setCourseInitialCourseId('course06');
+      setCourseInitialModuleId(c6.modules[0].id);
+      setCourseInitialViewMode('excel');
+      setActiveTab('courses');
+    } else if (viewParam === 'cyber') {
+      const c7 = getCourseById('course07');
+      setCourseInitialCourseId('course07');
+      setCourseInitialModuleId(c7.modules[0].id);
+      setCourseInitialViewMode('cyber');
       setActiveTab('courses');
     } else if (viewParam === 'about') {
       setActiveTab('about');
@@ -664,7 +745,7 @@ export default function App() {
     moduleId: string | null = null,
     setId: CourseTestSetId | null = null,
     quizMode: 'practice' | 'exam' | null = null,
-    viewMode: 'study' | 'test' | 'rwd' | 'computers' | null = null
+    viewMode: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null = null
   ) => {
     const targetCourse = getCourseById(courseId);
     setCourseInitialCourseId(targetCourse.id);
@@ -680,6 +761,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleVoteUpcoming = (upcomingId: string) => {
+    playTone('click', false);
+    setUpcomingVotes((prev) => {
+      const next = { ...prev, [upcomingId]: !prev[upcomingId] };
+      try {
+        localStorage.setItem('intech_upcoming_votes_v1', JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  };
+
   const showStudentPortalNav = Boolean(firebaseUser) && !isAdminUser;
 
   const navLinks: Array<{ id: NavTab; label: string }> = [
@@ -691,13 +785,30 @@ export default function App() {
   ];
 
   const featuredLiked = Boolean(savedSparksMap[featuredSpark.id]?.liked);
-  const starterCourse = COURSES_CATALOG[0];
+  const selectedGoalCourse = getCourseById(selectedGoalCourseId);
+  const aiStudioCourse = getCourseById('course04');
+
+  const filteredCatalog = useMemo(() => {
+    if (catalogFilter === 'bestsellers') return COURSES_CATALOG.filter((c) => c.isBestSeller);
+    if (catalogFilter === 'office-data')
+      return COURSES_CATALOG.filter(
+        (c) => c.interestCategory === 'office' || c.interestCategory === 'excel'
+      );
+    if (catalogFilter === 'security')
+      return COURSES_CATALOG.filter((c) => c.interestCategory === 'cybersecurity');
+    if (catalogFilter === 'web-computers')
+      return COURSES_CATALOG.filter(
+        (c) => c.interestCategory === 'web' || c.interestCategory === 'computers'
+      );
+    if (catalogFilter === 'ai') return COURSES_CATALOG.filter((c) => c.interestCategory === 'ai');
+    return COURSES_CATALOG;
+  }, [catalogFilter]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#050807] dark:text-slate-100 pb-20 md:pb-0">
-      {/* Subtle Top Announcement Strip */}
+      {/* Bold Top Announcement Strip */}
       {appConfig.announcement && (
-        <div className="border-b border-slate-200 dark:border-emerald-950/60 bg-emerald-500/10 px-4 py-2 text-center text-xs font-medium text-emerald-900 dark:text-emerald-200">
+        <div className="border-b border-emerald-500/25 bg-emerald-500/12 dark:bg-emerald-950/50 px-4 py-2 text-center text-xs font-semibold text-emerald-950 dark:text-emerald-200">
           {appConfig.announcement}
         </div>
       )}
@@ -817,33 +928,79 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 md:py-10">
         {activeTab === 'home' && (
-          <div className="space-y-10 sm:space-y-12">
-            {/* 1. Clean Hero */}
+          <div className="space-y-12 sm:space-y-14">
+            {/* 1. Bold Light-First Hero + Interactive Start-Anywhere Track Picker */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-7">
+              <div className="lg:col-span-7 rounded-2xl border-2 border-slate-900/10 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6 shadow-sm">
                 <div className="space-y-4">
-                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    {COURSES_CATALOG.length} Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Qs ·{' '}
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    {COURSES_CATALOG.length} Standalone Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Qs ·{' '}
                     {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
                   </p>
 
-                  <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold font-display tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+                  <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.06]">
                     Practical computer, web, and AI skills that get you hired.
                   </h1>
 
-                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl leading-relaxed">
-                    Start with <strong className="text-slate-900 dark:text-white">Course 01</strong> (Computer &amp; MS-Office), learn Web Dev (02–03), or build websites and videos with Google AI Studio (04).
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                    Zero locked order. Jump straight into{' '}
+                    <strong className="text-slate-950 dark:text-white">Excel Mastery</strong>,{' '}
+                    <strong className="text-slate-950 dark:text-white">Cybersecurity (Security-101)</strong>,{' '}
+                    <strong className="text-slate-950 dark:text-white">MS-Office Suite</strong>,{' '}
+                    <strong className="text-slate-950 dark:text-white">Standalone Computers</strong>,{' '}
+                    <strong className="text-slate-950 dark:text-white">Web Coding</strong>, or{' '}
+                    <strong className="text-slate-950 dark:text-white">Google AI Studio</strong>. More courses coming soon!
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+                {/* Interactive Interest Picker */}
+                <div className="space-y-2.5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Step 1 · Tap what sparks your curiosity right now:
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: 'course06' as const, label: 'Excel & Data', icon: Table2 },
+                      { id: 'course07' as const, label: 'Cybersecurity', icon: ShieldCheck },
+                      { id: 'course05' as const, label: 'MS-Office Suite', icon: ClipboardCheck },
+                      { id: 'course01' as const, label: 'Computers (16 Steps)', icon: Laptop },
+                      { id: 'course02' as const, label: 'HTML & CSS Studio', icon: Code2 },
+                      { id: 'course04' as const, label: 'AI Studio & Video', icon: Sparkles },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      const picked = selectedGoalCourseId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            playTone('click', false);
+                            setSelectedGoalCourseId(opt.id);
+                          }}
+                          className={`min-h-11 px-3 py-2.5 rounded-xl border-2 text-left text-xs font-extrabold transition-all flex items-center gap-2 ${
+                            picked
+                              ? 'border-emerald-600 bg-emerald-500 text-slate-950 shadow-sm -translate-y-0.5'
+                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-slate-800 dark:text-slate-200 hover:border-emerald-500/70'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${picked ? 'text-slate-950' : 'text-emerald-600 dark:text-emerald-400'}`} />
+                          <span className="truncate">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
                   {firebaseUser ? (
                     <button
                       type="button"
-                      onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
-                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                      onClick={() =>
+                        openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null)
+                      }
+                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-slate-950 dark:bg-emerald-500 text-white dark:text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-600 dark:hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                     >
-                      <span>Continue Course 01</span>
+                      <span>Start {selectedGoalCourse.shortTitle}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   ) : (
@@ -852,95 +1009,296 @@ export default function App() {
                       onClick={() => openAuthModal('signup')}
                       className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                     >
-                      <span>Sign Up Free</span>
+                      <span>Join Free Cohort</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}
 
                   <button
                     type="button"
-                    onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
-                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-                  >
-                    <BookOpen className="w-4 h-4 text-emerald-500" />
-                    <span>{firebaseUser ? 'Browse Courses' : 'Preview Courses'}</span>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() =>
-                      openCourseAt('course01', starterCourse.modules[0].id, 'setA', 'practice')
+                      openCourseAt(
+                        selectedGoalCourse.id,
+                        selectedGoalCourse.modules[0].id,
+                        'setA',
+                        'practice'
+                      )
                     }
-                    className="min-h-11 px-2 py-2 text-xs sm:text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-4 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
                   >
-                    <ClipboardCheck className="w-4 h-4" />
-                    <span>Free Practice Qs</span>
+                    <ClipboardCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Try Practice Questions</span>
                   </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden relative min-h-[250px] sm:min-h-[290px] bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950">
-                <img
-                  src="/src/assets/images/hero_sanctuary_academy_1796045092101.jpg"
-                  alt="Digital skills workstation at Intech Digital Academy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5 space-y-1 text-white">
-                  <p className="text-xs font-semibold text-emerald-400">
-                    Recommended Starter · Course 01
-                  </p>
-                  <p className="text-base sm:text-lg font-extrabold font-display leading-snug">
-                    {starterCourse.shortTitle}
-                  </p>
+              {/* Dynamic Interactive Selected Track Card */}
+              <div className="lg:col-span-5 rounded-2xl border-2 border-slate-900/15 dark:border-slate-800 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
+                <div className="relative h-48 sm:h-52 bg-slate-950">
+                  <img
+                    src="/src/assets/images/hero_sanctuary_academy_1796045092101.jpg"
+                    alt="Intech Digital Academy practical learning workspace"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover opacity-85"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+                  <div className="absolute bottom-4 left-5 right-5 text-white space-y-1">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                      {selectedGoalCourse.code}
+                      {selectedGoalCourse.isOpenSource ? ' · Open Source' : ''}
+                    </p>
+                    <p className="text-lg sm:text-xl font-extrabold font-display leading-snug">
+                      {selectedGoalCourse.shortTitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between bg-slate-50/70 dark:bg-[#080D0B]">
+                  <div className="space-y-2">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {selectedGoalCourse.audienceNote}
+                    </p>
+                    <p className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                      {selectedGoalCourse.totalModules} Module{selectedGoalCourse.totalModules > 1 ? 's' : ''} ·{' '}
+                      {selectedGoalCourse.totalQuestions} Practice &amp; Exam Questions
+                      {selectedGoalCourse.openSourceLicense ? ` · ${selectedGoalCourse.openSourceLicense}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null)
+                      }
+                      className="min-h-11 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>Open Class Guide</span>
+                    </button>
+
+                    {selectedGoalCourse.id === 'course06' ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt('course06', selectedGoalCourse.modules[0].id, null, null, 'excel')
+                        }
+                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                      >
+                        <Table2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                        <span>Live Formula Lab</span>
+                      </button>
+                    ) : selectedGoalCourse.id === 'course07' ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt('course07', selectedGoalCourse.modules[0].id, null, null, 'cyber')
+                        }
+                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                        <span>Cyber Defense Lab</span>
+                      </button>
+                    ) : selectedGoalCourse.id === 'course01' ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt('course01', selectedGoalCourse.modules[0].id, null, null, 'computers')
+                        }
+                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                      >
+                        <Laptop className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                        <span>16-Step Basics Lab</span>
+                      </button>
+                    ) : selectedGoalCourse.id === 'course02' ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt('course02', selectedGoalCourse.modules[0].id, null, null, 'rwd')
+                        }
+                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                      >
+                        <Code2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                        <span>20 RWD Challenges</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, 'setA', 'practice')
+                        }
+                        className="min-h-11 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] font-extrabold text-xs sm:text-sm hover:border-emerald-500 transition-colors"
+                      >
+                        Practice Set A
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* 2. Courses (Single Clean 4-Card Grid) */}
+            {/* 2. Best Selling Courses Showcase (MS-Office + Standalone Excel Mastery + Cybersecurity) */}
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <Flame className="w-4 h-4 text-amber-500" />
+                    <span>Best Selling Courses</span>
+                  </p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
+                    Most Popular Career Launchpads
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    Featuring Windows &amp; MS-Office together with standalone MIT Excel Mastery and CC0 Cybersecurity Security-101.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {BEST_SELLING_COURSES.map((course) => (
+                  <article
+                    key={course.id}
+                    className="rounded-2xl border-2 border-emerald-600/35 dark:border-emerald-500/40 bg-white dark:bg-[#0B110F] p-6 flex flex-col justify-between gap-5 shadow-sm hover:-translate-y-0.5 hover:border-emerald-500 transition-all"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
+                          {course.code}
+                          {course.openSourceLicense ? ` · ${course.openSourceLicense}` : ''}
+                        </span>
+                        <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                          {course.totalModules} Mods · {course.totalQuestions} Qs
+                        </span>
+                      </div>
+
+                      <h3 className="text-lg font-extrabold font-display text-slate-950 dark:text-white leading-snug">
+                        {course.shortTitle}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {course.audienceNote}
+                      </p>
+
+                      {course.openSourceRepo && (
+                        <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 truncate">
+                          Open Source: {course.openSourceRepo}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
+                          className="min-h-11 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors"
+                        >
+                          {firebaseUser ? 'Study Track' : 'Preview Track'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
+                          }
+                          className="min-h-11 px-3 py-2 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-extrabold hover:border-emerald-500 transition-colors"
+                        >
+                          Practice (400 Qs)
+                        </button>
+                      </div>
+
+                      {course.id === 'course06' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course06', course.modules[0].id, null, null, 'excel')
+                          }
+                          className="w-full min-h-11 px-3 py-2 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                        >
+                          <Table2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                          <span>Launch Interactive Formula Lab</span>
+                        </button>
+                      )}
+
+                      {course.id === 'course07' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course07', course.modules[0].id, null, null, 'cyber')
+                          }
+                          className="w-full min-h-11 px-3 py-2 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
+                        >
+                          <ShieldCheck className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+                          <span>Launch Cyber Defense Lab</span>
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            {/* 3. All 7 Standalone Courses Catalog + Interactive Filter */}
             <section className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
                   <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    Courses
+                    All {COURSES_CATALOG.length} Standalone Courses
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Start with Course 01 or pick any track to preview lessons and practice questions.
+                    Computers is now 100% standalone. Pick any interest below to begin immediately.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openCourseAt('course01', starterCourse.modules[0].id, null, null)}
-                  className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors flex items-center gap-1.5"
-                >
-                  <span>Open Workspace</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-emerald-500" />
-                </button>
+
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter courses by interest">
+                  {[
+                    { id: 'all' as const, label: `All (${COURSES_CATALOG.length})` },
+                    { id: 'bestsellers' as const, label: 'Best Sellers (3)' },
+                    { id: 'office-data' as const, label: 'Office & Excel' },
+                    { id: 'security' as const, label: 'Cybersecurity' },
+                    { id: 'web-computers' as const, label: 'Computers & Web' },
+                    { id: 'ai' as const, label: 'AI Studio' },
+                  ].map((tab) => {
+                    const active = catalogFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setCatalogFilter(tab.id)}
+                        className={`min-h-9 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-colors ${
+                          active
+                            ? 'border-emerald-500 bg-emerald-500 text-slate-950'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-700 dark:text-slate-300 hover:border-emerald-500/60'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {COURSES_CATALOG.map((course) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {filteredCatalog.map((course) => (
                   <article
                     key={course.id}
-                    className={`rounded-2xl border p-5 flex flex-col justify-between gap-5 transition-colors ${
-                      course.recommended
-                        ? 'border-emerald-500/70 bg-emerald-500/8 dark:bg-emerald-500/10'
+                    className={`rounded-2xl border-2 p-5 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 ${
+                      course.isBestSeller
+                        ? 'border-emerald-500/60 bg-white dark:bg-[#0B110F] shadow-sm'
                         : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] hover:border-emerald-500/60'
                     }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
                           {course.code}
-                          {course.recommended ? ' · Recommended' : ''}
                         </span>
                         <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                          {course.totalModules} Mod · {course.totalQuestions} Qs
+                          {course.totalModules} Mod{course.totalModules > 1 ? 's' : ''} · {course.totalQuestions} Qs
                         </span>
                       </div>
 
-                      <h3 className="text-base font-extrabold font-display text-slate-900 dark:text-white leading-snug">
+                      <h3 className="text-base font-extrabold font-display text-slate-950 dark:text-white leading-snug">
                         {course.shortTitle}
                       </h3>
 
@@ -954,7 +1312,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
-                          className="min-h-10 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors"
+                          className="min-h-10 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors"
                         >
                           {firebaseUser ? 'Study' : 'Preview'}
                         </button>
@@ -963,7 +1321,7 @@ export default function App() {
                           onClick={() =>
                             openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
                           }
-                          className="min-h-10 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors"
+                          className="min-h-10 px-3 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-extrabold hover:border-emerald-500 transition-colors"
                         >
                           Practice
                         </button>
@@ -974,9 +1332,9 @@ export default function App() {
                           onClick={() =>
                             openCourseAt('course01', course.modules[0].id, null, null, 'computers')
                           }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-500/20 transition-colors"
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
                         >
-                          16 Interactive Computer Basics Steps
+                          16 Interactive Computer Steps
                         </button>
                       )}
                       {course.id === 'course02' && (
@@ -985,9 +1343,31 @@ export default function App() {
                           onClick={() =>
                             openCourseAt('course02', course.modules[0].id, null, null, 'rwd')
                           }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-xs hover:bg-emerald-500/20 transition-colors"
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
                         >
                           20 Interactive RWD Challenges
+                        </button>
+                      )}
+                      {course.id === 'course06' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course06', course.modules[0].id, null, null, 'excel')
+                          }
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
+                        >
+                          Live Excel Formula Lab
+                        </button>
+                      )}
+                      {course.id === 'course07' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openCourseAt('course07', course.modules[0].id, null, null, 'cyber')
+                          }
+                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
+                        >
+                          6 Cyber Defense Missions
                         </button>
                       )}
                     </div>
@@ -996,9 +1376,74 @@ export default function App() {
               </div>
             </section>
 
-            {/* 3. Compact AI Studio Spotlight & Daily Spark / Community */}
+            {/* 4. More Courses Coming Soon (Interactive Roadmap Voter) */}
+            <section className="rounded-2xl border-2 border-dashed border-emerald-500/45 bg-white dark:bg-[#0B110F] p-6 sm:p-8 space-y-5 shadow-sm">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1 max-w-2xl">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <Rocket className="w-4 h-4" />
+                    <span>More Courses Coming Soon</span>
+                  </p>
+                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
+                    Our catalog is expanding — vote on which course launches next
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    New standalone tracks are in development so learners can keep building high-income digital skills.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {UPCOMING_COURSES.map((item) => {
+                  const voted = Boolean(upcomingVotes[item.id]);
+                  const votesCount = item.baseVotes + (voted ? 1 : 0);
+                  return (
+                    <article
+                      key={item.id}
+                      className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#080D0B] p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            {item.trackLabel}
+                          </span>
+                          <span className="font-mono text-slate-500 dark:text-slate-400">
+                            {item.etaLabel}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-extrabold font-display text-slate-950 dark:text-white">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {item.summary}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        aria-pressed={voted}
+                        onClick={() => handleVoteUpcoming(item.id)}
+                        className={`w-full min-h-10 px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors flex items-center justify-between ${
+                          voted
+                            ? 'border-emerald-500 bg-emerald-500 text-slate-950'
+                            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] hover:border-emerald-500'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <ThumbsUp className={`w-3.5 h-3.5 ${voted ? 'fill-current' : ''}`} />
+                          <span>{voted ? 'Voted!' : 'Vote Next'}</span>
+                        </span>
+                        <span className="font-mono tabular-nums">{votesCount}</span>
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 5. Compact AI Studio Spotlight & Daily Spark / Community */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <article className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between">
+              <article className="lg:col-span-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
                 <div className="relative h-48 sm:h-52 bg-gradient-to-br from-slate-900 via-emerald-950/60 to-slate-950">
                   <img
                     src="/src/assets/images/ai_creator_workspace_1796219104625.jpg"
@@ -1026,9 +1471,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        openCourseAt('course04', COURSES_CATALOG[3].modules[0].id, null, null)
+                        openCourseAt('course04', aiStudioCourse.modules[0].id, null, null)
                       }
-                      className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
+                      className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
                     >
                       <span>{firebaseUser ? 'Study Course 04' : 'Explore Course 04'}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1036,9 +1481,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() =>
-                        openCourseAt('course04', COURSES_CATALOG[3].modules[0].id, 'setA', 'practice')
+                        openCourseAt('course04', aiStudioCourse.modules[0].id, 'setA', 'practice')
                       }
-                      className="min-h-11 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs sm:text-sm font-bold hover:border-emerald-500 transition-colors"
+                      className="min-h-11 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs sm:text-sm font-extrabold hover:border-emerald-500 transition-colors"
                     >
                       Practice Qs
                     </button>
@@ -1466,11 +1911,11 @@ export default function App() {
           whatsappUrl={appConfig.whatsappUrl}
           onActionOpenCourse={() => {
             setSparkModalOpen(false);
-            openCourseAt('course01', starterCourse.modules[0].id, null, null);
+            openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null);
           }}
           onActionPracticeTest={() => {
             setSparkModalOpen(false);
-            openCourseAt('course01', starterCourse.modules[0].id, 'setA', 'practice');
+            openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, 'setA', 'practice');
           }}
           onClose={() => setSparkModalOpen(false)}
         />

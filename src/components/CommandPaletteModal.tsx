@@ -40,21 +40,21 @@ export function CommandPaletteModal({
         id: 'nav-home',
         group: 'Navigation',
         title: 'Academy Home',
-        subtitle: 'Overview, 4-course career path, Daily Sparks & study community',
+        subtitle: 'Best Selling Courses, Interactive Goal Picker, Daily Sparks & Roadmap',
         onExecute: () => onNavigate('home'),
       },
       {
         id: 'nav-courses',
         group: 'Navigation',
-        title: 'All Academy Courses (Course 01 – 04)',
-        subtitle: 'Computer & MS-Office (Recommended), Web Dev (02–03) & AI Studio / Video (04)',
+        title: `All ${COURSES_CATALOG.length} Standalone Courses`,
+        subtitle: 'Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI Studio',
         onExecute: () => onNavigate('courses'),
       },
       {
         id: 'nav-about',
         group: 'Navigation',
         title: 'About Intech Digital Academy',
-        subtitle: 'How our courses build job-ready computer, web, and AI skills',
+        subtitle: 'Start anywhere — how our standalone tracks build job-ready skills',
         onExecute: () => onNavigate('about'),
       },
       ...COURSES_CATALOG.flatMap((course) => [
@@ -62,7 +62,7 @@ export function CommandPaletteModal({
           id: `course-root-${course.id}`,
           group: 'Courses' as const,
           title: `${course.code}: ${course.title}`,
-          subtitle: `${course.recommended ? 'Recommended Starter · ' : `${course.trackLabel} · `}${course.totalModules} modules · ${course.totalQuestions} Qs`,
+          subtitle: `${course.isBestSeller ? 'Best Seller · ' : ''}${course.trackLabel} · ${course.totalModules} module${course.totalModules > 1 ? 's' : ''} · ${course.totalQuestions} Qs`,
           onExecute: () => onSelectCourseModule(course.id, course.modules[0].id, null),
         },
         ...course.modules.flatMap((cm) => [
@@ -151,7 +151,7 @@ export function CommandPaletteModal({
             autoFocus
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Search Course 01–04, AI Studio, HTML/CSS, React, Set A/B, or Sparks..."
+            placeholder="Search Excel, Cybersecurity, Computers, MS-Office, Web Dev, AI Studio, Set A/B..."
             className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-h-11"
           />
           <button

@@ -7,7 +7,9 @@ export type SparkTopic =
   | 'Windows OS'
   | 'MS Word'
   | 'MS Excel'
+  | 'Excel Analytics'
   | 'PowerPoint'
+  | 'Cybersecurity'
   | 'HTML & CSS'
   | 'JavaScript & React'
   | 'AI & Video'
@@ -115,16 +117,30 @@ export interface CourseModuleData {
   setB: ModuleQuizQuestion[];
 }
 
+export type CourseId =
+  | 'course01'
+  | 'course02'
+  | 'course03'
+  | 'course04'
+  | 'course05'
+  | 'course06'
+  | 'course07';
+
 export interface CourseCatalogItem {
-  id: 'course01' | 'course02' | 'course03' | 'course04';
+  id: CourseId;
   code: string;
   shortTitle: string;
   title: string;
   subtitle: string;
   trackLabel: string;
+  interestCategory: 'computers' | 'office' | 'excel' | 'cybersecurity' | 'web' | 'ai';
   audienceNote: string;
   recommended?: boolean;
   recommendedLabel?: string;
+  isBestSeller?: boolean;
+  isOpenSource?: boolean;
+  openSourceRepo?: string;
+  openSourceLicense?: string;
   totalModules: number;
   questionsPerSet: number;
   setsPerModule: number;

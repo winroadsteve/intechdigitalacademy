@@ -19,6 +19,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Shuffle,
+  Table2,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -38,6 +39,8 @@ import type {
 import { LessonAudioPlayer } from './LessonAudioPlayer';
 import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
+import { ExcelPlaygroundView } from './ExcelPlaygroundView';
+import { CyberSecurityLabView } from './CyberSecurityLabView';
 import {
   clearActiveTestResume,
   deleteTestDraftFromCloud,
@@ -60,12 +63,12 @@ interface CourseWorkspaceViewProps {
   initialSetId?: CourseTestSetId | null;
   initialQuizMode?: 'practice' | 'exam' | null;
   initialQuestionIndex?: number | null;
-  initialViewMode?: 'study' | 'test' | 'rwd' | 'computers' | null;
+  initialViewMode?: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
 
-type ModuleViewMode = 'study' | 'test' | 'rwd' | 'computers';
+type ModuleViewMode = 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber';
 type QuizMode = 'practice' | 'exam';
 
 const SCORES_STORAGE_KEY = 'intech_course01_scores';
@@ -206,6 +209,10 @@ export function CourseWorkspaceView({
       ? 'rwd'
       : initialViewMode === 'computers' && startingCourse.id === 'course01'
       ? 'computers'
+      : initialViewMode === 'excel' && startingCourse.id === 'course06'
+      ? 'excel'
+      : initialViewMode === 'cyber' && startingCourse.id === 'course07'
+      ? 'cyber'
       : 'study'
   );
   const [activeSetId, setActiveSetId] = useState<CourseTestSetId>(initialSetId || 'setA');
@@ -303,6 +310,18 @@ export function CourseWorkspaceView({
       (targetCourse?.id ?? selectedCourseId) === 'course01'
     ) {
       setViewMode('computers');
+      setOnlyShowWrong(false);
+    } else if (
+      initialViewMode === 'excel' &&
+      (targetCourse?.id ?? selectedCourseId) === 'course06'
+    ) {
+      setViewMode('excel');
+      setOnlyShowWrong(false);
+    } else if (
+      initialViewMode === 'cyber' &&
+      (targetCourse?.id ?? selectedCourseId) === 'course07'
+    ) {
+      setViewMode('cyber');
       setOnlyShowWrong(false);
     } else if (initialViewMode === 'study') {
       setViewMode('study');
@@ -902,7 +921,9 @@ export function CourseWorkspaceView({
     setSelectedModuleId(nextCourse.modules[0].id);
     if (
       (nextCourse.id !== 'course02' && viewMode === 'rwd') ||
-      (nextCourse.id !== 'course01' && viewMode === 'computers')
+      (nextCourse.id !== 'course01' && viewMode === 'computers') ||
+      (nextCourse.id !== 'course06' && viewMode === 'excel') ||
+      (nextCourse.id !== 'course07' && viewMode === 'cyber')
     ) {
       setViewMode('study');
     }
@@ -930,7 +951,13 @@ export function CourseWorkspaceView({
   const currentBest = bestScores[bestScoreKey];
   const passThreshold = Math.ceil(questions.length * 0.7);
   const moduleGridCols =
-    activeCourse.modules.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5';
+    activeCourse.modules.length === 1
+      ? 'lg:grid-cols-1 max-w-xl'
+      : activeCourse.modules.length <= 3
+      ? 'lg:grid-cols-3'
+      : activeCourse.modules.length === 4
+      ? 'lg:grid-cols-4'
+      : 'lg:grid-cols-5';
 
   // Find any unsubmitted saved test draft not currently active on screen
   const otherResumableDraft = useMemo(() => {
@@ -995,15 +1022,15 @@ export function CourseWorkspaceView({
         </div>
       )}
 
-      {/* 4-Course Switcher */}
+      {/* 7-Course Switcher (Start Anywhere) */}
       <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              Academy Learning Path · {COURSES_CATALOG.length} Courses
+              Academy Learning Catalog · {COURSES_CATALOG.length} Standalone Courses · More Coming Soon
             </p>
             <h2 className="text-base sm:text-lg font-extrabold font-display">
-              Select a Course — Course 01 is recommended for beginners &amp; skill refreshers
+              Start Your Learning Journey Anywhere — Pick Any Track That Excites You
             </h2>
           </div>
           <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
@@ -1011,7 +1038,7 @@ export function CourseWorkspaceView({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {COURSES_CATALOG.map((course) => {
             const isSelected = course.id === activeCourse.id;
             return (
@@ -1029,17 +1056,17 @@ export function CourseWorkspaceView({
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400">
                       {course.code}
-                      {course.recommended ? ' · Recommended' : ` · ${course.trackLabel}`}
+                      {course.isOpenSource ? ' · Open Source' : ''}
                     </span>
                     <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {course.totalModules} Mods · {course.totalQuestions} Qs
+                      {course.totalModules} Mod{course.totalModules > 1 ? 's' : ''} · {course.totalQuestions} Qs
                     </span>
                   </div>
                   <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
                     {course.title}
                   </p>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
                   {course.audienceNote}
                 </p>
               </button>
@@ -1228,6 +1255,40 @@ export function CourseWorkspaceView({
                 <span>20 RWD Coding Challenges</span>
               </button>
             )}
+            {activeCourse.id === 'course06' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('excel');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'excel'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Table2 className="w-4 h-4" />
+                <span>Interactive Formula Lab</span>
+              </button>
+            )}
+            {activeCourse.id === 'course07' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('cyber');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'cyber'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Cyber Defense Lab (6 Missions)</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1260,6 +1321,40 @@ export function CourseWorkspaceView({
                 'COURSE 02 · RWD STUDIO',
                 activeCourse.title,
                 classLabel
+              )
+            }
+          />
+        )}
+
+        {/* INTERACTIVE EXCEL MASTERY FORMULA PLAYGROUND */}
+        {activeCourse.id === 'course06' && viewMode === 'excel' && (
+          <ExcelPlaygroundView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveLabChange={(labLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 06 · EXCEL LAB',
+                activeCourse.title,
+                labLabel
+              )
+            }
+          />
+        )}
+
+        {/* INTERACTIVE SECURITY-101 CYBER DEFENSE LAB */}
+        {activeCourse.id === 'course07' && viewMode === 'cyber' && (
+          <CyberSecurityLabView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveLabChange={(labLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 07 · CYBER LAB',
+                activeCourse.title,
+                labLabel
               )
             }
           />
@@ -1311,6 +1406,52 @@ export function CourseWorkspaceView({
                 >
                   <Code2 className="w-4 h-4" />
                   <span>Open Coding Studio</span>
+                </button>
+              </div>
+            )}
+            {activeCourse.id === 'course06' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Hands-On MIT Excel Track · Live Formula Playground &amp; 6 Graded Challenges
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Test real `=SUM`, `=AVERAGE`, `=COUNTIF`, `=SUMIF`, and `=IF` formulas against live academy sheets.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('excel');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Table2 className="w-4 h-4" />
+                  <span>Open Excel Formula Lab</span>
+                </button>
+              </div>
+            )}
+            {activeCourse.id === 'course07' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Hands-On Security-101 Lab · 6 Cyber Defense &amp; AI Guardrail Missions
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Triage phishing emails, audit IAM &amp; firewall ports, fix SQLi/IDOR code, and block indirect LLM prompt injections.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('cyber');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Open Cyber Defense Lab</span>
                 </button>
               </div>
             )}

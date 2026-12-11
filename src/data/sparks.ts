@@ -144,4 +144,21 @@ export const CURATED_SPARKS: DailySpark[] = [
     commentary:
       'React compares object references to decide when to re-render. Using spread syntax ([...items, next]) and unique item.id keys avoids subtle UI bugs.',
   },
+  {
+    id: 'spark-excel-xlookup-analytics',
+    topic: 'Excel Analytics',
+    tipText: 'Upgrade from VLOOKUP to XLOOKUP so column insertions never break reports and exact match works by default.',
+    reference: 'Course 06 · MIT Excel Mastery & Analytics',
+    commentary:
+      'Classic VLOOKUP breaks silently if you omit FALSE or insert a column. XLOOKUP searches left or right, defaults to Exact Match, and handles missing values natively in argument 4.',
+    codeSnippet: `=XLOOKUP(G2, A2:A50, D2:D50, "Not Found")`,
+  },
+  {
+    id: 'spark-cyber-zero-trust-mfa',
+    topic: 'Cybersecurity',
+    tipText: 'Enable phishing-resistant MFA and Never trust 0.0.0.0/0 public SSH/RDP ports on cloud servers.',
+    reference: 'Course 07 · Security-101 (CC0 1.0)',
+    commentary:
+      'Most real-world breaches exploit stolen credentials or exposed admin ports. Locking down ports 22/3389 behind VPN/bastion hosts and enabling passkey/TOTP MFA blocks automated takeovers fast.',
+  },
 ];
