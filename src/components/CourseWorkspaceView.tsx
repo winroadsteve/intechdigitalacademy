@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   CloudCheck,
   Code2,
+  FileText,
   Filter,
   GraduationCap,
   Laptop,
@@ -41,6 +42,7 @@ import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
+import { SyllabusPreviewModal } from './SyllabusPreviewModal';
 import { RichInlineText, stripInlineMarkdown } from './RichInlineText';
 import { buildModuleLessonSlides } from '../lib/lessonSlides';
 import {
@@ -274,6 +276,8 @@ export function CourseWorkspaceView({
     loadAwardedSets()
   );
   const [xpAwardedThisSession, setXpAwardedThisSession] = useState<Record<string, boolean>>({});
+  const [syllabusOpen, setSyllabusOpen] = useState(false);
+  const [syllabusAllowSwitch, setSyllabusAllowSwitch] = useState(false);
 
   // Subscribe to admin-managed YouTube videos per module
   useEffect(() => {
@@ -1067,9 +1071,22 @@ export function CourseWorkspaceView({
                 Once you pick a course, we take you straight inside it without distractions.
               </p>
             </div>
-            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-              {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice &amp; Exam Questions
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice &amp; Exam Questions
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSyllabusAllowSwitch(true);
+                  setSyllabusOpen(true);
+                }}
+                className="min-h-10 px-3.5 py-2 rounded-xl border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Printable Syllabus</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1117,10 +1134,24 @@ export function CourseWorkspaceView({
               <ChevronLeft className="w-4 h-4" />
               <span>All Courses</span>
             </button>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-              {activeCourse.code} · {activeCourse.modules.length} Module
-              {activeCourse.modules.length > 1 ? 's' : ''} · {totalStudyPages} Slides per Lesson
-            </span>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                {activeCourse.code} · {activeCourse.modules.length} Module
+                {activeCourse.modules.length > 1 ? 's' : ''} · {totalStudyPages} Slides per Lesson
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSyllabusAllowSwitch(false);
+                  setSyllabusOpen(true);
+                }}
+                className="min-h-10 px-3.5 py-2 rounded-xl border-2 border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Download / Print Syllabus</span>
+              </button>
+            </div>
           </div>
 
           {/* Active Course Header & Module Selector */}
@@ -2283,6 +2314,14 @@ export function CourseWorkspaceView({
                 )}
               </section>
             </>
+          )}
+
+          {syllabusOpen && (
+            <SyllabusPreviewModal
+              initialCourseId={activeCourse.id}
+              allowCourseSwitch={syllabusAllowSwitch}
+              onClose={() => setSyllabusOpen(false)}
+            />
           )}
         </div>
       );

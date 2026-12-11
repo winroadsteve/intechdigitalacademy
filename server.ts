@@ -34,6 +34,144 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+interface InquiryRecord {
+  id: string;
+  referenceId: string;
+  type: 'admission' | 'contact';
+  fullName: string;
+  email: string;
+  phone: string;
+  campus: string;
+  course: string;
+  schedule: string;
+  message: string;
+  createdAt: string;
+}
+
+const DATA_DIR = path.resolve(process.cwd(), '.data');
+const INQUIRIES_FILE = path.join(DATA_DIR, 'inquiries.json');
+const ADMIN_EMAIL_ADDR = 'e.iheanyinnamdi@gmail.com';
+
+function readInquiriesStore(): InquiryRecord[] {
+  try {
+    if (!fs.existsSync(INQUIRIES_FILE)) return [];
+    const raw = fs.readFileSync(INQUIRIES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as InquiryRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeInquiriesStore(records: InquiryRecord[]): void {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(INQUIRIES_FILE, JSON.stringify(records, null, 2), 'utf8');
+}
+
+function readFirebaseApiKey(): string {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (!fs.existsSync(cfgPath)) return '';
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
+    return typeof cfg.apiKey === 'string' ? cfg.apiKey : '';
+  } catch {
+    return '';
+  }
+}
+
+async function verifyAdminIdToken(idToken: string): Promise<boolean> {
+  const apiKey = readFirebaseApiKey();
+  if (!apiKey || !idToken) return false;
+  try {
+    const resp = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!resp.ok) return false;
+    const data = (await resp.json()) as {
+      users?: Array<{ email?: string; emailVerified?: boolean }>;
+    };
+    const user = data.users?.[0];
+    return Boolean(
+      user?.emailVerified &&
+        typeof user.email === 'string' &&
+        user.email.toLowerCase() === ADMIN_EMAIL_ADDR
+    );
+  } catch {
+    return false;
+  }
+}
+
+app.post('/api/inquiries', (req: Request, res: Response) => {
+  try {
+    const body = req.body as Record<string, unknown>;
+    const type: 'admission' | 'contact' =
+      body?.type === 'contact' ? 'contact' : 'admission';
+    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim().slice(0, 100) : '';
+    const email = typeof body?.email === 'string' ? body.email.trim().slice(0, 160) : '';
+    const phone = typeof body?.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
+    const campus = typeof body?.campus === 'string' ? body.campus.trim().slice(0, 100) : 'Jos Center';
+    const course = typeof body?.course === 'string' ? body.course.trim().slice(0, 140) : '';
+    const schedule = typeof body?.schedule === 'string' ? body.schedule.trim().slice(0, 100) : '';
+    const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 1500) : '';
+
+    if (fullName.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (type === 'contact' && message.length < 4) {
+      res.status(400).json({ error: 'Please include a short message so our team can assist you.' });
+      return;
+    }
+
+    const now = Date.now();
+    const prefix = type === 'admission' ? 'IDA' : 'MSG';
+    const referenceId = `${prefix}-${String(now).slice(-6)}`;
+    const record: InquiryRecord = {
+      id: `inq_${now}_${Math.floor(Math.random() * 900 + 100)}`,
+      referenceId,
+      type,
+      fullName,
+      email,
+      phone,
+      campus,
+      course,
+      schedule,
+      message,
+      createdAt: new Date(now).toISOString(),
+    };
+
+    const existing = readInquiriesStore();
+    const updated = [record, ...existing].slice(0, 500);
+    writeInquiriesStore(updated);
+
+    res.status(201).json({ ok: true, referenceId });
+  } catch (error) {
+    const errMsg = error instanceof Error ? error.message : 'Unable to save submission.';
+    res.status(500).json({ error: errMsg });
+  }
+});
+
+app.get('/api/inquiries', async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization || '';
+  const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const isAdmin = await verifyAdminIdToken(idToken);
+  if (!isAdmin) {
+    res.status(403).json({ error: 'Admin verification required.' });
+    return;
+  }
+  const inquiries = readInquiriesStore();
+  res.json({ inquiries });
+});
+
 app.post('/api/sparks/generate', async (req: Request, res: Response) => {
   try {
     const body = req.body as {

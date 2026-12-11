@@ -4,7 +4,6 @@ import {
   Bookmark,
   BookOpen,
   ClipboardCheck,
-  Loader2,
   MessageCircle,
   NotebookPen,
   RefreshCw,
@@ -174,7 +173,7 @@ export function DailySparkModal({
               >
                 {isGenerating ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <i className="fa-solid fa-hourglass-half text-xs" aria-hidden="true" />
                     <span>Generating Tips...</span>
                   </>
                 ) : (

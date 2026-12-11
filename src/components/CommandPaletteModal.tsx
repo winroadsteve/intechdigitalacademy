@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Compass, GraduationCap, Search, Sparkles, X } from 'lucide-react';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
-import type { CourseCatalogItem, CourseTestSetId, DailySpark, NavTab } from '../types/academy';
+import type { PageRoute } from '../lib/routes';
+import type { CourseCatalogItem, CourseTestSetId, DailySpark } from '../types/academy';
 
 interface CommandPaletteModalProps {
   sparks: DailySpark[];
-  onNavigate: (tab: NavTab) => void;
+  onNavigate: (route: PageRoute, hash?: string) => void;
   onSelectCourseModule: (
     courseId: CourseCatalogItem['id'],
     moduleId?: string | null,
@@ -40,22 +41,50 @@ export function CommandPaletteModal({
         id: 'nav-home',
         group: 'Navigation',
         title: 'Academy Home',
-        subtitle: 'Best Selling Courses, Interactive Goal Picker, Daily Sparks & Roadmap',
-        onExecute: () => onNavigate('home'),
+        subtitle: 'Hero, Popular Courses, Why Choose Us, Student Reviews & Highlights',
+        onExecute: () => onNavigate('/'),
       },
       {
         id: 'nav-courses',
         group: 'Navigation',
-        title: `All ${COURSES_CATALOG.length} Courses`,
-        subtitle: 'Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI Studio',
-        onExecute: () => onNavigate('courses'),
+        title: `All ${COURSES_CATALOG.length} Courses & Interactive Labs`,
+        subtitle: 'Excel, MS Word, PowerPoint, AI Studio, Computers, Cybersecurity & Web Dev',
+        onExecute: () => onNavigate('/courses'),
+      },
+      {
+        id: 'nav-admission',
+        group: 'Navigation',
+        title: 'Admission & Claim Your Spot',
+        subtitle: 'Apply for weekday, weekend, or online classes in Jos & Lagos',
+        onExecute: () => onNavigate('/admission'),
+      },
+      {
+        id: 'nav-blog',
+        group: 'Navigation',
+        title: 'Blog & Daily Career Sparks',
+        subtitle: 'Practical articles and bite-sized tips for Excel, Office, AI & Security',
+        onExecute: () => onNavigate('/blog'),
       },
       {
         id: 'nav-about',
         group: 'Navigation',
         title: 'About Intech Digital Academy',
-        subtitle: 'How our practical courses build job-ready skills',
-        onExecute: () => onNavigate('about'),
+        subtitle: 'Training philosophy, Jos & Lagos campuses, and instructor support',
+        onExecute: () => onNavigate('/about-us'),
+      },
+      {
+        id: 'nav-contact',
+        group: 'Navigation',
+        title: 'Contact Us (Jos & Lagos)',
+        subtitle: 'Center addresses, phone, map directions, and message form',
+        onExecute: () => onNavigate('/contact-us'),
+      },
+      {
+        id: 'nav-faqs',
+        group: 'Navigation',
+        title: 'Frequently Asked Questions',
+        subtitle: 'Installments, class schedules, laptops, online portal & certificates',
+        onExecute: () => onNavigate('/faqs'),
       },
       ...COURSES_CATALOG.flatMap((course) => [
         {
@@ -138,27 +167,31 @@ export function CommandPaletteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 pt-[10vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 pt-[10vh]"
       role="dialog"
       aria-modal="true"
       aria-label="Search Courses, Modules and Daily Sparks"
+      onClick={onClose}
     >
-      <div className="max-w-2xl w-full rounded-2xl border-2 border-slate-200 dark:border-emerald-900/70 bg-white dark:bg-[#0B110F] text-slate-900 dark:text-slate-100 shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800/80">
-          <Search className="w-4 h-4 text-emerald-500 shrink-0" />
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-2xl w-full rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] text-[var(--dark-text-color)] shadow-2xl overflow-hidden"
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--light-border-color)]">
+          <Search className="w-4 h-4 text-[var(--primary-color)] shrink-0" />
           <input
             type="text"
             autoFocus
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Search Excel, Cybersecurity, Computers, MS-Office, Web Dev, AI Studio, Set A/B..."
-            className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-h-11"
+            placeholder="Search Excel, Word, PowerPoint, AI, Cybersecurity, Admission, or Set A/B..."
+            className="w-full bg-transparent text-sm text-[var(--dark-text-color)] placeholder:text-gray-400 focus:outline-none min-h-11"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="min-h-10 min-w-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-900"
+            className="min-h-10 min-w-10 rounded-[var(--button-rounded-radius)] flex items-center justify-center text-gray-500 dark:text-slate-400 hover:bg-[var(--light-background-color)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -166,8 +199,8 @@ export function CommandPaletteModal({
 
         <div className="max-h-96 overflow-y-auto p-2 space-y-1">
           {items.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-500">
-              No matching courses, modules, tests, or tips found.
+            <div className="py-10 text-center text-sm text-gray-500 dark:text-slate-400">
+              No matching pages, courses, modules, tests, or tips found.
             </div>
           ) : (
             items.map((item, idx) => {
@@ -183,22 +216,22 @@ export function CommandPaletteModal({
                   }}
                   className={`w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-3 transition-colors min-h-12 ${
                     selected
-                      ? 'bg-emerald-500/15 text-slate-900 dark:text-white'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0F1815]'
+                      ? 'tint-primary-15 text-[var(--primary-color)]'
+                      : 'text-[var(--dark-text-color)] hover:bg-[var(--light-background-color)]'
                   }`}
                 >
-                  <span className="text-emerald-500 shrink-0">
+                  <span className="text-[var(--primary-color)] shrink-0">
                     {item.group === 'Courses' ? (
                       <GraduationCap className="w-4 h-4" />
                     ) : item.group === 'Daily Spark' ? (
-                      <Sparkles className="w-4 h-4" />
+                      <Sparkles className="w-4 h-4 text-[var(--accent-color)]" />
                     ) : (
                       <Compass className="w-4 h-4" />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{item.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-gray-500 dark:text-slate-400 truncate">
                       {item.group} · {item.subtitle}
                     </p>
                   </div>
@@ -208,8 +241,8 @@ export function CommandPaletteModal({
           )}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-[#080D0B] flex items-center justify-between text-[11px] text-slate-500">
-          <span>Tap or press Enter to jump right in</span>
+        <div className="px-4 py-2.5 border-t border-[var(--light-border-color)] bg-[var(--light-background-color)] flex items-center justify-between text-xs text-gray-600 dark:text-slate-400">
+          <span>Tap or press Enter to open</span>
           <span className="font-mono">Esc to close</span>
         </div>
       </div>
