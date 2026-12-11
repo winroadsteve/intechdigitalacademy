@@ -975,11 +975,11 @@ export default function App() {
                     {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
                   </p>
 
-                  <h1 className="text-3xl sm:text-5xl lg:text-[3.15rem] font-black font-display tracking-tight text-slate-950 dark:text-white leading-[1.06]">
+                  <h1 className="text-2xl sm:text-3xl lg:text-[2.55rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.08]">
                     Practical computer, web, and AI skills that get you hired.
                   </h1>
 
-                  <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 max-w-2xl leading-relaxed">
+                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
                     Pick whichever subject fits your goals right now —{' '}
                     <strong className="text-slate-950 dark:text-white">Excel Mastery</strong>,{' '}
                     <strong className="text-slate-950 dark:text-white">Cybersecurity (Security-101)</strong>,{' '}
@@ -1274,10 +1274,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* 3. Graphic "Why Learn With Us" Showcase */}
-            <WhyLearnSection />
-
-            {/* 4. All 7 Courses Catalog + Interactive Filter */}
+            {/* 3. All 7 Courses Catalog + Interactive Filter */}
             <section className="space-y-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1">
@@ -1761,6 +1758,9 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            {/* Graphic "Why Learn With Us" Showcase */}
+            <WhyLearnSection />
           </div>
         )}
 

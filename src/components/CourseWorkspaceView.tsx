@@ -1057,10 +1057,10 @@ export function CourseWorkspaceView({
               <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
                 Academy Course Catalog · {COURSES_CATALOG.length} Courses · More Coming Soon
               </p>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
                 Pick a Course to Start Learning
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                 Once you pick a course, we take you straight inside it without distractions.
               </p>
             </div>
@@ -1075,22 +1075,22 @@ export function CourseWorkspaceView({
                 key={course.id}
                 type="button"
                 onClick={() => handleSwitchCourse(course.id)}
-                className="text-left p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500 hover:-translate-y-0.5 transition-all min-h-11 flex flex-col justify-between gap-4"
+                className="text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500 hover:-translate-y-0.5 transition-all min-h-11 flex flex-col justify-between gap-3"
               >
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-bold text-emerald-700 dark:text-emerald-400">
                       {course.code}
                       {course.isOpenSource ? ' · Open Source' : ''}
                     </span>
-                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {course.totalModules} Mod{course.totalModules > 1 ? 's' : ''} · {course.totalQuestions} Qs
                     </span>
                   </div>
-                  <p className="text-lg font-extrabold font-display leading-snug text-slate-950 dark:text-white">
+                  <p className="text-base font-extrabold font-display leading-snug text-slate-950 dark:text-white">
                     {course.title}
                   </p>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                     {course.audienceNote}
                   </p>
                 </div>
@@ -1109,21 +1109,21 @@ export function CourseWorkspaceView({
             <button
               type="button"
               onClick={handleExitFocusedCourse}
-              className="min-h-11 px-4 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-sm font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors inline-flex items-center gap-2"
+              className="min-h-10 px-3.5 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>All Courses</span>
             </button>
-            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
               {activeCourse.code} · {activeCourse.modules.length} Module
               {activeCourse.modules.length > 1 ? 's' : ''} · {totalStudyPages} Slides per Lesson
             </span>
           </div>
 
           {/* Active Course Header & Module Selector */}
-          <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-5">
+          <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-7 space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-2 max-w-3xl">
+              <div className="space-y-1.5 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
                     {activeCourse.code} ·{' '}
@@ -1136,10 +1136,10 @@ export function CourseWorkspaceView({
                     {activeCourse.totalQuestions} Practice &amp; Exam Questions
                   </span>
                 </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
+                <h1 className="text-xl sm:text-2xl lg:text-[1.75rem] font-extrabold font-display tracking-tight">
                   {activeCourse.title}
                 </h1>
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   {activeCourse.subtitle}
                 </p>
               </div>
@@ -1195,12 +1195,12 @@ export function CourseWorkspaceView({
                       <span>20 slides</span>
                     </span>
                   </div>
-                  <p className="text-base font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
                     {mod.title}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums border-t border-slate-200/80 dark:border-slate-800/80 pt-2">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums border-t border-slate-200/80 dark:border-slate-800/80 pt-2">
                   <span>Set A: {bestA ? `${bestA.bestScore}/50` : '0/50'}</span>
                   <span>Set B: {bestB ? `${bestB.bestScore}/50` : '0/50'}</span>
                 </div>
@@ -1211,17 +1211,17 @@ export function CourseWorkspaceView({
       </section>
 
       {/* Active Module Workspace */}
-      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-6">
+      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-7 space-y-6">
         {/* Module Title + Mode Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-5">
           <div className="space-y-1">
             <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
               {activeCourse.code} · Module {activeModule.romanNumeral} · {totalStudyPages} Slides
             </p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
               {activeModule.title}
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
               {activeModule.subtitle}
             </p>
           </div>
@@ -1233,7 +1233,7 @@ export function CourseWorkspaceView({
                 setViewMode('study');
                 clearActiveTestResume();
               }}
-              className={`min-h-11 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 ${
+              className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
                 viewMode === 'study'
                   ? 'bg-emerald-500 text-slate-950'
                   : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] hover:border-emerald-500/60'
@@ -1658,28 +1658,28 @@ export function CourseWorkspaceView({
               </div>
             </div>
 
-            {/* Active Slide Content Card — Bold Readable Lesson Reader */}
+            {/* Active Slide Content Card — Balanced Lesson Reader */}
             {activeStudySection && (
               <article
                 key={`${activeModule.id}-${safeStudyPageIndex}`}
-                className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080D0B] p-6 sm:p-8 md:p-10 space-y-6 shadow-sm"
+                className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080D0B] p-5 sm:p-7 md:p-8 space-y-5 shadow-sm"
               >
-                <div className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                <div className="space-y-1.5 border-b border-slate-200 dark:border-slate-800 pb-4">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     <span>SLIDE {safeStudyPageIndex + 1} / {totalStudyPages}</span>
                     <span aria-hidden="true">·</span>
                     <span>SECTION {activeStudySection.code}</span>
                   </div>
-                  <h3 className="text-2xl sm:text-3xl md:text-[2.1rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.15]">
+                  <h3 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-snug">
                     {activeStudySection.title}
                   </h3>
                 </div>
 
-                <div className="space-y-5 max-w-4xl">
+                <div className="space-y-4 max-w-4xl">
                   {activeStudySection.body.map((para, pIdx) => (
                     <p
                       key={pIdx}
-                      className="text-base sm:text-lg md:text-[19px] text-slate-800 dark:text-slate-100 leading-relaxed font-medium"
+                      className="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed"
                     >
                       {para}
                     </p>
@@ -1687,14 +1687,14 @@ export function CourseWorkspaceView({
                 </div>
 
                 {activeStudySection.bullets && activeStudySection.bullets.length > 0 && (
-                  <div className="rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] p-5 sm:p-6 space-y-3.5 max-w-4xl">
-                    <p className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] p-4 sm:p-5 space-y-3 max-w-4xl">
+                    <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
                       Key Points to Remember
                     </p>
-                    <ul className="space-y-3 text-base sm:text-[17px] text-slate-800 dark:text-slate-100 font-medium">
+                    <ul className="space-y-2.5 text-sm sm:text-[15px] text-slate-800 dark:text-slate-100">
                       {activeStudySection.bullets.map((b, bIdx) => (
                         <li key={bIdx} className="flex items-start gap-2.5 leading-relaxed">
-                          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-1" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-1" />
                           <span>{b}</span>
                         </li>
                       ))}
@@ -1703,12 +1703,12 @@ export function CourseWorkspaceView({
                 )}
 
                 {activeStudySection.table && (
-                  <div className="overflow-x-auto rounded-xl border-2 border-slate-200 dark:border-slate-800">
-                    <table className="w-full text-left border-collapse text-sm sm:text-base">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead className="bg-slate-100 dark:bg-[#0B110F]">
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
                           {activeStudySection.table.headers.map((h) => (
-                            <th key={h} className="py-3.5 px-4 font-extrabold font-display">
+                            <th key={h} className="py-3 px-4 font-bold font-display">
                               {h}
                             </th>
                           ))}
@@ -1720,7 +1720,7 @@ export function CourseWorkspaceView({
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
-                                className={`py-3.5 px-4 ${
+                                className={`py-3 px-4 ${
                                   cIdx === 0
                                     ? 'font-bold text-slate-950 dark:text-white'
                                     : 'text-slate-700 dark:text-slate-300'
@@ -2074,7 +2074,7 @@ export function CourseWorkspaceView({
                           <span className="font-mono">Section {activeQuestion.sectionRef}</span>
                         </div>
 
-                        <h3 className="text-lg md:text-xl font-extrabold font-display leading-snug text-slate-950 dark:text-white">
+                        <h3 className="text-base md:text-lg font-extrabold font-display leading-snug text-slate-950 dark:text-white">
                           {activeQuestion.question}
                         </h3>
 
@@ -2108,7 +2108,7 @@ export function CourseWorkspaceView({
                                 key={optIdx}
                                 type="button"
                                 onClick={() => handleSelectOption(optIdx)}
-                                className={`w-full min-h-12 px-4 py-3.5 rounded-xl border text-left text-base font-medium transition-colors flex items-start gap-3 ${btnClasses}`}
+                                className={`w-full min-h-11 px-4 py-3 rounded-xl border text-left text-sm transition-colors flex items-start gap-3 ${btnClasses}`}
                               >
                                 <span className="font-mono text-xs font-bold shrink-0 mt-0.5 w-5 text-emerald-600 dark:text-emerald-400">
                                   {letter}.
