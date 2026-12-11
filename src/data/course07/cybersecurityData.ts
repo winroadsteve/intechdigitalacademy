@@ -6,9 +6,9 @@ import { CYBER_MOD_4_SET_A, CYBER_MOD_4_SET_B } from './module4Questions';
 
 export const COURSE_07_INFO = {
   code: 'Best Seller · Cybersecurity',
-  title: 'Cybersecurity Fundamentals (Security-101 · CC0 Open Source)',
+  title: 'Cybersecurity Fundamentals (Security-101)',
   subtitle:
-    'Vendor-agnostic CC0 1.0 Public Domain curriculum adapted from microsoft/Security-101 (chosen over freeCodeCamp’s Node/Python InfoSec track under copyright)—covering CIA Triad, IAM, Network Security, SecOps, AppSec, Infrastructure, Data & AI Security with an interactive Defense Lab and 400 exam questions.',
+    'Vendor-neutral cybersecurity curriculum covering the CIA Triad, Zero Trust, IAM, Network Defense, SecOps, AppSec, Infrastructure, Data & AI Security with an interactive Defense Lab and 400 exam questions.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,
@@ -33,10 +33,10 @@ export const COURSE_07_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '1.1',
-        title: 'Why CC0 1.0 microsoft/Security-101 & Core CIA Triad Foundations',
+        title: 'The CIA Triad & Core Security Foundations',
         body: [
-          'After checking freeCodeCamp’s open-source repository (whose `/curriculum` lessons are Copyright © freeCodeCamp.org and center narrowly on Helmet.js Express middleware and Python pen-testing), Intech Digital Academy selected **microsoft/Security-101**—published explicitly under the **CC0 1.0 Universal Public Domain Dedication**—so every learner gets a complete, vendor-neutral security foundation.',
-          'Every defense maps back to the **CIA Triad**: **Confidentiality** (only authorized people read data), **Integrity** (data is accurate and untampered), and **Availability** (authorized users can reliably access systems when needed).',
+          'Cybersecurity protects systems, networks, identities, and data from unauthorized access, tampering, and disruption. Every practical defense control maps back to the **CIA Triad**: **Confidentiality** (only authorized users can read sensitive data), **Integrity** (data remains accurate and untampered), and **Availability** (authorized users can access systems reliably when needed).',
+          'Alongside CIA, strong security architectures enforce **Authentication** (verifying identity), **Authorization** (enforcing permissions), and **Non-Repudiation** (tamper-evident audit logs proving who performed an action).',
         ],
         bullets: [
           'Risk Equation: Threat (who/what attacks) × Vulnerability (the weakness) × Impact (business cost).',

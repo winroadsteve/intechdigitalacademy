@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { playTone } from '../lib/soundFx';
+import { RichInlineText } from './RichInlineText';
 
 interface ExcelPlaygroundViewProps {
   studentUid?: string | null;
@@ -670,7 +671,7 @@ export function ExcelPlaygroundView({
               </p>
               <h4 className="text-lg font-extrabold font-display">{activeChallenge.title}</h4>
               <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                {activeChallenge.prompt}
+                <RichInlineText text={activeChallenge.prompt} />
               </p>
             </div>
 
@@ -727,7 +728,9 @@ export function ExcelPlaygroundView({
                 ) : (
                   <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                 )}
-                <span>{feedback.msg}</span>
+                <span>
+                  <RichInlineText text={feedback.msg} inheritBoldColor />
+                </span>
               </div>
             )}
           </div>

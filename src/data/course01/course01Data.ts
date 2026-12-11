@@ -34,7 +34,7 @@ export const COURSE_01_MODULES: CourseModuleData[] = [
         code: '1.1',
         title: 'Learning Objectives',
         body: [
-          'This focused starter course builds a clear picture of how personal computers work from power-on to daily work. You can open the built-in 16-Step Computer Basics track anytime right alongside these lessons.',
+          'Master how personal computers work from power-on to daily tasks—covering hardware components, the IPO cycle, input/output ports, memory units, file systems, safe sign-ins, and essential web tools.',
         ],
       },
       {

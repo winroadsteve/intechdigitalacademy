@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { playTone } from '../lib/soundFx';
+import { RichInlineText } from './RichInlineText';
 
 interface CyberSecurityLabViewProps {
   studentUid?: string | null;
@@ -306,7 +307,9 @@ export function CyberSecurityLabView({
             <span className="font-mono text-[11px] text-slate-400">{mission.unitTag}</span>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{mission.brief}</p>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <RichInlineText text={mission.brief} inheritBoldColor />
+          </p>
 
           <div className="rounded-xl border border-slate-800 bg-[#050807] p-3.5 font-mono text-xs space-y-2 text-emerald-300 overflow-x-auto">
             {mission.evidenceLines.map((line) => (
@@ -325,7 +328,7 @@ export function CyberSecurityLabView({
             </p>
             <h4 className="text-lg font-extrabold font-display">{mission.title}</h4>
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 pt-1">
-              {mission.question}
+              <RichInlineText text={mission.question} inheritBoldColor />
             </p>
           </div>
 
@@ -360,7 +363,9 @@ export function CyberSecurityLabView({
                   <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
                     {String.fromCharCode(65 + idx)}.
                   </span>
-                  <span>{opt}</span>
+                  <span>
+                    <RichInlineText text={opt} inheritBoldColor />
+                  </span>
                 </button>
               );
             })}
@@ -397,7 +402,9 @@ export function CyberSecurityLabView({
                     ? 'Defense Verified! (+25 XP on first pass)'
                     : 'Not quite — review the security principle:'}
                 </p>
-                <p>{mission.explanation}</p>
+                <p>
+                  <RichInlineText text={mission.explanation} inheritBoldColor />
+                </p>
               </div>
             </div>
           )}
@@ -426,9 +433,9 @@ export function CyberSecurityLabView({
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              This dedicated Cybersecurity Fundamentals course adapts all 8 vendor-neutral units from{' '}
-              <strong>microsoft/Security-101</strong>, released under the{' '}
-              <strong>CC0 1.0 Universal Public Domain Dedication</strong> (selected over freeCodeCamp’s Node/Python InfoSec superblock which sits under freeCodeCamp curriculum copyright).
+              This Cybersecurity Fundamentals curriculum adapts all 8 vendor-neutral units from{' '}
+              <strong>microsoft/Security-101</strong>, published openly under the{' '}
+              <strong>CC0 1.0 Universal Public Domain Dedication</strong>.
             </p>
             <a
               href="https://github.com/microsoft/Security-101"

@@ -8,7 +8,7 @@ export const COURSE_06_INFO = {
   code: 'Best Seller · Excel',
   title: 'Excel Mastery & Data Analytics (Beginner to Advanced)',
   subtitle:
-    'MIT-licensed open-source Excel curriculum adapted from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced, featuring an interactive Formula & Spreadsheet Lab and 400 exam questions.',
+    'Complete Excel curriculum from worksheet architecture and core formulas to XLOOKUP, PivotTables, Power Query, and KPI dashboards, featuring an interactive Formula Lab and 400 exam questions.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,
@@ -32,14 +32,14 @@ export const COURSE_06_MODULES: CourseModuleData[] = [
     sections: [
       {
         code: '1.1',
-        title: 'MIT Open-Source Curriculum & Modern Excel Workspace',
+        title: 'The Modern Excel Workspace & Grid Navigation',
         body: [
-          'This dedicated Excel Mastery course adapts the MIT-licensed open-source curriculum from PacktPublishing/Microsoft-Excel-2021-365---Beginner-to-Advanced—built separately from our general MS-Office overview so learners aiming for Finance, Operations, Accounting, and Data Analytics can master Excel end-to-end.',
-          'Every modern `.xlsx` worksheet spans 1,048,576 rows and 16,384 columns (A through XFD). Use the Name Box (top-left) to jump anywhere, Formula Bar to inspect logic, and `Ctrl + ~` (Grave Accent) to toggle Formula View across an entire sheet.',
+          'Every modern `.xlsx` worksheet spans **1,048,576 rows** and **16,384 columns** (`A` through `XFD`). Each cell sits at the intersection of a column letter and row number (for example, `D12`) and holds either a raw value (text, number, date) or a dynamic formula starting with `=`.',
+          'Use the **Name Box** (top-left) to jump straight to any cell address, the **Formula Bar** to inspect underlying logic, and `Ctrl + ~` (Grave Accent) to toggle Formula View across an entire sheet.',
         ],
         bullets: [
-          'Navigation Shortcuts: Ctrl+Arrow jumps to edge of data; Ctrl+Shift+Arrow highlights down to bottom; Ctrl+A selects current data block.',
-          'Quick Entry: F2 edits active cell in place; Alt+Enter adds a newline inside one cell; Ctrl+Enter fills all highlighted cells at once.',
+          'Navigation Shortcuts: `Ctrl + Arrow` jumps to the edge of data; `Ctrl + Shift + Arrow` highlights down to the bottom; `Ctrl + A` selects the current data block.',
+          'Quick Entry: `F2` edits the active cell in place; `Alt + Enter` adds a newline inside one cell; `Ctrl + Enter` fills all highlighted cells at once.',
           'Type Awareness: Plain numbers & valid dates right-align by default; if numbers sit left-aligned, check for text formatting!',
         ],
       },

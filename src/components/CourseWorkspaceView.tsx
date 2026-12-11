@@ -41,6 +41,7 @@ import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
+import { RichInlineText, stripInlineMarkdown } from './RichInlineText';
 import { buildModuleLessonSlides } from '../lib/lessonSlides';
 import {
   clearActiveTestResume,
@@ -607,13 +608,15 @@ export function CourseWorkspaceView({
   // Audio script reads the active slide clearly for signed-in students
   const audioLessonText = useMemo(() => {
     if (!activeStudySection) return '';
-    const bodyText = activeStudySection.body.join(' ');
-    const bulletsText = activeStudySection.bullets ? activeStudySection.bullets.join(' ') : '';
+    const bodyText = stripInlineMarkdown(activeStudySection.body.join(' '));
+    const bulletsText = activeStudySection.bullets
+      ? stripInlineMarkdown(activeStudySection.bullets.join(' '))
+      : '';
     const pageIntro =
       safeStudyPageIndex === 0
         ? `${activeCourse.code}, ${activeCourse.title}. Module ${activeModule.romanNumeral}: ${activeModule.title}. `
         : '';
-    return `${pageIntro}Slide ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${activeStudySection.title}. ${bodyText} ${bulletsText}`.trim();
+    return `${pageIntro}Slide ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${stripInlineMarkdown(activeStudySection.title)}. ${bodyText} ${bulletsText}`.trim();
   }, [activeCourse, activeModule, activeStudySection, safeStudyPageIndex, totalStudyPages]);
 
   // Summary metrics across active course sets
@@ -1458,10 +1461,10 @@ export function CourseWorkspaceView({
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    Hands-On MIT Excel Track · Live Formula Playground &amp; 6 Graded Challenges
+                    Hands-On Excel Track · Live Formula Playground &amp; 6 Graded Challenges
                   </p>
                   <p className="text-xs text-slate-700 dark:text-slate-300">
-                    Test real `=SUM`, `=AVERAGE`, `=COUNTIF`, `=SUMIF`, and `=IF` formulas against live academy sheets.
+                    <RichInlineText text="Test real `=SUM`, `=AVERAGE`, `=COUNTIF`, `=SUMIF`, and `=IF` formulas against live academy sheets." />
                   </p>
                 </div>
                 <button
@@ -1503,7 +1506,7 @@ export function CourseWorkspaceView({
 
             {isSignedIn ? (
               <LessonAudioPlayer
-                title={`Module ${activeModule.romanNumeral} · Slide ${safeStudyPageIndex + 1}: ${activeStudySection?.title ?? activeModule.title}`}
+                title={`Module ${activeModule.romanNumeral} · Slide ${safeStudyPageIndex + 1}: ${stripInlineMarkdown(activeStudySection?.title ?? activeModule.title)}`}
                 text={audioLessonText}
               />
             ) : (
@@ -1598,7 +1601,9 @@ export function CourseWorkspaceView({
                   {activeModule.learningObjectives.map((obj, idx) => (
                     <li key={idx} className="flex items-start gap-2 pt-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>{obj}</span>
+                      <span>
+                        <RichInlineText text={obj} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -1613,7 +1618,9 @@ export function CourseWorkspaceView({
                     Slide {safeStudyPageIndex + 1} of {totalStudyPages} · Section {activeStudySection?.code}
                   </p>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    {activeStudySection?.title}
+                    {activeStudySection ? (
+                      <RichInlineText text={activeStudySection.title} />
+                    ) : null}
                   </p>
                 </div>
 
@@ -1640,7 +1647,7 @@ export function CourseWorkspaceView({
                     <button
                       key={`${sec.code}-${idx}`}
                       type="button"
-                      title={sec.title}
+                      title={stripInlineMarkdown(sec.title)}
                       onClick={() => handleSetStudyPage(idx)}
                       className={`min-h-10 px-2 py-1.5 rounded-xl border-2 text-xs font-extrabold transition-colors flex items-center justify-center gap-1 tabular-nums ${
                         isActivePage
@@ -1671,7 +1678,7 @@ export function CourseWorkspaceView({
                     <span>SECTION {activeStudySection.code}</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-snug">
-                    {activeStudySection.title}
+                    <RichInlineText text={activeStudySection.title} inheritBoldColor />
                   </h3>
                 </div>
 
@@ -1681,7 +1688,7 @@ export function CourseWorkspaceView({
                       key={pIdx}
                       className="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-relaxed"
                     >
-                      {para}
+                      <RichInlineText text={para} />
                     </p>
                   ))}
                 </div>
@@ -1695,7 +1702,9 @@ export function CourseWorkspaceView({
                       {activeStudySection.bullets.map((b, bIdx) => (
                         <li key={bIdx} className="flex items-start gap-2.5 leading-relaxed">
                           <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-1" />
-                          <span>{b}</span>
+                          <span>
+                            <RichInlineText text={b} />
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -1709,7 +1718,7 @@ export function CourseWorkspaceView({
                         <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
                           {activeStudySection.table.headers.map((h) => (
                             <th key={h} className="py-3 px-4 font-bold font-display">
-                              {h}
+                              <RichInlineText text={h} inheritBoldColor />
                             </th>
                           ))}
                         </tr>
@@ -1726,7 +1735,7 @@ export function CourseWorkspaceView({
                                     : 'text-slate-700 dark:text-slate-300'
                                 }`}
                               >
-                                {cell}
+                                <RichInlineText text={cell} inheritBoldColor={cIdx === 0} />
                               </td>
                             ))}
                           </tr>
@@ -2075,7 +2084,7 @@ export function CourseWorkspaceView({
                         </div>
 
                         <h3 className="text-base md:text-lg font-extrabold font-display leading-snug text-slate-950 dark:text-white">
-                          {activeQuestion.question}
+                          <RichInlineText text={activeQuestion.question} inheritBoldColor />
                         </h3>
 
                         <div className="space-y-2.5">
@@ -2113,7 +2122,9 @@ export function CourseWorkspaceView({
                                 <span className="font-mono text-xs font-bold shrink-0 mt-0.5 w-5 text-emerald-600 dark:text-emerald-400">
                                   {letter}.
                                 </span>
-                                <span className="flex-1 leading-relaxed">{opt}</span>
+                                <span className="flex-1 leading-relaxed">
+                                  <RichInlineText text={opt} inheritBoldColor />
+                                </span>
                                 {!isRevealed && isPicked && (
                                   <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
                                     Selected
@@ -2135,7 +2146,7 @@ export function CourseWorkspaceView({
                             <strong className="text-emerald-700 dark:text-emerald-300">
                               Explanation (Section {activeQuestion.sectionRef}):{' '}
                             </strong>
-                            {activeQuestion.explanation}
+                            <RichInlineText text={activeQuestion.explanation} />
                           </div>
                         )}
 

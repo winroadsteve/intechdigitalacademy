@@ -521,7 +521,7 @@ export const EXCEL_MOD_1_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'ex1-a-50',
     sectionRef: '1.1',
-    question: 'In MIT-licensed open-source Excel training workflows, why should every workbook follow consistent color coding (e.g., Blue text for hardcoded inputs, Black for same-sheet formulas, Green for cross-sheet links)?',
+    question: 'In professional Excel modeling workflows, why should every workbook follow consistent color coding (e.g., Blue text for hardcoded inputs, Black for same-sheet formulas, Green for cross-sheet links)?',
     options: [
       'Reviewers can audit where numbers originate in seconds without clicking every single cell',
       'Blue text calculates 10x faster in CPU',

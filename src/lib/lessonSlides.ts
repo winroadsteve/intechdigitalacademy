@@ -81,20 +81,23 @@ export function buildModuleLessonSlides(
   );
   const contentSections = mod.sections.filter((s) => s !== introSection);
 
-  // SLIDE 1: Module Overview & Learning Objectives
+  // SLIDE 1: Module Outline & Introduction
+  const introParagraphs =
+    introSection?.body && introSection.body.length > 0
+      ? introSection.body
+      : [
+          `Module ${mod.romanNumeral} of ${course.shortTitle} covers ${mod.subtitle}`,
+        ];
+
   slides.push({
     code: `${mod.moduleNumber}.1`,
-    title: `Lesson Overview: ${mod.title}`,
-    body: [
-      ...(introSection?.body ?? []),
-      `Welcome to Module ${mod.romanNumeral} of ${course.shortTitle}. Over the next ${TARGET_SLIDES_PER_LESSON} full slides, you will work through clear explanations, reference tables, and guided real-world examples covering ${mod.subtitle}`,
-      'Take your time on each slide or listen with the audio player above. When you finish Slide 20, test your skills with the 50-question assessment.',
-    ],
+    title: `Outline & Introduction: ${mod.title}`,
+    body: introParagraphs,
     bullets: mod.learningObjectives,
     table:
       contentSections.length > 0
         ? {
-            headers: ['Topic Code', 'Core Lesson Topic'],
+            headers: ['Topic Code', 'Lesson Outline'],
             rows: contentSections.slice(0, 6).map((s) => [s.code, cleanSectionTitle(s.title)]),
           }
         : undefined,

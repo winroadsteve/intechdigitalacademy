@@ -576,7 +576,7 @@ export const EXCEL_MOD_4_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'ex4-a-50',
     sectionRef: '4.1',
-    question: 'Across the MIT-licensed `Excel 2021/365 Beginner-to-Advanced` workflow, what three-layer habit separates spreadsheet beginners from reliable analysts?',
+    question: 'In modern **Excel 2021/365** analytics workflows, what three-layer habit separates spreadsheet beginners from reliable analysts?',
     options: [
       '1) Clean tabular raw data (Ctrl+T / Power Query), 2) Dynamic traceable formulas (`XLOOKUP`, `SUMIFS`, `LET`), and 3) Interactive PivotTables/Slicers/Charts separated onto clean summary tabs',
       'Merging lots of colorful title cells with hardcoded calculators',

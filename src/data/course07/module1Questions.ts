@@ -156,7 +156,7 @@ export const CYBER_MOD_1_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy1-a-15',
     sectionRef: '1.5',
-    question: 'What are the three guiding principles of **Zero Trust** architecture (`microsoft/Security-101`)?',
+    question: 'What are the three guiding principles of **Zero Trust** architecture?',
     options: [
       'Verify explicitly, Use least-privilege access, and Assume breach',
       'Trust inside corporate Wi-Fi, Block external users, Rely on perimeter firewalls only',
@@ -318,7 +318,7 @@ export const CYBER_MOD_1_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy1-a-29',
     sectionRef: '1.3',
-    question: 'What is a **Security Policy** vs a **Standard / Procedure** in security documentation (`Security-101 1.4`)?',
+    question: 'What is a **Security Policy** vs a **Standard / Procedure** in security documentation?',
     options: [
       'Policies state high-level organizational rules ("All remote logins require MFA"); Standards/Procedures specify concrete mandatory configurations and step-by-step how-tos',
       'Policies are optional suggestions; Procedures are illegal',
@@ -573,7 +573,7 @@ export const CYBER_MOD_1_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy1-a-49',
     sectionRef: '1.4',
-    question: 'Why does `microsoft/Security-101` emphasize that cybersecurity is **everyone’s shared habit**, not purely an isolated IT ticket?',
+    question: 'Why is cybersecurity **everyone’s shared habit**, not purely an isolated IT ticket?',
     options: [
       'Most breaches begin with everyday human moments—a rushed phishing click, weak shared password, or misconfigured cloud permission—well before software fails',
       'So companies can fire security engineers',
@@ -586,15 +586,15 @@ export const CYBER_MOD_1_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy1-a-50',
     sectionRef: '1.1',
-    question: 'Under what open-source terms is Microsoft’s official `Security-101` curriculum adapted here released (`microsoft/Security-101/LICENSE`)?',
+    question: 'Which security property uses tamper-evident audit logs and digital signatures to prove who performed a sensitive action so they cannot later deny it?',
     options: [
-      'CC0 1.0 Universal Public Domain Dedication (verified free and open for global education with zero copyright barrier)',
-      'Closed Proprietary Paid-Only License',
-      '30-Day Trial License',
-      'NDA-Restricted Source Only',
+      'Non-Repudiation',
+      'Obscurity',
+      'Compression',
+      'Single-Point Failure',
     ],
     correctIndex: 0,
-    explanation: 'microsoft/Security-101 carries the CC0 1.0 Universal Public Domain Dedication, making it genuinely open for educational academies worldwide.',
+    explanation: 'Non-Repudiation prevents actors from falsely denying actions by tying verified identities to immutable audit logs or signatures.',
   },
 ];
 
@@ -1209,7 +1209,7 @@ export const CYBER_MOD_1_SET_B: ModuleQuizQuestion[] = [
   {
     id: 'cy1-b-50',
     sectionRef: '1.1',
-    question: 'Why does **`microsoft/Security-101`** clarify what beginner Security-101 covers vs does NOT cover?',
+    question: 'Why does **Security-101** focus on vendor-neutral defensive concepts first?',
     options: [
       'It builds rock-solid vendor-agnostic defensive concepts (CIA Triad, Zero Trust, IAM, Network, SecOps, AppSec, Infra, Data, AI) rather than offensive hacking tricks',
       'It teaches exclusively illegal hacking tricks',

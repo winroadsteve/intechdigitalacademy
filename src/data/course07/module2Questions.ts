@@ -1254,7 +1254,7 @@ export const CYBER_MOD_2_SET_B: ModuleQuizQuestion[] = [
   {
     id: 'cy2-b-50',
     sectionRef: '4.1',
-    question: 'In `microsoft/Security-101`, why is close partnership between **SecOps** and **IT Operations / Engineering** vital?',
+    question: 'Why is close partnership between **SecOps** and **IT Operations / Engineering** vital in modern organizations?',
     options: [
       'SecOps spots vulnerabilities and live threats quickly, while IT/Engineering deploy permanent patches, IAM fixes, and architecture hardening—neither team succeeds sustainably alone',
       'IT teams should block SecOps from viewing logs',

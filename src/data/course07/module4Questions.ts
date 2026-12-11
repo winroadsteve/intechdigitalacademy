@@ -194,7 +194,7 @@ export const CYBER_MOD_4_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy4-a-16',
     sectionRef: '8.1',
-    question: 'In `microsoft/Security-101` Unit 8 (AI Security Fundamentals), why must traditional security controls evolve alongside **Generative AI & LLMs**?',
+    question: 'Why must traditional security controls evolve alongside **Generative AI & LLMs**?',
     options: [
       'LLMs introduce new attack surfaces—where untrusted natural language input can steer model behavior, leak training/RAG data, or abuse connected tool/API actions',
       'AI models eliminate all network and authentication vulnerabilities automatically',
@@ -636,7 +636,7 @@ export const CYBER_MOD_4_SET_A: ModuleQuizQuestion[] = [
   {
     id: 'cy4-a-50',
     sectionRef: '8.2',
-    question: 'Across all 8 units of `microsoft/Security-101`, what single mindset ties IAM, Networks, SecOps, AppSec, Infra, Data, and AI Security together?',
+    question: 'What core security mindset ties IAM, Networks, SecOps, AppSec, Infrastructure, Data, and AI Security together?',
     options: [
       'Assume Breach + Least Privilege + Defense in Depth + Continuous Verification—paired with continuous learning and hands-on practice',
       'Install one antivirus tool once and never think about security again',
