@@ -41,6 +41,7 @@ import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
+import { buildModuleLessonSlides } from '../lib/lessonSlides';
 import {
   clearActiveTestResume,
   deleteTestDraftFromCloud,
@@ -64,6 +65,8 @@ interface CourseWorkspaceViewProps {
   initialQuizMode?: 'practice' | 'exam' | null;
   initialQuestionIndex?: number | null;
   initialViewMode?: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null;
+  catalogResetNonce?: number;
+  onBackToCatalog?: () => void;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
@@ -186,6 +189,8 @@ export function CourseWorkspaceView({
   initialQuizMode = null,
   initialQuestionIndex = null,
   initialViewMode = null,
+  catalogResetNonce = 0,
+  onBackToCatalog,
   onStudyModuleChange,
   onTestSubmitted,
 }: CourseWorkspaceViewProps) {
@@ -194,6 +199,9 @@ export function CourseWorkspaceView({
 
   const initialDrafts = useMemo(() => loadLocalDraftStore(storageScopeKey), [storageScopeKey]);
 
+  const [focusedCourseView, setFocusedCourseView] = useState<boolean>(
+    Boolean(initialCourseId || initialModuleId || initialSetId || initialViewMode)
+  );
   const [selectedCourseId, setSelectedCourseId] = useState<CourseCatalogItem['id']>(
     startingCourse.id
   );
@@ -279,8 +287,10 @@ export function CourseWorkspaceView({
 
   useEffect(() => {
     const targetCourse = initialCourseId ? getCourseById(initialCourseId) : null;
+    let resolvedCourseId: CourseCatalogItem['id'] | undefined = targetCourse?.id;
     if (targetCourse) {
       setSelectedCourseId(targetCourse.id);
+      setFocusedCourseView(true);
       if (initialModuleId && targetCourse.modules.some((m) => m.id === initialModuleId)) {
         setSelectedModuleId(initialModuleId);
       } else {
@@ -292,36 +302,36 @@ export function CourseWorkspaceView({
         c.modules.some((m) => m.id === initialModuleId)
       );
       if (ownerCourse) {
+        resolvedCourseId = ownerCourse.id;
         setSelectedCourseId(ownerCourse.id);
         setSelectedModuleId(initialModuleId);
+        setFocusedCourseView(true);
         setOnlyShowWrong(false);
       }
+    } else if (catalogResetNonce > 0) {
+      setFocusedCourseView(false);
     }
 
     if (initialSetId) {
       setActiveSetId(initialSetId);
       setViewMode('test');
+      setFocusedCourseView(true);
       setOnlyShowWrong(false);
-    } else if (initialViewMode === 'rwd' && (targetCourse?.id ?? selectedCourseId) === 'course02') {
+    } else if (initialViewMode === 'rwd' && resolvedCourseId === 'course02') {
       setViewMode('rwd');
+      setFocusedCourseView(true);
       setOnlyShowWrong(false);
-    } else if (
-      initialViewMode === 'computers' &&
-      (targetCourse?.id ?? selectedCourseId) === 'course01'
-    ) {
+    } else if (initialViewMode === 'computers' && resolvedCourseId === 'course01') {
       setViewMode('computers');
+      setFocusedCourseView(true);
       setOnlyShowWrong(false);
-    } else if (
-      initialViewMode === 'excel' &&
-      (targetCourse?.id ?? selectedCourseId) === 'course06'
-    ) {
+    } else if (initialViewMode === 'excel' && resolvedCourseId === 'course06') {
       setViewMode('excel');
+      setFocusedCourseView(true);
       setOnlyShowWrong(false);
-    } else if (
-      initialViewMode === 'cyber' &&
-      (targetCourse?.id ?? selectedCourseId) === 'course07'
-    ) {
+    } else if (initialViewMode === 'cyber' && resolvedCourseId === 'course07') {
       setViewMode('cyber');
+      setFocusedCourseView(true);
       setOnlyShowWrong(false);
     } else if (initialViewMode === 'study') {
       setViewMode('study');
@@ -330,7 +340,14 @@ export function CourseWorkspaceView({
     if (initialQuizMode) {
       setQuizMode(initialQuizMode);
     }
-  }, [initialCourseId, initialModuleId, initialSetId, initialQuizMode, initialViewMode, selectedCourseId]);
+  }, [
+    catalogResetNonce,
+    initialCourseId,
+    initialModuleId,
+    initialSetId,
+    initialQuizMode,
+    initialViewMode,
+  ]);
 
   // Merge user-scoped localStorage + Firestore cloud drafts when studentUid resolves
   useEffect(() => {
@@ -463,20 +480,27 @@ export function CourseWorkspaceView({
   );
 
   useEffect(() => {
+    if (!focusedCourseView) return;
     onStudyModuleChange?.(
       activeCourse.code,
       activeCourse.title,
       `Module ${activeModule.romanNumeral}: ${activeModule.title}`
     );
-  }, [activeCourse, activeModule, onStudyModuleChange]);
+  }, [activeCourse, activeModule, focusedCourseView, onStudyModuleChange]);
 
-  // Section-by-section (page-by-page) calculation
-  const totalStudyPages = activeModule.sections.length;
+  // 20-slide deck per module
+  const lessonSlides = useMemo(
+    () => buildModuleLessonSlides(activeCourse, activeModule),
+    [activeCourse, activeModule]
+  );
+
+  // Slide-by-slide calculation (20 full slides per module)
+  const totalStudyPages = lessonSlides.length;
   const rawStudyPage = studyPageByModule[activeModule.id] ?? 0;
   const safeStudyPageIndex = isSignedIn
     ? Math.max(0, Math.min(rawStudyPage, Math.max(totalStudyPages - 1, 0)))
     : 0;
-  const activeStudySection = activeModule.sections[safeStudyPageIndex] ?? activeModule.sections[0];
+  const activeStudySection = lessonSlides[safeStudyPageIndex] ?? lessonSlides[0];
 
   const handleSetStudyPage = (nextPage: number) => {
     if (!isSignedIn && nextPage > 0) {
@@ -580,7 +604,7 @@ export function CourseWorkspaceView({
   // Never show correct/wrong answers or explanations until the student finishes the test/practice!
   const isRevealed = isSessionSubmitted;
 
-  // Audio script reads the active page clearly for signed-in students
+  // Audio script reads the active slide clearly for signed-in students
   const audioLessonText = useMemo(() => {
     if (!activeStudySection) return '';
     const bodyText = activeStudySection.body.join(' ');
@@ -589,7 +613,7 @@ export function CourseWorkspaceView({
       safeStudyPageIndex === 0
         ? `${activeCourse.code}, ${activeCourse.title}. Module ${activeModule.romanNumeral}: ${activeModule.title}. `
         : '';
-    return `${pageIntro}Page ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${activeStudySection.title}. ${bodyText} ${bulletsText}`.trim();
+    return `${pageIntro}Slide ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${activeStudySection.title}. ${bodyText} ${bulletsText}`.trim();
   }, [activeCourse, activeModule, activeStudySection, safeStudyPageIndex, totalStudyPages]);
 
   // Summary metrics across active course sets
@@ -919,15 +943,16 @@ export function CourseWorkspaceView({
     const nextCourse = getCourseById(nextCourseId);
     setSelectedCourseId(nextCourse.id);
     setSelectedModuleId(nextCourse.modules[0].id);
-    if (
-      (nextCourse.id !== 'course02' && viewMode === 'rwd') ||
-      (nextCourse.id !== 'course01' && viewMode === 'computers') ||
-      (nextCourse.id !== 'course06' && viewMode === 'excel') ||
-      (nextCourse.id !== 'course07' && viewMode === 'cyber')
-    ) {
-      setViewMode('study');
-    }
+    setFocusedCourseView(true);
+    setViewMode('study');
     setOnlyShowWrong(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleExitFocusedCourse = () => {
+    setFocusedCourseView(false);
+    onBackToCatalog?.();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSwitchModule = (modId: string) => {
@@ -962,6 +987,7 @@ export function CourseWorkspaceView({
   // Find any unsubmitted saved test draft not currently active on screen
   const otherResumableDraft = useMemo(() => {
     for (const course of COURSES_CATALOG) {
+      if (focusedCourseView && course.id !== activeCourse.id) continue;
       for (const mod of course.modules) {
         for (const sId of ['setA', 'setB'] as const) {
           for (const mode of ['exam', 'practice'] as const) {
@@ -989,12 +1015,12 @@ export function CourseWorkspaceView({
       }
     }
     return null;
-  }, [answersBySet, currentIndexBySet, sessionKey, submittedBySet, viewMode]);
+  }, [activeCourse.id, answersBySet, currentIndexBySet, focusedCourseView, sessionKey, submittedBySet, viewMode]);
 
   return (
     <div className="space-y-8">
       {otherResumableDraft && (
-        <div className="rounded-xl border border-emerald-500/45 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rounded-xl border border-emerald-500/45 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
           <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
             <CloudCheck className="w-4 h-4 text-emerald-500 shrink-0" />
             <span>
@@ -1013,91 +1039,110 @@ export function CourseWorkspaceView({
               setActiveSetId(otherResumableDraft.setId);
               setQuizMode(otherResumableDraft.mode);
               setViewMode('test');
+              setFocusedCourseView(true);
               setOnlyShowWrong(false);
             }}
-            className="min-h-10 px-3.5 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition-colors shrink-0"
+            className="min-h-10 px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 transition-colors shrink-0"
           >
             Resume Where I Stopped
           </button>
         </div>
       )}
 
-      {/* 7-Course Switcher */}
-      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-4 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              Academy Course Catalog · {COURSES_CATALOG.length} Courses · More Coming Soon
-            </p>
-            <h2 className="text-base sm:text-lg font-extrabold font-display">
-              Pick Any Course to Begin Learning
-            </h2>
+      {/* Course Catalog Picker (shown ONLY when no course is currently picked or user clicked All Courses) */}
+      {!focusedCourseView ? (
+        <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-7 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                Academy Course Catalog · {COURSES_CATALOG.length} Courses · More Coming Soon
+              </p>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
+                Pick a Course to Start Learning
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+                Once you pick a course, we take you straight inside it without distractions.
+              </p>
+            </div>
+            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+              {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice &amp; Exam Questions
+            </span>
           </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice &amp; Exam Questions
-          </span>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {COURSES_CATALOG.map((course) => {
-            const isSelected = course.id === activeCourse.id;
-            return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {COURSES_CATALOG.map((course) => (
               <button
                 key={course.id}
                 type="button"
                 onClick={() => handleSwitchCourse(course.id)}
-                className={`text-left p-4 rounded-xl border-2 transition-colors min-h-11 flex flex-col justify-between gap-2.5 ${
-                  isSelected
-                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/12'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500/50'
-                }`}
+                className="text-left p-5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] hover:border-emerald-500 hover:-translate-y-0.5 transition-all min-h-11 flex flex-col justify-between gap-4"
               >
-                <div className="space-y-1">
+                <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
                       {course.code}
                       {course.isOpenSource ? ' · Open Source' : ''}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {course.totalModules} Mod{course.totalModules > 1 ? 's' : ''} · {course.totalQuestions} Qs
                     </span>
                   </div>
-                  <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                  <p className="text-lg font-extrabold font-display leading-snug text-slate-950 dark:text-white">
                     {course.title}
                   </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {course.audienceNote}
+                  </p>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
-                  {course.audienceNote}
-                </p>
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                  <span>Open Course</span>
+                  <ChevronRight className="w-4 h-4" />
+                </span>
               </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Active Course Header & Module Selector */}
-      <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                {activeCourse.code} ·{' '}
-                {activeCourse.recommendedLabel ?? activeCourse.trackLabel}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{activeCourse.totalModules} Modules</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {activeCourse.totalQuestions} Practice &amp; Exam Questions
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
-              {activeCourse.title}
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              {activeCourse.subtitle}
-            </p>
+            ))}
           </div>
+        </section>
+      ) : (
+        <>
+          {/* Clean Back-to-Catalog Bar (No other courses shown while learning) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleExitFocusedCourse}
+              className="min-h-11 px-4 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-sm font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500 transition-colors inline-flex items-center gap-2"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>All Courses</span>
+            </button>
+            <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              {activeCourse.code} · {activeCourse.modules.length} Module
+              {activeCourse.modules.length > 1 ? 's' : ''} · {totalStudyPages} Slides per Lesson
+            </span>
+          </div>
+
+          {/* Active Course Header & Module Selector */}
+          <section className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 md:p-8 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                    {activeCourse.code} ·{' '}
+                    {activeCourse.recommendedLabel ?? activeCourse.trackLabel}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeCourse.totalModules} Modules</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {activeCourse.totalQuestions} Practice &amp; Exam Questions
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight">
+                  {activeCourse.title}
+                </h1>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {activeCourse.subtitle}
+                </p>
+              </div>
 
           <div className="flex items-center gap-6 shrink-0 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] rounded-xl px-5 py-3.5">
             <div>
@@ -1147,15 +1192,15 @@ export function CourseWorkspaceView({
                       {hasVideo && (
                         <PlaySquare className="w-3.5 h-3.5 text-emerald-500" aria-label="Has class video" />
                       )}
-                      <span>{mod.sections.length} pages</span>
+                      <span>20 slides</span>
                     </span>
                   </div>
-                  <p className="text-sm font-bold font-display leading-snug text-slate-900 dark:text-slate-100">
+                  <p className="text-base font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
                     {mod.title}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums border-t border-slate-200/80 dark:border-slate-800/80 pt-2">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums border-t border-slate-200/80 dark:border-slate-800/80 pt-2">
                   <span>Set A: {bestA ? `${bestA.bestScore}/50` : '0/50'}</span>
                   <span>Set B: {bestB ? `${bestB.bestScore}/50` : '0/50'}</span>
                 </div>
@@ -1170,13 +1215,13 @@ export function CourseWorkspaceView({
         {/* Module Title + Mode Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-5">
           <div className="space-y-1">
-            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              {activeCourse.code} · Module {activeModule.romanNumeral} · {totalStudyPages} Class Pages
+            <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+              {activeCourse.code} · Module {activeModule.romanNumeral} · {totalStudyPages} Slides
             </p>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold font-display tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
               {activeModule.title}
             </h2>
-            <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
               {activeModule.subtitle}
             </p>
           </div>
@@ -1188,14 +1233,14 @@ export function CourseWorkspaceView({
                 setViewMode('study');
                 clearActiveTestResume();
               }}
-              className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${
+              className={`min-h-11 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 ${
                 viewMode === 'study'
                   ? 'bg-emerald-500 text-slate-950'
                   : 'border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] hover:border-emerald-500/60'
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>{isSignedIn ? 'Class Pages' : 'Class Preview'}</span>
+              <span>{isSignedIn ? 'Lesson Slides (20)' : 'Slide 1 Preview'}</span>
             </button>
             <button
               type="button"
@@ -1458,7 +1503,7 @@ export function CourseWorkspaceView({
 
             {isSignedIn ? (
               <LessonAudioPlayer
-                title={`Module ${activeModule.romanNumeral} · Page ${safeStudyPageIndex + 1}: ${activeStudySection?.title ?? activeModule.title}`}
+                title={`Module ${activeModule.romanNumeral} · Slide ${safeStudyPageIndex + 1}: ${activeStudySection?.title ?? activeModule.title}`}
                 text={audioLessonText}
               />
             ) : (
@@ -1467,10 +1512,10 @@ export function CourseWorkspaceView({
                   <Lock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="text-sm font-bold font-display text-slate-900 dark:text-slate-100">
-                      Page 1 Preview · Sign up free to unlock all {totalStudyPages} class pages
+                      Slide 1 Preview · Sign up free to unlock all {totalStudyPages} full slides
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Create a free student account to step through every section page-by-page, watch attached class videos, listen to built-in audio, and take graded tests.
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                      Create a free student account to step through all {totalStudyPages} lesson slides, watch attached class videos, listen to built-in audio, and take graded tests.
                     </p>
                   </div>
                 </div>
@@ -1560,24 +1605,24 @@ export function CourseWorkspaceView({
               )}
             </div>
 
-            {/* Page-by-Page Stepper Bar & Progress */}
+            {/* Slide-by-Slide Stepper Bar & Progress */}
             <div className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-[#080D0B] p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    Page {safeStudyPageIndex + 1} of {totalStudyPages} · Section {activeStudySection?.code}
+                  <p className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    Slide {safeStudyPageIndex + 1} of {totalStudyPages} · Section {activeStudySection?.code}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Read section by section at your own pace.
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    {activeStudySection?.title}
                   </p>
                 </div>
 
-                <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                  {Math.round(((safeStudyPageIndex + 1) / Math.max(1, totalStudyPages)) * 100)}% through module
+                <span className="text-xs sm:text-sm font-mono font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                  {Math.round(((safeStudyPageIndex + 1) / Math.max(1, totalStudyPages)) * 100)}% complete
                 </span>
               </div>
 
-              <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div
                   style={{
                     width: `${Math.round(((safeStudyPageIndex + 1) / Math.max(1, totalStudyPages)) * 100)}%`,
@@ -1586,57 +1631,55 @@ export function CourseWorkspaceView({
                 />
               </div>
 
-              {/* Page Jump Stepper Buttons */}
-              <div className="flex flex-wrap gap-2">
-                {activeModule.sections.map((sec, idx) => {
+              {/* 20-Slide Number Stepper */}
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+                {lessonSlides.map((sec, idx) => {
                   const isActivePage = idx === safeStudyPageIndex;
                   const isLockedPage = !isSignedIn && idx > 0;
                   return (
                     <button
-                      key={sec.code}
+                      key={`${sec.code}-${idx}`}
                       type="button"
+                      title={sec.title}
                       onClick={() => handleSetStudyPage(idx)}
-                      className={`min-h-10 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors flex items-center gap-1.5 tabular-nums ${
+                      className={`min-h-10 px-2 py-1.5 rounded-xl border-2 text-xs font-extrabold transition-colors flex items-center justify-center gap-1 tabular-nums ${
                         isActivePage
-                          ? 'border-emerald-500 bg-emerald-500 text-slate-950'
+                          ? 'border-emerald-600 bg-emerald-500 text-slate-950'
                           : isLockedPage
                           ? 'border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-[#0B110F]/60 text-slate-400 dark:text-slate-500'
-                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-700 dark:text-slate-300 hover:border-emerald-500/60'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-700 dark:text-slate-200 hover:border-emerald-500'
                       }`}
                     >
                       {isLockedPage && <Lock className="w-3 h-3 shrink-0" />}
-                      <span>P{idx + 1}</span>
-                      <span className="hidden sm:inline font-medium truncate max-w-[140px]">
-                        · {sec.title.split('&')[0].trim()}
-                      </span>
+                      <span>{idx + 1}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Active Page Content Card — Bold Section Reader */}
+            {/* Active Slide Content Card — Bold Readable Lesson Reader */}
             {activeStudySection && (
               <article
-                key={`${activeModule.id}-${activeStudySection.code}`}
+                key={`${activeModule.id}-${safeStudyPageIndex}`}
                 className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-[#080D0B] p-6 sm:p-8 md:p-10 space-y-6 shadow-sm"
               >
                 <div className="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                    <span>PAGE {safeStudyPageIndex + 1} / {totalStudyPages}</span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                    <span>SLIDE {safeStudyPageIndex + 1} / {totalStudyPages}</span>
                     <span aria-hidden="true">·</span>
                     <span>SECTION {activeStudySection.code}</span>
                   </div>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-tight">
+                  <h3 className="text-2xl sm:text-3xl md:text-[2.1rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.15]">
                     {activeStudySection.title}
                   </h3>
                 </div>
 
-                <div className="space-y-4 max-w-4xl">
+                <div className="space-y-5 max-w-4xl">
                   {activeStudySection.body.map((para, pIdx) => (
                     <p
                       key={pIdx}
-                      className="text-base sm:text-[17px] text-slate-800 dark:text-slate-200 leading-relaxed font-normal"
+                      className="text-base sm:text-lg md:text-[19px] text-slate-800 dark:text-slate-100 leading-relaxed font-medium"
                     >
                       {para}
                     </p>
@@ -1644,14 +1687,14 @@ export function CourseWorkspaceView({
                 </div>
 
                 {activeStudySection.bullets && activeStudySection.bullets.length > 0 && (
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] p-5 space-y-3 max-w-4xl">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <div className="rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] p-5 sm:p-6 space-y-3.5 max-w-4xl">
+                    <p className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
                       Key Points to Remember
                     </p>
-                    <ul className="space-y-2.5 text-sm sm:text-base text-slate-800 dark:text-slate-200">
+                    <ul className="space-y-3 text-base sm:text-[17px] text-slate-800 dark:text-slate-100 font-medium">
                       {activeStudySection.bullets.map((b, bIdx) => (
                         <li key={bIdx} className="flex items-start gap-2.5 leading-relaxed">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-1" />
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-1" />
                           <span>{b}</span>
                         </li>
                       ))}
@@ -1660,12 +1703,12 @@ export function CourseWorkspaceView({
                 )}
 
                 {activeStudySection.table && (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                  <div className="overflow-x-auto rounded-xl border-2 border-slate-200 dark:border-slate-800">
+                    <table className="w-full text-left border-collapse text-sm sm:text-base">
                       <thead className="bg-slate-100 dark:bg-[#0B110F]">
-                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200">
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">
                           {activeStudySection.table.headers.map((h) => (
-                            <th key={h} className="py-3 px-4 font-bold">
+                            <th key={h} className="py-3.5 px-4 font-extrabold font-display">
                               {h}
                             </th>
                           ))}
@@ -1677,7 +1720,7 @@ export function CourseWorkspaceView({
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
-                                className={`py-3 px-4 ${
+                                className={`py-3.5 px-4 ${
                                   cIdx === 0
                                     ? 'font-bold text-slate-950 dark:text-white'
                                     : 'text-slate-700 dark:text-slate-300'
@@ -1693,7 +1736,7 @@ export function CourseWorkspaceView({
                   </div>
                 )}
 
-                {/* Prominent Page-by-Page Navigation Bar */}
+                {/* Prominent Slide-by-Slide Navigation Bar */}
                 <div className="pt-6 border-t-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <button
                     type="button"
@@ -1702,27 +1745,27 @@ export function CourseWorkspaceView({
                     className="min-h-12 px-5 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] text-sm font-bold disabled:opacity-40 hover:border-emerald-500/60 transition-colors flex items-center justify-center gap-2"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Previous Page</span>
+                    <span>Previous Slide</span>
                   </button>
 
-                  <span className="text-center text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                    Page {safeStudyPageIndex + 1} of {totalStudyPages}
+                  <span className="text-center text-xs sm:text-sm font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                    Slide {safeStudyPageIndex + 1} of {totalStudyPages}
                   </span>
 
                   {safeStudyPageIndex < totalStudyPages - 1 ? (
                     <button
                       type="button"
                       onClick={() => handleSetStudyPage(safeStudyPageIndex + 1)}
-                      className="min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                      className="min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm sm:text-base font-extrabold hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
                     >
                       {!isSignedIn ? (
                         <>
                           <Lock className="w-4 h-4" />
-                          <span>Sign Up for Page {safeStudyPageIndex + 2}</span>
+                          <span>Sign Up for Slide {safeStudyPageIndex + 2}</span>
                         </>
                       ) : (
                         <>
-                          <span>Next Page ({safeStudyPageIndex + 2}/{totalStudyPages})</span>
+                          <span>Next Slide ({safeStudyPageIndex + 2}/{totalStudyPages})</span>
                           <ChevronRight className="w-4 h-4" />
                         </>
                       )}
@@ -1734,7 +1777,7 @@ export function CourseWorkspaceView({
                         setQuizMode(isSignedIn ? 'exam' : 'practice');
                         handleSwitchSet('setA');
                       }}
-                      className="min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm font-extrabold hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
+                      className="min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm sm:text-base font-extrabold hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
                     >
                       <ClipboardCheck className="w-4 h-4" />
                       <span>Completed! Start Set A Test</span>
@@ -1747,10 +1790,10 @@ export function CourseWorkspaceView({
             {/* Study Footer Action Bar */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-bold font-display">
+                <p className="text-base font-extrabold font-display">
                   Ready to practice Module {activeModule.romanNumeral}?
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                   Questions randomize each attempt and answers are revealed once you finish.
                 </p>
               </div>
@@ -1761,7 +1804,7 @@ export function CourseWorkspaceView({
                     setQuizMode('practice');
                     handleSwitchSet('setA');
                   }}
-                  className="min-h-11 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
+                  className="min-h-11 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs sm:text-sm font-bold hover:bg-emerald-400 transition-colors"
                 >
                   Open Set A (50 Qs)
                 </button>
@@ -1771,9 +1814,16 @@ export function CourseWorkspaceView({
                     setQuizMode('practice');
                     handleSwitchSet('setB');
                   }}
-                  className="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500/60 transition-colors"
+                  className="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs sm:text-sm font-bold hover:border-emerald-500/60 transition-colors"
                 >
                   Open Set B (50 Qs)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExitFocusedCourse}
+                  className="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-xs sm:text-sm font-bold hover:border-emerald-500/60 transition-colors"
+                >
+                  All Courses
                 </button>
               </div>
             </div>
@@ -2024,7 +2074,7 @@ export function CourseWorkspaceView({
                           <span className="font-mono">Section {activeQuestion.sectionRef}</span>
                         </div>
 
-                        <h3 className="text-base md:text-lg font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
+                        <h3 className="text-lg md:text-xl font-extrabold font-display leading-snug text-slate-950 dark:text-white">
                           {activeQuestion.question}
                         </h3>
 
@@ -2058,7 +2108,7 @@ export function CourseWorkspaceView({
                                 key={optIdx}
                                 type="button"
                                 onClick={() => handleSelectOption(optIdx)}
-                                className={`w-full min-h-12 px-4 py-3 rounded-xl border text-left text-sm transition-colors flex items-start gap-3 ${btnClasses}`}
+                                className={`w-full min-h-12 px-4 py-3.5 rounded-xl border text-left text-base font-medium transition-colors flex items-start gap-3 ${btnClasses}`}
                               >
                                 <span className="font-mono text-xs font-bold shrink-0 mt-0.5 w-5 text-emerald-600 dark:text-emerald-400">
                                   {letter}.
@@ -2216,11 +2266,13 @@ export function CourseWorkspaceView({
                     </div>
                   </aside>
                 </div>
-              </>
-            )}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+        </div>
+      );
+    }

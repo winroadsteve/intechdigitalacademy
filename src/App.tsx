@@ -202,6 +202,7 @@ export default function App() {
   const [courseInitialViewMode, setCourseInitialViewMode] = useState<
     'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null
   >(null);
+  const [courseCatalogResetNonce, setCourseCatalogResetNonce] = useState(0);
 
   const [selectedGoalCourseId, setSelectedGoalCourseId] =
     useState<CourseCatalogItem['id']>('course06');
@@ -754,6 +755,33 @@ export default function App() {
     [firebaseUser, isAdminUser, profile]
   );
 
+  const openCoursesCatalog = useCallback(() => {
+    setCourseInitialCourseId(null);
+    setCourseInitialModuleId(null);
+    setCourseInitialSetId(null);
+    setCourseInitialQuizMode(null);
+    setCourseInitialQuestionIndex(null);
+    setCourseInitialViewMode(null);
+    setCourseCatalogResetNonce((n) => n + 1);
+    setActiveTab('courses');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToTab = useCallback(
+    (tab: NavTab) => {
+      if (tab === 'courses') {
+        openCoursesCatalog();
+        return;
+      }
+      if (tab === 'portal') {
+        setPortalInitialSection('progress');
+      }
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [openCoursesCatalog]
+  );
+
   const openCourseAt = (
     courseId: CourseCatalogItem['id'] = 'course01',
     moduleId: string | null = null,
@@ -877,12 +905,7 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    if (item.id === 'portal') {
-                      setPortalInitialSection('progress');
-                    }
-                    setActiveTab(item.id);
-                  }}
+                  onClick={() => navigateToTab(item.id)}
                   className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
                     active
                       ? 'border-emerald-500 text-slate-900 dark:text-white'
@@ -952,11 +975,11 @@ export default function App() {
                     {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
                   </p>
 
-                  <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.06]">
+                  <h1 className="text-3xl sm:text-5xl lg:text-[3.15rem] font-black font-display tracking-tight text-slate-950 dark:text-white leading-[1.06]">
                     Practical computer, web, and AI skills that get you hired.
                   </h1>
 
-                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                  <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300 max-w-2xl leading-relaxed">
                     Pick whichever subject fits your goals right now —{' '}
                     <strong className="text-slate-950 dark:text-white">Excel Mastery</strong>,{' '}
                     <strong className="text-slate-950 dark:text-white">Cybersecurity (Security-101)</strong>,{' '}
@@ -1754,6 +1777,8 @@ export default function App() {
             initialQuizMode={courseInitialQuizMode}
             initialQuestionIndex={courseInitialQuestionIndex}
             initialViewMode={courseInitialViewMode}
+            catalogResetNonce={courseCatalogResetNonce}
+            onBackToCatalog={openCoursesCatalog}
             onStudyModuleChange={handleCourseStudyModuleChange}
             onTestSubmitted={handleCourseTestSubmitted}
           />
@@ -1764,7 +1789,7 @@ export default function App() {
             whatsappUrl={appConfig.whatsappUrl}
             isSignedIn={Boolean(firebaseUser)}
             onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
-            onNavigate={setActiveTab}
+            onNavigate={navigateToTab}
           />
         )}
 
@@ -1845,7 +1870,7 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('courses')}
+          onClick={() => openCoursesCatalog()}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
             activeTab === 'courses' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
           }`}
@@ -1948,7 +1973,7 @@ export default function App() {
       {cmdKOpen && (
         <CommandPaletteModal
           sparks={sparks}
-          onNavigate={(tab) => setActiveTab(tab)}
+          onNavigate={navigateToTab}
           onSelectCourseModule={(courseId, moduleId, setId) => {
             openCourseAt(courseId, moduleId ?? null, setId ?? null, setId ? 'practice' : null);
           }}
