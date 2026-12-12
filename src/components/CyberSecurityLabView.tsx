@@ -344,7 +344,7 @@ export function CyberSecurityLabView({
                     'border-emerald-500 bg-emerald-500/12 text-emerald-950 dark:text-emerald-100';
                 } else if (isPicked && !isCorrect) {
                   cardClass =
-                    'border-rose-500 bg-rose-500/12 text-rose-950 dark:text-rose-100';
+                    'border-red-500 bg-red-500/12 text-red-950 dark:text-red-100';
                 }
               } else if (isPicked) {
                 cardClass = 'border-emerald-500 bg-emerald-500/12';
@@ -388,13 +388,13 @@ export function CyberSecurityLabView({
               className={`rounded-xl border p-4 text-xs sm:text-sm flex items-start gap-2.5 ${
                 selectedOpt === mission.correctIndex
                   ? 'border-emerald-500/50 bg-emerald-500/12 text-emerald-900 dark:text-emerald-200'
-                  : 'border-rose-500/45 bg-rose-500/10 text-rose-900 dark:text-rose-200'
+                  : 'border-red-500/45 bg-red-500/10 text-red-900 dark:text-red-200'
               }`}
             >
               {selectedOpt === mission.correctIndex ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
               ) : (
-                <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1">
                 <p className="font-bold">

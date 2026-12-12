@@ -549,7 +549,7 @@ export function ComputerBasicsStudioView({
                               'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 font-semibold';
                           } else if (selected && !rightOpt) {
                             cls =
-                              'border-rose-500 bg-rose-500/15 text-rose-950 dark:text-rose-100';
+                              'border-red-500 bg-red-500/15 text-red-950 dark:text-red-100';
                           } else {
                             cls =
                               'border-slate-200 dark:border-slate-800/60 bg-slate-50/40 dark:bg-[#080D0B]/50 opacity-70';
@@ -574,7 +574,7 @@ export function ComputerBasicsStudioView({
                               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                             )}
                             {isStepRevealed && selected && !rightOpt && (
-                              <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                              <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                             )}
                           </button>
                         );
@@ -627,8 +627,8 @@ export function ComputerBasicsStudioView({
                       </>
                     ) : (
                       <>
-                        <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                        <span className="text-rose-600 dark:text-rose-400">
+                        <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+                        <span className="text-red-600 dark:text-red-400">
                           Score: {correctCount}/{activeStep.checkQuestions.length} — Need{' '}
                           {passTarget} to pass
                         </span>

@@ -598,7 +598,7 @@ export function ExcelPlaygroundView({
                               : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-[#0F1A16]'
                           } ${isNumeric ? 'text-right font-mono tabular-nums' : 'text-left'} ${
                             isError
-                              ? 'text-rose-600 dark:text-rose-400 font-bold'
+                              ? 'text-red-600 dark:text-red-400 font-bold'
                               : isFormula
                               ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
                               : ''
@@ -720,13 +720,13 @@ export function ExcelPlaygroundView({
                 className={`rounded-xl border p-3.5 text-xs flex items-start gap-2.5 ${
                   feedback.ok
                     ? 'border-emerald-500/50 bg-emerald-500/12 text-emerald-900 dark:text-emerald-200'
-                    : 'border-rose-500/45 bg-rose-500/10 text-rose-900 dark:text-rose-200'
+                    : 'border-red-500/45 bg-red-500/10 text-red-900 dark:text-red-200'
                 }`}
               >
                 {feedback.ok ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                 )}
                 <span>
                   <RichInlineText text={feedback.msg} inheritBoldColor />

@@ -2102,7 +2102,7 @@ export function CourseWorkspaceView({
                                   'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 font-semibold';
                               } else if (isPicked && !isCorrectOpt) {
                                 btnClasses =
-                                  'border-rose-500 bg-rose-500/15 text-rose-950 dark:text-rose-100';
+                                  'border-red-500 bg-red-500/15 text-red-950 dark:text-red-100';
                               } else {
                                 btnClasses =
                                   'border-slate-200 dark:border-slate-800/70 bg-white/60 dark:bg-[#0B110F]/60 opacity-65';
@@ -2134,7 +2134,7 @@ export function CourseWorkspaceView({
                                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                                 )}
                                 {isRevealed && isPicked && !isCorrectOpt && (
-                                  <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                                  <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                                 )}
                               </button>
                             );
@@ -2223,10 +2223,10 @@ export function CourseWorkspaceView({
                           cellClass =
                             picked === q.correctIndex
                               ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-semibold'
-                              : 'border-rose-500/60 bg-rose-500/20 text-rose-800 dark:text-rose-200 font-semibold';
+                              : 'border-red-500/60 bg-red-500/20 text-red-800 dark:text-red-200 font-semibold';
                         } else if (isSessionSubmitted && picked === undefined) {
                           cellClass =
-                            'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300';
+                            'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300';
                         } else if (picked !== undefined) {
                           cellClass =
                             'border-emerald-500/70 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-bold';

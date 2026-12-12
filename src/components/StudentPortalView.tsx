@@ -1292,7 +1292,7 @@ export function StudentPortalView({
             {testimonialError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs font-bold text-rose-700 dark:text-rose-300"
+                className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs font-bold text-red-700 dark:text-red-300"
               >
                 {testimonialError}
               </div>
@@ -1434,7 +1434,7 @@ export function StudentPortalView({
                   type="button"
                   disabled={deletingTestimonial}
                   onClick={() => void handleDeleteTestimonial()}
-                  className="min-h-10 px-4 py-2 rounded-xl border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold text-xs hover:bg-rose-500/10 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-10 px-4 py-2 rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 font-bold text-xs hover:bg-red-500/10 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{deletingTestimonial ? 'Removing...' : 'Remove'}</span>

@@ -652,7 +652,7 @@ export function RwdStudioView({
                         res
                           ? res.passed
                             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100'
-                            : 'border-rose-500/40 bg-rose-500/10 text-rose-900 dark:text-rose-100'
+                            : 'border-red-500/40 bg-red-500/10 text-red-900 dark:text-red-100'
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-700 dark:text-slate-300'
                       }`}
                     >
@@ -661,7 +661,7 @@ export function RwdStudioView({
                           res.passed ? (
                             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                           ) : (
-                            <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                            <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                           )
                         ) : (
                           <Code2 className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />

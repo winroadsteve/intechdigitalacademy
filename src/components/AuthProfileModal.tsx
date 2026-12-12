@@ -644,7 +644,7 @@ export function AuthProfileModal({
                       </p>
                     )}
                     {usernameStatus === 'taken' && (
-                      <p className="text-xs text-rose-500">@{usernameInput} is already claimed</p>
+                      <p className="text-xs text-red-600 dark:text-red-400">@{usernameInput} is already claimed</p>
                     )}
                     {usernameStatus === 'invalid' && (
                       <p className="text-xs text-amber-500">Use 3-24 characters (a-z, 0-9, _)</p>
@@ -706,7 +706,7 @@ export function AuthProfileModal({
               )}
 
               {authError && (
-                <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300">
                   {authError}
                 </p>
               )}

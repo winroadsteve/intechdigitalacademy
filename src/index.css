@@ -3,18 +3,75 @@
 
 @layer base {
   :root {
-    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --primary-color: #14322A;
+    --primary-button-text-color: #FFFFFF;
+    --primary-button-hover-bg-color: #346739;
+    --primary-button-hover-text-color: #F7F3EA;
+    --secondary-button-bg-color: #E7EFEA;
+    --secondary-button-text-color: #14322A;
+    --secondary-button-hover-bg-color: #D2E2D8;
+    --secondary-button-hover-text-color: #0B1F19;
+    --accent-color: #B45309;
+    --accent2-color: #D97706;
+    --accent3-color: #99AD7A;
+    --accent4-color: #346739;
+    --dark-text-color: #1C2A24;
+    --gray-text-color: #5C6B63;
+    --light-text-color: #FFFFFF;
+    --dark-background-color: #0E1714;
+    --light-background-color: #F7F3EA;
+    --medium-background-color: #EFE8D8;
+    --light-border-color: #DFD8C8;
+    --dark-border-color: #24362F;
+    --button-rounded-radius: 4px;
+    --button-padding-x: 12px;
+    --button-padding-y: 10px;
+    --font-family-heading: 'Poppins', system-ui, -apple-system, sans-serif;
+    --font-family-body: 'Nunito', system-ui, -apple-system, sans-serif;
+    --font-display: var(--font-family-heading);
+    --font-sans: var(--font-family-body);
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
-  html {
-    font-family: var(--font-sans);
-    scroll-behavior: smooth;
+  html.dark {
+    --primary-color: #10B981;
+    --primary-button-text-color: #052E16;
+    --primary-button-hover-bg-color: #34D399;
+    --primary-button-hover-text-color: #052E16;
+    --secondary-button-bg-color: #0D1F18;
+    --secondary-button-text-color: #A7F3D0;
+    --secondary-button-hover-bg-color: #14322A;
+    --secondary-button-hover-text-color: #ECFDF5;
+    --accent-color: #F59E0B;
+    --accent2-color: #F1E0BF;
+    --accent3-color: #99AD7A;
+    --accent4-color: #34D399;
+    --dark-text-color: #F4F4F5;
+    --gray-text-color: #9CA3AF;
+    --light-background-color: #0B120F;
+    --medium-background-color: #101C17;
+    --light-border-color: #1D2E27;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+  html {
+    font-family: var(--font-family-body);
+    color: var(--dark-text-color);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #FCFBF7;
+    overflow-x: clip;
+  }
+
+  html.dark body {
+    background-color: #050807;
+    color: #F4F4F5;
+  }
+
+  h1, h2, h3, h4, .font-display, .font-heading {
+    font-family: var(--font-family-heading);
     text-wrap: balance;
   }
 
@@ -25,6 +82,106 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Explicit RGBA translucent surface utilities for CSS variables compatibility */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(20, 50, 42, 0.14) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+}
+
+html.dark .bg-dot-grid {
+  background-image: radial-gradient(rgba(16, 185, 129, 0.2) 1.25px, transparent 1.25px);
+}
+
+.tint-primary-10 {
+  background-color: rgba(20, 50, 42, 0.08);
+}
+
+.tint-primary-15 {
+  background-color: rgba(20, 50, 42, 0.12);
+}
+
+.tint-primary-20 {
+  background-color: rgba(52, 103, 57, 0.18);
+}
+
+html.dark .tint-primary-10 {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+html.dark .tint-primary-15 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+html.dark .tint-primary-20 {
+  background-color: rgba(16, 185, 129, 0.22);
+}
+
+.tint-sky-15 {
+  background-color: rgba(153, 173, 122, 0.22);
+}
+
+html.dark .tint-sky-15 {
+  background-color: rgba(153, 173, 122, 0.16);
+}
+
+.tint-accent-12 {
+  background-color: rgba(180, 83, 9, 0.12);
+}
+
+html.dark .tint-accent-12 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+.tint-accent2-15 {
+  background-color: rgba(241, 224, 191, 0.55);
+}
+
+html.dark .tint-accent2-15 {
+  background-color: rgba(241, 224, 191, 0.16);
+}
+
+.tint-white-20 {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.tint-white-10 {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.hero-gradient-bg {
+  background: linear-gradient(135deg, var(--light-background-color) 0%, var(--medium-background-color) 100%);
+}
+
+.cta-gradient-bg {
+  background: linear-gradient(135deg, #14322A 0%, #346739 100%);
+}
+
+.btn-primary-cta {
+  background-color: var(--primary-color);
+  color: var(--primary-button-text-color);
+  border-radius: var(--button-rounded-radius);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-primary-cta:hover {
+  background-color: var(--primary-button-hover-bg-color);
+  color: var(--primary-button-hover-text-color);
+  transform: translateY(-2px);
+}
+
+.btn-secondary-cta {
+  background-color: var(--secondary-button-bg-color);
+  color: var(--secondary-button-text-color);
+  border-radius: var(--button-rounded-radius);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-secondary-cta:hover {
+  background-color: var(--secondary-button-hover-bg-color);
+  color: var(--secondary-button-hover-text-color);
+  transform: translateY(-1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -41,10 +198,13 @@
     visibility: hidden !important;
   }
   #printable-receipt-sheet,
-  #printable-receipt-sheet * {
+  #printable-receipt-sheet *,
+  #printable-syllabus-sheet,
+  #printable-syllabus-sheet * {
     visibility: visible !important;
   }
-  #printable-receipt-sheet {
+  #printable-receipt-sheet,
+  #printable-syllabus-sheet {
     position: fixed !important;
     inset: 0 !important;
     width: 100% !important;

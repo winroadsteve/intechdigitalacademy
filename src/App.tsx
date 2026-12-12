@@ -1,31 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Bookmark,
-  BookOpen,
-  ClipboardCheck,
-  Code2,
-  Flame,
-  GraduationCap,
-  Home,
-  Info,
-  Laptop,
-  LayoutDashboard,
-  MessageCircle,
-  MessageSquareQuote,
-  Moon,
-  Rocket,
-  Search,
-  Share2,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  Sun,
-  Table2,
-  ThumbsUp,
-  User as UserIcon,
-} from 'lucide-react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   collection,
@@ -54,28 +27,31 @@ import {
   syncStudentActivity,
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
-import {
-  BEST_SELLING_COURSES,
-  COURSES_CATALOG,
-  getCourseById,
-  TOTAL_ACADEMY_QUESTIONS,
-} from './data/coursesCatalog';
+import { COURSES_CATALOG, getCourseById } from './data/coursesCatalog';
 import { DEFAULT_PROMO_FLYERS } from './data/promoFlyers';
 import { CURATED_SPARKS } from './data/sparks';
 import { playTone } from './lib/soundFx';
+import { normalizePathname, ROUTE_META, type PageRoute } from './lib/routes';
 import type {
   AppConfig,
   CourseCatalogItem,
   CourseTestSetId,
   DailySpark,
-  NavTab,
   PromoFlyerRecord,
   SavedSparkState,
   TestimonialRecord,
   UserProfile,
 } from './types/academy';
+import { SiteHeader } from './components/SiteHeader';
+import { SiteFooter } from './components/SiteFooter';
+import { HomePageView } from './components/HomePageView';
+import { CoursesCatalogPage } from './components/CoursesCatalogPage';
+import { AboutUsPage } from './components/AboutUsPage';
+import { AdmissionPage } from './components/AdmissionPage';
+import { ContactUsPage } from './components/ContactUsPage';
+import { FaqsPage } from './components/FaqsPage';
+import { BlogPage } from './components/BlogPage';
 import { CourseWorkspaceView } from './components/CourseWorkspaceView';
-import { AboutView } from './components/AboutView';
 import { AdminPortalView } from './components/AdminPortalView';
 import {
   StudentPortalView,
@@ -85,18 +61,15 @@ import { DailySparkModal } from './components/DailySparkModal';
 import { ShareStudioModal } from './components/ShareStudioModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { AuthProfileModal } from './components/AuthProfileModal';
-import { WhyLearnSection } from './components/WhyLearnSection';
-import heroWorkspaceImg from './assets/images/hero_sanctuary_academy_1796045092101.jpg';
-import aiCreatorWorkspaceImg from './assets/images/ai_creator_workspace_1796219104625.jpg';
 
 const DEFAULT_CONFIG: AppConfig = {
   announcement:
-    'Try something new in 2027 — Learn digital skills in Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
+    'Try something new in 2027 — Learn digital skills in Excel, Word, PowerPoint, Computers, Cybersecurity, Web Dev & AI in Jos & Lagos.',
   whatsappUrl: 'https://chat.whatsapp.com/',
-  cohortBannerTitle: 'Physical & Online Classes · 2027 Cohort',
+  cohortBannerTitle: 'Physical Classes (Jos & Lagos) & Live Online · 2027 Cohort',
   cohortBannerSubtitle:
-    'Learn faster with direct instructor help, real projects, and hands-on skills employers value.',
-  activeLearnersBaseline: 428,
+    'Learn faster with direct instructor help, real workplace exercises, and practical skills employers expect.',
+  activeLearnersBaseline: 500,
 };
 
 const LEGACY_PRESET_ANNOUNCEMENTS = new Set([
@@ -104,69 +77,17 @@ const LEGACY_PRESET_ANNOUNCEMENTS = new Set([
   'Start anywhere in 2027 — Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI. More courses coming soon!',
 ]);
 
-type CatalogFilter = 'all' | 'bestsellers' | 'office-data' | 'security' | 'web-computers' | 'ai';
-
-interface UpcomingCourseItem {
-  id: string;
-  title: string;
-  trackLabel: string;
-  summary: string;
-  etaLabel: string;
-  baseVotes: number;
-}
-
-const UPCOMING_COURSES: UpcomingCourseItem[] = [
-  {
-    id: 'upcoming-sql',
-    title: 'SQL & Relational Databases',
-    trackLabel: 'Data Engineering Track',
-    summary: 'Query PostgreSQL & real business tables with JOINs, aggregations, window functions, and schema design.',
-    etaLabel: 'Coming Next · Q2 2027',
-    baseVotes: 94,
-  },
-  {
-    id: 'upcoming-powerbi',
-    title: 'Power BI Executive Dashboards',
-    trackLabel: 'Business Intelligence Track',
-    summary: 'Connect live datasets, model DAX measures, and publish interactive Naira KPI & sales dashboards.',
-    etaLabel: 'In Production · 2027',
-    baseVotes: 81,
-  },
-  {
-    id: 'upcoming-python',
-    title: 'Python Programming & Automation',
-    trackLabel: 'Software & Data Track',
-    summary: 'Automate Excel reports, scrape structured feeds safely, and build backend APIs from scratch.',
-    etaLabel: 'In Production · 2027',
-    baseVotes: 112,
-  },
-  {
-    id: 'upcoming-design',
-    title: 'Graphic Design & Content Creation',
-    trackLabel: 'Creative Digital Media',
-    summary: 'Design high-converting flyers, brand kits, social carousels, and engaging short-form content.',
-    etaLabel: 'Planned · 2027',
-    baseVotes: 67,
-  },
-];
-
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('intech_theme');
-      return saved === 'dark';
+      return localStorage.getItem('intech_theme') === 'dark';
     } catch {
       return false;
     }
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', darkMode);
     try {
       localStorage.setItem('intech_theme', darkMode ? 'dark' : 'light');
     } catch {
@@ -178,13 +99,18 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('view')) return null;
+      if (normalizePathname(window.location.pathname) !== '/') return null;
       return loadActiveTestResume();
     } catch {
       return null;
     }
   }, []);
 
-  const [activeTab, setActiveTab] = useState<NavTab>(initialResume ? 'courses' : 'home');
+  const [currentRoute, setCurrentRoute] = useState<PageRoute>(() => {
+    if (initialResume) return '/courses';
+    return normalizePathname(window.location.pathname);
+  });
+
   const [courseInitialCourseId, setCourseInitialCourseId] =
     useState<CourseCatalogItem['id'] | null>(initialResume?.courseId ?? null);
   const [courseInitialModuleId, setCourseInitialModuleId] = useState<string | null>(
@@ -204,9 +130,6 @@ export default function App() {
   >(null);
   const [courseCatalogResetNonce, setCourseCatalogResetNonce] = useState(0);
 
-  const [selectedGoalCourseId, setSelectedGoalCourseId] =
-    useState<CourseCatalogItem['id']>('course06');
-  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
   const [upcomingVotes, setUpcomingVotes] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem('intech_upcoming_votes_v1');
@@ -288,7 +211,31 @@ export default function App() {
     setAuthModalOpen(true);
   }, []);
 
-  // URL Deep Linking (?view=courses&course=course06 | ?view=excel | ?view=cyber | ?view=rwd | ?view=computers | ?view=spark)
+  // Sync browser document.title & meta description with current route
+  useEffect(() => {
+    const meta = ROUTE_META[currentRoute];
+    if (!meta) return;
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) {
+      descEl.setAttribute('content', meta.description);
+    }
+  }, [currentRoute]);
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const nextRoute = normalizePathname(window.location.pathname);
+      setCurrentRoute(nextRoute);
+      if (nextRoute !== '/courses') {
+        setCourseInitialCourseId(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Backward-compatible URL Deep Linking (?view=courses&course=course06 | ?view=excel | ?view=cyber | ?view=rwd | ?view=computers | ?view=spark)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get('view');
@@ -302,35 +249,35 @@ export default function App() {
       if (courseParam && COURSES_CATALOG.some((c) => c.id === courseParam)) {
         setCourseInitialCourseId(courseParam as CourseCatalogItem['id']);
       }
-      setActiveTab('courses');
+      setCurrentRoute('/courses');
     } else if (viewParam === 'rwd') {
       const c2 = getCourseById('course02');
       setCourseInitialCourseId('course02');
       setCourseInitialModuleId(c2.modules[0].id);
       setCourseInitialViewMode('rwd');
-      setActiveTab('courses');
+      setCurrentRoute('/courses');
     } else if (viewParam === 'computers') {
       const c1 = getCourseById('course01');
       setCourseInitialCourseId('course01');
       setCourseInitialModuleId(c1.modules[0].id);
       setCourseInitialViewMode('computers');
-      setActiveTab('courses');
+      setCurrentRoute('/courses');
     } else if (viewParam === 'excel') {
       const c6 = getCourseById('course06');
       setCourseInitialCourseId('course06');
       setCourseInitialModuleId(c6.modules[0].id);
       setCourseInitialViewMode('excel');
-      setActiveTab('courses');
+      setCurrentRoute('/courses');
     } else if (viewParam === 'cyber') {
       const c7 = getCourseById('course07');
       setCourseInitialCourseId('course07');
       setCourseInitialModuleId(c7.modules[0].id);
       setCourseInitialViewMode('cyber');
-      setActiveTab('courses');
+      setCurrentRoute('/courses');
     } else if (viewParam === 'about') {
-      setActiveTab('about');
+      setCurrentRoute('/about-us');
     } else if (viewParam === 'portal') {
-      setActiveTab('portal');
+      setCurrentRoute('/portal');
     } else if (viewParam === 'admin') {
       setPendingAdminDeepLink(true);
     }
@@ -493,16 +440,16 @@ export default function App() {
 
   useEffect(() => {
     if (isAdminUser && pendingAdminDeepLink) {
-      setActiveTab('admin');
+      setCurrentRoute('/admin');
       setPendingAdminDeepLink(false);
     }
   }, [isAdminUser, pendingAdminDeepLink]);
 
   useEffect(() => {
-    if (activeTab === 'admin' && !isAdminUser) {
-      setActiveTab('home');
+    if (currentRoute === '/admin' && !isAdminUser) {
+      setCurrentRoute('/');
     }
-  }, [activeTab, isAdminUser]);
+  }, [currentRoute, isAdminUser]);
 
   // Load cloud-synced Saved Sparks when signed-in user has profile
   useEffect(() => {
@@ -538,18 +485,18 @@ export default function App() {
   // Log authenticated student visits for admin traffic analytics (exclude admin clicks)
   useEffect(() => {
     if (!firebaseUser) return;
-    if (activeTab === 'admin') return;
+    if (currentRoute === '/admin') return;
     if ((firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
     const visitId = `v_${Date.now()}_${firebaseUser.uid.slice(0, 6)}`;
     setDoc(doc(db, 'siteVisits', visitId), {
       visitId,
       uid: firebaseUser.uid,
-      path: `/${activeTab}`,
+      path: currentRoute,
       visitedAt: serverTimestamp(),
     }).catch(() => {
       // Non-fatal analytics write
     });
-  }, [firebaseUser, activeTab]);
+  }, [firebaseUser, currentRoute]);
 
   useEffect(() => {
     try {
@@ -755,53 +702,95 @@ export default function App() {
     [firebaseUser, isAdminUser, profile]
   );
 
-  const openCoursesCatalog = useCallback(() => {
-    setCourseInitialCourseId(null);
-    setCourseInitialModuleId(null);
-    setCourseInitialSetId(null);
-    setCourseInitialQuizMode(null);
-    setCourseInitialQuestionIndex(null);
-    setCourseInitialViewMode(null);
-    setCourseCatalogResetNonce((n) => n + 1);
-    setActiveTab('courses');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const pushRouteUrl = useCallback((route: PageRoute, hash?: string) => {
+    const cleanHash = hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '';
+    const targetUrl = `${route}${cleanHash}`;
+    if (window.location.pathname + window.location.hash !== targetUrl) {
+      window.history.pushState({}, '', targetUrl);
+    }
   }, []);
 
-  const navigateToTab = useCallback(
-    (tab: NavTab) => {
-      if (tab === 'courses') {
-        openCoursesCatalog();
-        return;
+  const openCoursesCatalog = useCallback(
+    (hash?: string) => {
+      setCourseInitialCourseId(null);
+      setCourseInitialModuleId(null);
+      setCourseInitialSetId(null);
+      setCourseInitialQuizMode(null);
+      setCourseInitialQuestionIndex(null);
+      setCourseInitialViewMode(null);
+      setCourseCatalogResetNonce((n) => n + 1);
+      setCurrentRoute('/courses');
+      pushRouteUrl('/courses', hash);
+      if (hash) {
+        const cleanId = hash.replace(/^#/, '');
+        setTimeout(() => {
+          const el = document.getElementById(cleanId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-      if (tab === 'portal') {
-        setPortalInitialSection('progress');
-      }
-      setActiveTab(tab);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [openCoursesCatalog]
+    [pushRouteUrl]
   );
 
-  const openCourseAt = (
-    courseId: CourseCatalogItem['id'] = 'course01',
-    moduleId: string | null = null,
-    setId: CourseTestSetId | null = null,
-    quizMode: 'practice' | 'exam' | null = null,
-    viewMode: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null = null
-  ) => {
-    const targetCourse = getCourseById(courseId);
-    setCourseInitialCourseId(targetCourse.id);
-    setCourseInitialModuleId(moduleId ?? targetCourse.modules[0].id);
-    setCourseInitialSetId(setId);
-    setCourseInitialQuizMode(quizMode);
-    setCourseInitialQuestionIndex(null);
-    setCourseInitialViewMode(setId ? 'test' : viewMode);
-    if (!setId) {
-      clearActiveTestResume();
-    }
-    setActiveTab('courses');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const navigateToRoute = useCallback(
+    (route: PageRoute, hash?: string) => {
+      if (route === '/courses') {
+        openCoursesCatalog(hash);
+        return;
+      }
+      if (route === '/portal') {
+        setPortalInitialSection('progress');
+      }
+      setCourseInitialCourseId(null);
+      setCurrentRoute(route);
+      pushRouteUrl(route, hash);
+      if (hash) {
+        const cleanId = hash.replace(/^#/, '');
+        setTimeout(() => {
+          const el = document.getElementById(cleanId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [openCoursesCatalog, pushRouteUrl]
+  );
+
+  const openCourseAt = useCallback(
+    (
+      courseId: CourseCatalogItem['id'] = 'course01',
+      moduleId: string | null = null,
+      setId: CourseTestSetId | null = null,
+      quizMode: 'practice' | 'exam' | null = null,
+      viewMode: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null = null
+    ) => {
+      const targetCourse = getCourseById(courseId);
+      setCourseInitialCourseId(targetCourse.id);
+      setCourseInitialModuleId(moduleId ?? targetCourse.modules[0].id);
+      setCourseInitialSetId(setId);
+      setCourseInitialQuizMode(quizMode);
+      setCourseInitialQuestionIndex(null);
+      setCourseInitialViewMode(setId ? 'test' : viewMode);
+      if (!setId) {
+        clearActiveTestResume();
+      }
+      setCurrentRoute('/courses');
+      pushRouteUrl('/courses');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [pushRouteUrl]
+  );
 
   const handleVoteUpcoming = (upcomingId: string) => {
     playTone('click', false);
@@ -816,1124 +805,174 @@ export default function App() {
     });
   };
 
-  const showStudentPortalNav = Boolean(firebaseUser) && !isAdminUser;
+  const openStudentTestimonialEditor = () => {
+    setPortalInitialSection('testimonial');
+    navigateToRoute('/portal');
+  };
 
-  const navLinks: Array<{ id: NavTab; label: string }> = [
-    { id: 'home', label: 'Home' },
-    { id: 'courses', label: 'Courses' },
-    ...(showStudentPortalNav ? [{ id: 'portal' as NavTab, label: 'My Portal' }] : []),
-    { id: 'about', label: 'About' },
-    ...(isAdminUser ? [{ id: 'admin' as NavTab, label: 'Admin' }] : []),
-  ];
-
-  const featuredLiked = Boolean(savedSparksMap[featuredSpark.id]?.liked);
-  const selectedGoalCourse = getCourseById(selectedGoalCourseId);
-  const aiStudioCourse = getCourseById('course04');
-
-  const filteredCatalog = useMemo(() => {
-    if (catalogFilter === 'bestsellers') return COURSES_CATALOG.filter((c) => c.isBestSeller);
-    if (catalogFilter === 'office-data')
-      return COURSES_CATALOG.filter(
-        (c) => c.interestCategory === 'office' || c.interestCategory === 'excel'
-      );
-    if (catalogFilter === 'security')
-      return COURSES_CATALOG.filter((c) => c.interestCategory === 'cybersecurity');
-    if (catalogFilter === 'web-computers')
-      return COURSES_CATALOG.filter(
-        (c) => c.interestCategory === 'web' || c.interestCategory === 'computers'
-      );
-    if (catalogFilter === 'ai') return COURSES_CATALOG.filter((c) => c.interestCategory === 'ai');
-    return COURSES_CATALOG;
-  }, [catalogFilter]);
+  const featuredSparkSaved = featuredSpark;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#050807] dark:text-slate-100 pb-20 md:pb-0">
-      {/* Bold Top Announcement Strip */}
-      {appConfig.announcement && (
-        <div className="border-b border-emerald-500/25 bg-emerald-500/12 dark:bg-emerald-950/50 px-4 py-2 text-center text-xs font-semibold text-emerald-950 dark:text-emerald-200">
-          {appConfig.announcement}
-        </div>
-      )}
+    <div className="min-h-screen flex flex-col bg-[#FCFBF7] dark:bg-[#050807] text-[var(--dark-text-color)] transition-colors overflow-x-clip">
+      <SiteHeader
+        currentRoute={currentRoute}
+        announcement={appConfig.announcement}
+        isSignedIn={Boolean(firebaseUser)}
+        isAdmin={isAdminUser}
+        username={profile?.username}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((prev) => !prev)}
+        onNavigate={navigateToRoute}
+        onOpenSparks={() => {
+          setIsLockedSingleSpark(false);
+          setFocusedSparkId(null);
+          setSparkModalOpen(true);
+        }}
+        onOpenSearch={() => setCmdKOpen(true)}
+        onOpenAuth={() => openAuthModal('signin')}
+      />
 
-      {/* Clean 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-4 md:gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('home')}
-            className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
-          >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 28 28"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect
-                x="2"
-                y="2"
-                width="24"
-                height="24"
-                rx="6"
-                className="fill-emerald-500/20 stroke-emerald-500"
-                strokeWidth="2"
-              />
-              <path
-                d="M9 18.5V9.5M14 18.5V12.5M19 18.5V9.5L14 13.5"
-                className="stroke-emerald-500"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="text-base sm:text-lg font-extrabold font-display tracking-tight whitespace-nowrap shrink-0">
-              Intech Digital Academy
-            </span>
-          </button>
-
-          {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-semibold"
-          >
-            {navLinks.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigateToTab(item.id)}
-                  className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 ${
-                    active
-                      ? 'border-emerald-500 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                setIsLockedSingleSpark(false);
-                setFocusedSparkId(null);
-                setSparkModalOpen(true);
-              }}
-              className="py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-            >
-              Daily Sparks
-            </button>
-          </nav>
-
-          {/* Zone 3: Compact Utility + Primary Sign-In Action */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setCmdKOpen(true)}
-              aria-label="Search modules and tips"
-              className="min-h-10 min-w-10 px-2.5 sm:px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-500/60 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              <Search className="w-4 h-4" />
-              <span className="hidden lg:inline font-mono">Search</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="min-h-10 min-w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] flex items-center justify-center hover:border-emerald-500/60 transition-colors shrink-0"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openAuthModal('signin')}
-              className="min-h-10 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              <UserIcon className="w-4 h-4" />
-              <span>{profile ? `@${profile.username}` : firebaseUser ? 'Account' : 'Sign In'}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 md:py-10">
-        {activeTab === 'home' && (
-          <div className="space-y-12 sm:space-y-14">
-            {/* 1. Bold Light-First Hero + Interactive Start-Anywhere Track Picker */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <div className="lg:col-span-7 rounded-2xl border-2 border-slate-900/10 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 sm:p-8 md:p-10 flex flex-col justify-between gap-6 shadow-sm">
-                <div className="space-y-4">
-                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    {COURSES_CATALOG.length} Courses · {TOTAL_ACADEMY_QUESTIONS.toLocaleString()} Practice Questions ·{' '}
-                    {appConfig.activeLearnersBaseline.toLocaleString()}+ Learners
-                  </p>
-
-                  <h1 className="text-2xl sm:text-3xl lg:text-[2.55rem] font-extrabold font-display tracking-tight text-slate-950 dark:text-white leading-[1.08]">
-                    Practical computer, web, and AI skills that get you hired.
-                  </h1>
-
-                  <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                    Pick whichever subject fits your goals right now —{' '}
-                    <strong className="text-slate-950 dark:text-white">Excel Mastery</strong>,{' '}
-                    <strong className="text-slate-950 dark:text-white">Cybersecurity (Security-101)</strong>,{' '}
-                    <strong className="text-slate-950 dark:text-white">MS-Office Suite</strong>,{' '}
-                    <strong className="text-slate-950 dark:text-white">Computers</strong>,{' '}
-                    <strong className="text-slate-950 dark:text-white">Web Coding</strong>, or{' '}
-                    <strong className="text-slate-950 dark:text-white">Google AI Studio</strong>. You can start with any course, and new classes are on the way.
-                  </p>
-                </div>
-
-                {/* Interactive Interest Picker */}
-                <div className="space-y-2.5">
-                  <p className="text-xs font-extrabold text-slate-600 dark:text-slate-400">
-                    Step 1 · Choose what you want to learn first:
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {[
-                      { id: 'course06' as const, label: 'Excel & Data', icon: Table2 },
-                      { id: 'course07' as const, label: 'Cybersecurity', icon: ShieldCheck },
-                      { id: 'course05' as const, label: 'MS-Office Suite', icon: ClipboardCheck },
-                      { id: 'course01' as const, label: 'Computers (16 Steps)', icon: Laptop },
-                      { id: 'course02' as const, label: 'HTML & CSS Studio', icon: Code2 },
-                      { id: 'course04' as const, label: 'AI Studio & Video', icon: Sparkles },
-                    ].map((opt) => {
-                      const Icon = opt.icon;
-                      const picked = selectedGoalCourseId === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            playTone('click', false);
-                            setSelectedGoalCourseId(opt.id);
-                          }}
-                          className={`min-h-11 px-3 py-2.5 rounded-xl border-2 text-left text-xs font-extrabold transition-all flex items-center gap-2 ${
-                            picked
-                              ? 'border-emerald-600 bg-emerald-500 text-slate-950 shadow-sm -translate-y-0.5'
-                              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] text-slate-800 dark:text-slate-200 hover:border-emerald-500/70'
-                          }`}
-                        >
-                          <Icon className={`w-4 h-4 shrink-0 ${picked ? 'text-slate-950' : 'text-emerald-600 dark:text-emerald-400'}`} />
-                          <span className="truncate">{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
-                  {firebaseUser ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null)
-                      }
-                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-slate-950 dark:bg-emerald-500 text-white dark:text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-600 dark:hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-                    >
-                      <span>Start {selectedGoalCourse.shortTitle}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('signup')}
-                      className="w-full sm:w-auto min-h-12 px-6 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm sm:text-base hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-                    >
-                      <span>Join Free Cohort</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openCourseAt(
-                        selectedGoalCourse.id,
-                        selectedGoalCourse.modules[0].id,
-                        'setA',
-                        'practice'
-                      )
-                    }
-                    className="w-full sm:w-auto min-h-12 px-5 py-3.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] text-sm sm:text-base font-bold hover:border-emerald-500 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
-                  >
-                    <ClipboardCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Try Practice Questions</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Dynamic Interactive Selected Track Card */}
-              <div className="lg:col-span-5 rounded-2xl border-2 border-slate-900/15 dark:border-slate-800 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
-                <div className="relative h-48 sm:h-52 bg-slate-950">
-                  <img
-                    src={heroWorkspaceImg}
-                    alt="Intech Digital Academy practical learning workspace"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover opacity-85"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-                  <div className="absolute bottom-4 left-5 right-5 text-white space-y-1">
-                    <p className="text-xs font-extrabold text-emerald-400">
-                      {selectedGoalCourse.code}
-                      {selectedGoalCourse.isOpenSource ? ' · Open Source' : ''}
-                    </p>
-                    <p className="text-lg sm:text-xl font-extrabold font-display leading-snug">
-                      {selectedGoalCourse.shortTitle}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-5 sm:p-6 space-y-4 flex-1 flex flex-col justify-between bg-slate-50/70 dark:bg-[#080D0B]">
-                  <div className="space-y-2">
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {selectedGoalCourse.audienceNote}
-                    </p>
-                    <p className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                      {selectedGoalCourse.totalModules} Module{selectedGoalCourse.totalModules > 1 ? 's' : ''} ·{' '}
-                      {selectedGoalCourse.totalQuestions} Practice &amp; Exam Questions
-                      {selectedGoalCourse.openSourceLicense ? ` · ${selectedGoalCourse.openSourceLicense}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null)
-                      }
-                      className="min-h-11 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <BookOpen className="w-4 h-4" />
-                      <span>Open Class Guide</span>
-                    </button>
-
-                    {selectedGoalCourse.id === 'course06' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt('course06', selectedGoalCourse.modules[0].id, null, null, 'excel')
-                        }
-                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                      >
-                        <Table2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                        <span>Live Formula Lab</span>
-                      </button>
-                    ) : selectedGoalCourse.id === 'course07' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt('course07', selectedGoalCourse.modules[0].id, null, null, 'cyber')
-                        }
-                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                        <span>Cyber Defense Lab</span>
-                      </button>
-                    ) : selectedGoalCourse.id === 'course01' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt('course01', selectedGoalCourse.modules[0].id, null, null, 'computers')
-                        }
-                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                      >
-                        <Laptop className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                        <span>16-Step Basics Lab</span>
-                      </button>
-                    ) : selectedGoalCourse.id === 'course02' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt('course02', selectedGoalCourse.modules[0].id, null, null, 'rwd')
-                        }
-                        className="min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                      >
-                        <Code2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                        <span>20 RWD Challenges</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, 'setA', 'practice')
-                        }
-                        className="min-h-11 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] font-extrabold text-xs sm:text-sm hover:border-emerald-500 transition-colors"
-                      >
-                        Practice Set A
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 2. Best Selling Courses Showcase (MS-Office + Excel Mastery + Cybersecurity) */}
-            <section className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                    <Flame className="w-4 h-4 text-amber-500" />
-                    <span>Best Selling Courses</span>
-                  </p>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight">
-                    Most Popular Courses
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Featuring Windows &amp; MS-Office alongside our MIT Excel Mastery and CC0 Cybersecurity courses.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {BEST_SELLING_COURSES.map((course) => (
-                  <article
-                    key={course.id}
-                    className="rounded-2xl border-2 border-emerald-600/35 dark:border-emerald-500/40 bg-white dark:bg-[#0B110F] p-6 flex flex-col justify-between gap-5 shadow-sm hover:-translate-y-0.5 hover:border-emerald-500 transition-all"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                          {course.code}
-                          {course.openSourceLicense ? ` · ${course.openSourceLicense}` : ''}
-                        </span>
-                        <span className="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                          {course.totalModules} Mods · {course.totalQuestions} Qs
-                        </span>
-                      </div>
-
-                      <h3 className="text-lg font-extrabold font-display text-slate-950 dark:text-white leading-snug">
-                        {course.shortTitle}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {course.audienceNote}
-                      </p>
-
-                      {course.openSourceRepo && (
-                        <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 truncate">
-                          Open Source: {course.openSourceRepo}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
-                          className="min-h-11 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors"
-                        >
-                          {firebaseUser ? 'Study Track' : 'Preview Track'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
-                          }
-                          className="min-h-11 px-3 py-2 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-extrabold hover:border-emerald-500 transition-colors"
-                        >
-                          Practice (400 Qs)
-                        </button>
-                      </div>
-
-                      {course.id === 'course06' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course06', course.modules[0].id, null, null, 'excel')
-                          }
-                          className="w-full min-h-11 px-3 py-2 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                        >
-                          <Table2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                          <span>Launch Interactive Formula Lab</span>
-                        </button>
-                      )}
-
-                      {course.id === 'course07' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course07', course.modules[0].id, null, null, 'cyber')
-                          }
-                          className="w-full min-h-11 px-3 py-2 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-extrabold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
-                        >
-                          <ShieldCheck className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                          <span>Launch Cyber Defense Lab</span>
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {/* 3. All 7 Courses Catalog + Interactive Filter */}
-            <section className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    All {COURSES_CATALOG.length} Courses
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Computers is now its own course. Choose any subject below to get started.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter courses by interest">
-                  {[
-                    { id: 'all' as const, label: `All (${COURSES_CATALOG.length})` },
-                    { id: 'bestsellers' as const, label: 'Best Sellers (3)' },
-                    { id: 'office-data' as const, label: 'Office & Excel' },
-                    { id: 'security' as const, label: 'Cybersecurity' },
-                    { id: 'web-computers' as const, label: 'Computers & Web' },
-                    { id: 'ai' as const, label: 'AI Studio' },
-                  ].map((tab) => {
-                    const active = catalogFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setCatalogFilter(tab.id)}
-                        className={`min-h-9 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-colors ${
-                          active
-                            ? 'border-emerald-500 bg-emerald-500 text-slate-950'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-700 dark:text-slate-300 hover:border-emerald-500/60'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {filteredCatalog.map((course) => (
-                  <article
-                    key={course.id}
-                    className={`rounded-2xl border-2 p-5 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 ${
-                      course.isBestSeller
-                        ? 'border-emerald-500/60 bg-white dark:bg-[#0B110F] shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] hover:border-emerald-500/60'
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                          {course.code}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                          {course.totalModules} Mod{course.totalModules > 1 ? 's' : ''} · {course.totalQuestions} Qs
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-extrabold font-display text-slate-950 dark:text-white leading-snug">
-                        {course.shortTitle}
-                      </h3>
-
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
-                        {course.audienceNote}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openCourseAt(course.id, course.modules[0].id, null, null)}
-                          className="min-h-10 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors"
-                        >
-                          {firebaseUser ? 'Study' : 'Preview'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt(course.id, course.modules[0].id, 'setA', 'practice')
-                          }
-                          className="min-h-10 px-3 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-extrabold hover:border-emerald-500 transition-colors"
-                        >
-                          Practice
-                        </button>
-                      </div>
-                      {course.id === 'course01' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course01', course.modules[0].id, null, null, 'computers')
-                          }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
-                        >
-                          16 Interactive Computer Steps
-                        </button>
-                      )}
-                      {course.id === 'course02' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course02', course.modules[0].id, null, null, 'rwd')
-                          }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
-                        >
-                          20 Interactive RWD Challenges
-                        </button>
-                      )}
-                      {course.id === 'course06' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course06', course.modules[0].id, null, null, 'excel')
-                          }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
-                        >
-                          Live Excel Formula Lab
-                        </button>
-                      )}
-                      {course.id === 'course07' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openCourseAt('course07', course.modules[0].id, null, null, 'cyber')
-                          }
-                          className="w-full min-h-10 px-3 py-2 rounded-xl border-2 border-emerald-500/45 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs hover:bg-emerald-500/20 transition-colors"
-                        >
-                          6 Cyber Defense Missions
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {/* 5. More Courses Coming Soon (Interactive Roadmap Voter) */}
-            <section className="rounded-2xl border-2 border-dashed border-emerald-500/45 bg-white dark:bg-[#0B110F] p-6 sm:p-8 space-y-5 shadow-sm">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="space-y-1 max-w-2xl">
-                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                    <Rocket className="w-4 h-4" />
-                    <span>More Courses Coming Soon</span>
-                  </p>
-                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    Our catalog is growing — vote on which course we release next
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    New courses are on the way so you can keep building practical career skills.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {UPCOMING_COURSES.map((item) => {
-                  const voted = Boolean(upcomingVotes[item.id]);
-                  const votesCount = item.baseVotes + (voted ? 1 : 0);
-                  return (
-                    <article
-                      key={item.id}
-                      className="rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#080D0B] p-5 flex flex-col justify-between gap-4"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                          <span className="text-emerald-700 dark:text-emerald-400">
-                            {item.trackLabel}
-                          </span>
-                          <span className="font-mono text-slate-500 dark:text-slate-400">
-                            {item.etaLabel}
-                          </span>
-                        </div>
-                        <h3 className="text-base font-extrabold font-display text-slate-950 dark:text-white">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        aria-pressed={voted}
-                        onClick={() => handleVoteUpcoming(item.id)}
-                        className={`w-full min-h-10 px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors flex items-center justify-between ${
-                          voted
-                            ? 'border-emerald-500 bg-emerald-500 text-slate-950'
-                            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] hover:border-emerald-500'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <ThumbsUp className={`w-3.5 h-3.5 ${voted ? 'fill-current' : ''}`} />
-                          <span>{voted ? 'Voted!' : 'Vote Next'}</span>
-                        </span>
-                        <span className="font-mono tabular-nums">{votesCount}</span>
-                      </button>
-                    </article>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 5. Compact AI Studio Spotlight & Daily Spark / Community */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              <article className="lg:col-span-6 rounded-2xl border-2 border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] overflow-hidden flex flex-col justify-between shadow-sm">
-                <div className="relative h-48 sm:h-52 bg-gradient-to-br from-slate-900 via-emerald-950/60 to-slate-950">
-                  <img
-                    src={aiCreatorWorkspaceImg}
-                    alt="Google AI Studio, websites, and video creation workspace"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                  <p className="absolute bottom-4 left-5 right-5 text-xs font-semibold text-emerald-400">
-                    Featured Track · Course 04
-                  </p>
-                </div>
-
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1.5">
-                    <h2 className="text-lg sm:text-xl font-extrabold font-display">
-                      AI Studio, Websites &amp; Video Creation
-                    </h2>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                      Build real workflows in Google AI Studio, ship responsive websites faster, and edit clean product videos.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openCourseAt('course04', aiStudioCourse.modules[0].id, null, null)
-                      }
-                      className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors flex items-center gap-2"
-                    >
-                      <span>{firebaseUser ? 'Study Course 04' : 'Explore Course 04'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openCourseAt('course04', aiStudioCourse.modules[0].id, 'setA', 'practice')
-                      }
-                      className="min-h-11 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs sm:text-sm font-extrabold hover:border-emerald-500 transition-colors"
-                    >
-                      Practice Qs
-                    </button>
-                  </div>
-                </div>
-              </article>
-
-              <div className="lg:col-span-6 flex flex-col justify-between gap-4">
-                <article className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 space-y-4 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        Daily Spark · {featuredSpark.topic}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSparkSave(featuredSpark)}
-                        aria-pressed={Boolean(savedSparksMap[featuredSpark.id]?.saved)}
-                        className="text-xs font-semibold text-slate-500 hover:text-emerald-500 inline-flex items-center gap-1"
-                      >
-                        <Bookmark
-                          className={`w-3.5 h-3.5 ${
-                            savedSparksMap[featuredSpark.id]?.saved
-                              ? 'fill-current text-emerald-500'
-                              : ''
-                          }`}
-                        />
-                        <span>{savedSparksMap[featuredSpark.id]?.saved ? 'Saved' : 'Save'}</span>
-                      </button>
-                    </div>
-
-                    <h2 className="text-lg font-extrabold font-display leading-snug">
-                      {featuredSpark.tipText}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
-                      {featuredSpark.commentary}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSparkLike(featuredSpark)}
-                      aria-pressed={featuredLiked}
-                      className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 ${
-                        featuredLiked
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] hover:border-emerald-500/60'
-                      }`}
-                    >
-                      <ThumbsUp className={`w-3.5 h-3.5 ${featuredLiked ? 'fill-current' : ''}`} />
-                      <span>{featuredLiked ? 'Upvoted' : 'Upvote'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsLockedSingleSpark(false);
-                        setFocusedSparkId(null);
-                        setSparkModalOpen(true);
-                      }}
-                      className="min-h-10 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
-                    >
-                      All Sparks
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShareStudioSpark(featuredSpark)}
-                      className="min-h-10 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold hover:border-emerald-500/60 transition-colors flex items-center gap-1.5"
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                      <span>Share</span>
-                    </button>
-                  </div>
-                </article>
-
-                <article className="rounded-2xl border border-emerald-500/40 bg-emerald-500/8 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1 max-w-sm">
-                    <h2 className="text-base sm:text-lg font-extrabold font-display">
-                      {appConfig.cohortBannerTitle}
-                    </h2>
-                    <p className="text-xs text-slate-700 dark:text-slate-300">
-                      {appConfig.cohortBannerSubtitle}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <a
-                      href={appConfig.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-11 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm hover:bg-emerald-400 transition-colors inline-flex items-center gap-2 shrink-0"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>Join WhatsApp</span>
-                    </a>
-                  </div>
-                </article>
-              </div>
-            </section>
-
-            {/* 4. Student Stories & Testimonials (Written by Students, Linked to Verified Biodata & Passport Photo) */}
-            <section className="space-y-5">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-xl sm:text-2xl font-extrabold font-display tracking-tight">
-                    Student Stories &amp; Testimonials
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                    Written directly by our students from their own accounts, featuring their official profile name and portrait.
-                  </p>
-                </div>
-
-                {firebaseUser && !isAdminUser ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPortalInitialSection('testimonial');
-                      setActiveTab('portal');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0"
-                  >
-                    <MessageSquareQuote className="w-3.5 h-3.5" />
-                    <span>Write Your Testimonial</span>
-                  </button>
-                ) : !firebaseUser ? (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('signin')}
-                    className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5 shrink-0"
-                  >
-                    <MessageSquareQuote className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Sign In to Write Yours</span>
-                  </button>
-                ) : null}
-              </div>
-
-              {publishedTestimonials.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1 max-w-xl">
-                    <p className="text-sm font-extrabold font-display">
-                      Be the first student to share your experience
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Sign in to your student account and open My Portal to write a testimonial that showcases your verified name, passport face, and course progress.
-                    </p>
-                  </div>
-                  {firebaseUser && !isAdminUser ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPortalInitialSection('testimonial');
-                        setActiveTab('portal');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400"
-                    >
-                      Open Testimonial Editor
-                    </button>
-                  ) : !firebaseUser ? (
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('signin')}
-                      className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400"
-                    >
-                      Sign In
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {publishedTestimonials.slice(0, 9).map((t) => {
-                    const initials =
-                      t.studentName
-                        .split(/\s+/)
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((p) => p[0]?.toUpperCase() ?? '')
-                        .join('') || 'S';
-
-                    return (
-                      <article
-                        key={t.uid}
-                        className="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0B110F] p-5 flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-emerald-500/15 overflow-hidden shrink-0 flex items-center justify-center">
-                              {t.passportPhotoUrl ? (
-                                <img
-                                  src={t.passportPhotoUrl}
-                                  alt={`${t.studentName} portrait`}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <span className="text-sm font-extrabold font-display text-emerald-600 dark:text-emerald-400">
-                                  {initials}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="min-w-0">
-                              <h3 className="text-sm font-extrabold font-display truncate">
-                                {t.studentName}
-                              </h3>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                {t.courseLabel}
-                                {t.studyDuration ? ` · ${t.studyDuration}` : ''}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-0.5">
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <Star
-                                key={s}
-                                className={`w-3.5 h-3.5 ${
-                                  s <= t.rating
-                                    ? 'fill-amber-400 text-amber-400'
-                                    : 'text-slate-300 dark:text-slate-700'
-                                }`}
-                              />
-                            ))}
-                          </div>
-
-                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                            &ldquo;{t.quote}&rdquo;
-                          </p>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            {/* Graphic "Why Learn With Us" Showcase */}
-            <WhyLearnSection />
-          </div>
-        )}
-
-        {activeTab === 'courses' && (
-          <CourseWorkspaceView
-            onAwardXp={(xp) => handleAwardXp(xp)}
-            totalXp={totalXp}
+      <main className="flex-1 w-full">
+        {currentRoute === '/' && (
+          <HomePageView
+            appConfig={appConfig}
+            featuredSpark={featuredSparkSaved}
+            savedSparksMap={savedSparksMap}
+            publishedTestimonials={publishedTestimonials}
             isSignedIn={Boolean(firebaseUser)}
-            studentUid={firebaseUser?.uid ?? null}
-            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
-            initialCourseId={courseInitialCourseId}
-            initialModuleId={courseInitialModuleId}
-            initialSetId={courseInitialSetId}
-            initialQuizMode={courseInitialQuizMode}
-            initialQuestionIndex={courseInitialQuestionIndex}
-            initialViewMode={courseInitialViewMode}
-            catalogResetNonce={courseCatalogResetNonce}
-            onBackToCatalog={openCoursesCatalog}
-            onStudyModuleChange={handleCourseStudyModuleChange}
-            onTestSubmitted={handleCourseTestSubmitted}
+            isAdmin={isAdminUser}
+            upcomingVotes={upcomingVotes}
+            onNavigate={navigateToRoute}
+            onOpenCourseAt={openCourseAt}
+            onToggleSparkSave={handleToggleSparkSave}
+            onToggleSparkLike={handleToggleSparkLike}
+            onOpenAllSparks={() => {
+              setIsLockedSingleSpark(false);
+              setFocusedSparkId(null);
+              setSparkModalOpen(true);
+            }}
+            onShareSpark={(spark) => setShareStudioSpark(spark)}
+            onOpenAuth={openAuthModal}
+            onOpenStudentTestimonialEditor={openStudentTestimonialEditor}
+            onVoteUpcoming={handleVoteUpcoming}
           />
         )}
 
-        {activeTab === 'about' && (
-          <AboutView
+        {currentRoute === '/courses' &&
+          (courseInitialCourseId ? (
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-6 sm:py-10 lg:py-12">
+              <CourseWorkspaceView
+                onAwardXp={handleAwardXp}
+                totalXp={totalXp}
+                isSignedIn={Boolean(firebaseUser)}
+                studentUid={firebaseUser?.uid ?? null}
+                onOpenAuth={openAuthModal}
+                initialCourseId={courseInitialCourseId}
+                initialModuleId={courseInitialModuleId}
+                initialSetId={courseInitialSetId}
+                initialQuizMode={courseInitialQuizMode}
+                initialQuestionIndex={courseInitialQuestionIndex}
+                initialViewMode={courseInitialViewMode}
+                catalogResetNonce={courseCatalogResetNonce}
+                onBackToCatalog={() => openCoursesCatalog()}
+                onStudyModuleChange={handleCourseStudyModuleChange}
+                onTestSubmitted={handleCourseTestSubmitted}
+              />
+            </div>
+          ) : (
+            <CoursesCatalogPage
+              isSignedIn={Boolean(firebaseUser)}
+              onNavigate={navigateToRoute}
+              onOpenCourseAt={openCourseAt}
+            />
+          ))}
+
+        {currentRoute === '/about-us' && (
+          <AboutUsPage
             whatsappUrl={appConfig.whatsappUrl}
             isSignedIn={Boolean(firebaseUser)}
-            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
-            onNavigate={navigateToTab}
+            onNavigate={navigateToRoute}
+            onOpenAuth={openAuthModal}
           />
         )}
 
-        {activeTab === 'portal' && (
-          <StudentPortalView
-            studentUid={firebaseUser?.uid ?? null}
-            firebaseUser={firebaseUser}
-            profile={profile}
-            totalXp={totalXp}
-            promoFlyers={publishedFlyers}
-            initialSection={portalInitialSection}
-            onAwardXp={(xp) => handleAwardXp(xp)}
-            onOpenAuth={(mode) => openAuthModal(mode ?? 'signin')}
-            onOpenModule={openCourseAt}
+        {currentRoute === '/admission' && (
+          <AdmissionPage onNavigate={navigateToRoute} />
+        )}
+
+        {currentRoute === '/contact-us' && (
+          <ContactUsPage
+            whatsappUrl={appConfig.whatsappUrl}
+            onNavigate={navigateToRoute}
           />
         )}
 
-        {activeTab === 'admin' && isAdminUser && (
-          <AdminPortalView
-            config={appConfig}
-            isAdmin={isAdminUser}
-            adminEmail={firebaseUser?.email ?? null}
-            adminUid={firebaseUser?.uid ?? null}
-            onConfigSaved={setAppConfig}
+        {currentRoute === '/faqs' && <FaqsPage onNavigate={navigateToRoute} />}
+
+        {currentRoute === '/blog' && (
+          <BlogPage
+            sparks={sparks}
+            savedSparksMap={savedSparksMap}
+            isGeneratingSparks={isGeneratingSparks}
+            sparkGenError={sparkGenError}
+            onGenerateFreshSparks={handleGenerateFreshSparks}
+            onToggleSparkSave={handleToggleSparkSave}
+            onToggleSparkLike={handleToggleSparkLike}
+            onShareSpark={(spark) => setShareStudioSpark(spark)}
+            onOpenAllSparks={() => {
+              setIsLockedSingleSpark(false);
+              setFocusedSparkId(null);
+              setSparkModalOpen(true);
+            }}
+            onOpenCourse={(courseId) =>
+              openCourseAt(courseId, getCourseById(courseId).modules[0].id, null, null)
+            }
+            onNavigate={navigateToRoute}
           />
+        )}
+
+        {currentRoute === '/portal' && (
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-6 sm:py-10 lg:py-12">
+            <StudentPortalView
+              studentUid={firebaseUser?.uid ?? null}
+              firebaseUser={firebaseUser}
+              profile={profile}
+              totalXp={totalXp}
+              promoFlyers={publishedFlyers}
+              initialSection={portalInitialSection}
+              onAwardXp={handleAwardXp}
+              onOpenAuth={openAuthModal}
+              onOpenModule={(courseId, moduleId, setId, quizMode) =>
+                openCourseAt(courseId, moduleId, setId ?? null, quizMode ?? null)
+              }
+            />
+          </div>
+        )}
+
+        {currentRoute === '/admin' && isAdminUser && (
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 py-6 sm:py-10 lg:py-12">
+            <AdminPortalView
+              config={appConfig}
+              isAdmin={isAdminUser}
+              adminEmail={firebaseUser?.email ?? null}
+              adminUid={firebaseUser?.uid ?? null}
+              onConfigSaved={setAppConfig}
+            />
+          </div>
         )}
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>
-            Intech Digital Academy · Career Tech, Web &amp; AI Training (Lagos · Worldwide)
-          </span>
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={() => setActiveTab('about')} className="hover:text-emerald-500">
-              About
-            </button>
-            <a
-              href={appConfig.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-500"
-            >
-              WhatsApp Community
-            </a>
-            {isAdminUser && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('admin')}
-                className="hover:text-emerald-500 inline-flex items-center gap-1"
-              >
-                <Shield className="w-3 h-3" />
-                Admin
-              </button>
-            )}
-          </div>
-        </div>
-      </footer>
-
-      {/* Bold Thumb-Friendly Mobile Bottom Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 h-15 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#050807]/95 backdrop-blur-md grid ${
-          isAdminUser || showStudentPortalNav ? 'grid-cols-5' : 'grid-cols-4'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('home')}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-            activeTab === 'home' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Home className="w-5 h-5" />
-          <span>Home</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openCoursesCatalog()}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-            activeTab === 'courses' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <GraduationCap className="w-5 h-5" />
-          <span>Courses</span>
-        </button>
-
-        {showStudentPortalNav && (
-          <button
-            type="button"
-            onClick={() => {
-              setPortalInitialSection('progress');
-              setActiveTab('portal');
-            }}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-              activeTab === 'portal' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <LayoutDashboard className="w-5 h-5" />
-            <span>Portal</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={() => {
-            setIsLockedSingleSpark(false);
-            setFocusedSparkId(null);
-            setSparkModalOpen(true);
-          }}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-            sparkModalOpen ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Sparkles className="w-5 h-5 text-emerald-500" />
-          <span>Sparks</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('about')}
-          className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-            activeTab === 'about' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          <Info className="w-5 h-5" />
-          <span>About</span>
-        </button>
-
-        {isAdminUser && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('admin')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-              activeTab === 'admin' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <Shield className="w-5 h-5" />
-            <span>Admin</span>
-          </button>
-        )}
-      </nav>
+      <SiteFooter
+        whatsappUrl={appConfig.whatsappUrl}
+        isSignedIn={Boolean(firebaseUser)}
+        isAdmin={isAdminUser}
+        onNavigate={navigateToRoute}
+        onOpenSparks={() => {
+          setIsLockedSingleSpark(false);
+          setFocusedSparkId(null);
+          setSparkModalOpen(true);
+        }}
+      />
 
       {/* Modals */}
       {sparkModalOpen && (
@@ -1946,20 +985,24 @@ export default function App() {
           onToggleSave={handleToggleSparkSave}
           onToggleLike={handleToggleSparkLike}
           onSaveNote={handleSaveSparkNote}
-          onOpenShareStudio={(s) => setShareStudioSpark(s)}
+          onOpenShareStudio={(spark) => setShareStudioSpark(spark)}
           onGenerateFreshSparks={handleGenerateFreshSparks}
           isGenerating={isGeneratingSparks}
           generationError={sparkGenError}
           whatsappUrl={appConfig.whatsappUrl}
           onActionOpenCourse={() => {
             setSparkModalOpen(false);
-            openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, null, null);
+            openCourseAt('course06', getCourseById('course06').modules[0].id, null, null);
           }}
           onActionPracticeTest={() => {
             setSparkModalOpen(false);
-            openCourseAt(selectedGoalCourse.id, selectedGoalCourse.modules[0].id, 'setA', 'practice');
+            openCourseAt('course06', getCourseById('course06').modules[0].id, 'setA', 'practice');
           }}
-          onClose={() => setSparkModalOpen(false)}
+          onClose={() => {
+            setSparkModalOpen(false);
+            setIsLockedSingleSpark(false);
+            setFocusedSparkId(null);
+          }}
         />
       )}
 
@@ -1973,13 +1016,18 @@ export default function App() {
       {cmdKOpen && (
         <CommandPaletteModal
           sparks={sparks}
-          onNavigate={navigateToTab}
-          onSelectCourseModule={(courseId, moduleId, setId) => {
-            openCourseAt(courseId, moduleId ?? null, setId ?? null, setId ? 'practice' : null);
-          }}
-          onSelectSpark={(s) => {
-            setFocusedSparkId(s.id);
-            setIsLockedSingleSpark(true);
+          onNavigate={navigateToRoute}
+          onSelectCourseModule={(courseId, moduleId, setId) =>
+            openCourseAt(
+              courseId,
+              moduleId ?? getCourseById(courseId).modules[0].id,
+              setId ?? null,
+              setId ? 'practice' : null
+            )
+          }
+          onSelectSpark={(spark) => {
+            setFocusedSparkId(spark.id);
+            setIsLockedSingleSpark(false);
             setSparkModalOpen(true);
           }}
           onClose={() => setCmdKOpen(false)}
@@ -1992,25 +1040,18 @@ export default function App() {
           profile={profile}
           isAdmin={isAdminUser}
           initialMode={authInitialMode}
+          savedSparks={savedSparksList}
+          localXp={totalXp}
+          onProfileUpdated={(saved) => setProfile(saved)}
           onOpenAdmin={() => {
             setAuthModalOpen(false);
-            setActiveTab('admin');
+            navigateToRoute('/admin');
           }}
           onOpenStudentPortal={() => {
             setAuthModalOpen(false);
-            setPortalInitialSection('progress');
-            setActiveTab('portal');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            navigateToRoute('/portal');
           }}
           onAuthRefresh={refreshAuthUser}
-          savedSparks={savedSparksList}
-          localXp={totalXp}
-          onProfileUpdated={(nextProfile) => {
-            setProfile(nextProfile);
-            if (firebaseUser && !isAdminUser) {
-              void syncStudentActivity(firebaseUser, nextProfile, nextProfile.trackScope);
-            }
-          }}
           onClose={() => setAuthModalOpen(false)}
         />
       )}

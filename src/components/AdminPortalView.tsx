@@ -53,6 +53,7 @@ import {
 } from 'firebase/firestore';
 import {
   ADMIN_EMAIL,
+  auth,
   db,
   handleFirestoreError,
   OperationType,
@@ -122,7 +123,22 @@ type AdminSectionTab =
   | 'testimonials'
   | 'videos'
   | 'flyers'
+  | 'inquiries'
   | 'traffic';
+
+interface InquiryRow {
+  id: string;
+  referenceId: string;
+  type: 'admission' | 'contact';
+  fullName: string;
+  email: string;
+  phone: string;
+  campus: string;
+  course: string;
+  schedule: string;
+  message: string;
+  createdAt: string;
+}
 type StudentFilter = 'all' | 'new7d' | 'active7d' | 'tested';
 
 interface MergedStudentRow {
@@ -388,6 +404,10 @@ export function AdminPortalView({
   const flyerCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const autoSeedAttemptedRef = useRef(false);
 
+  const [inquiriesList, setInquiriesList] = useState<InquiryRow[]>([]);
+  const [inquiriesLoading, setInquiriesLoading] = useState(false);
+  const [inquiriesError, setInquiriesError] = useState('');
+
   useEffect(() => {
     setAnnouncement(config.announcement);
     setWhatsappUrl(config.whatsappUrl);
@@ -395,6 +415,39 @@ export function AdminPortalView({
     setCohortBannerSubtitle(config.cohortBannerSubtitle);
     setActiveLearnersBaseline(config.activeLearnersBaseline);
   }, [config]);
+
+  const loadInquiries = async () => {
+    const user = auth.currentUser;
+    if (!user || !isAuthorizedAdmin) return;
+    setInquiriesLoading(true);
+    setInquiriesError('');
+    try {
+      const idToken = await user.getIdToken();
+      const resp = await fetch('/api/inquiries', {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      if (!resp.ok) {
+        const errBody = (await resp.json().catch(() => ({}))) as { error?: string };
+        setInquiriesError(errBody.error || 'Could not load inquiry submissions.');
+        return;
+      }
+      const data = (await resp.json()) as { inquiries?: InquiryRow[] };
+      setInquiriesList(Array.isArray(data.inquiries) ? data.inquiries : []);
+    } catch {
+      setInquiriesError('Network error loading admission and contact inquiries.');
+    } finally {
+      setInquiriesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthorizedAdmin) {
+      void loadInquiries();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthorizedAdmin]);
 
   useEffect(() => {
     if (!isAuthorizedAdmin) return;
@@ -1897,6 +1950,11 @@ export function AdminPortalView({
             label: `Promotions & Flyers (${promoFlyers.length})`,
             icon: Megaphone,
           },
+          {
+            id: 'inquiries',
+            label: `Inquiries (${inquiriesList.length})`,
+            icon: Mail,
+          },
           { id: 'traffic', label: 'Traffic & Config', icon: BarChart3 },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -2637,7 +2695,7 @@ export function AdminPortalView({
           {testimonialModError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300"
+              className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs font-bold text-red-700 dark:text-red-300"
             >
               {testimonialModError}
             </div>
@@ -2862,7 +2920,7 @@ export function AdminPortalView({
                               type="button"
                               disabled={testimonialModBusy}
                               onClick={() => void handleDeleteStudentTestimonialAdmin(t.uid)}
-                              className="min-h-8 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-500 disabled:opacity-50"
+                              className="min-h-8 px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold hover:bg-red-500 disabled:opacity-50"
                             >
                               Confirm Delete
                             </button>
@@ -2879,7 +2937,7 @@ export function AdminPortalView({
                             type="button"
                             disabled={testimonialModBusy}
                             onClick={() => setConfirmDeleteTestimonialUid(t.uid)}
-                            className="min-h-8 px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-500 text-[11px] font-semibold hover:bg-rose-500/10 inline-flex items-center gap-1 disabled:opacity-50"
+                            className="min-h-8 px-2.5 py-1 rounded-lg border border-red-500/40 text-red-600 dark:text-red-400 text-[11px] font-semibold hover:bg-red-500/10 inline-flex items-center gap-1 disabled:opacity-50"
                           >
                             <Trash2 className="w-3 h-3" />
                             <span>Delete</span>
@@ -3002,7 +3060,7 @@ export function AdminPortalView({
             )}
 
             {videoError && (
-              <p className="text-xs text-rose-500 font-semibold">{videoError}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 font-semibold">{videoError}</p>
             )}
             {videoNotice && (
               <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-semibold">
@@ -3026,7 +3084,7 @@ export function AdminPortalView({
                   type="button"
                   disabled={videoSaving}
                   onClick={() => handleDeleteClassVideo(selectedVideoModule.id)}
-                  className="min-h-11 px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-semibold text-xs hover:bg-rose-500/20 flex items-center gap-1.5"
+                  className="min-h-11 px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300 font-semibold text-xs hover:bg-red-500/20 flex items-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Remove Video</span>
@@ -3398,7 +3456,7 @@ export function AdminPortalView({
                 </div>
 
                 {flyerError && (
-                  <p className="text-xs text-rose-500 font-semibold">{flyerError}</p>
+                  <p className="text-xs text-red-600 dark:text-red-400 font-semibold">{flyerError}</p>
                 )}
                 {flyerNotice && (
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-semibold">
@@ -3422,7 +3480,7 @@ export function AdminPortalView({
                       type="button"
                       disabled={flyerSaving}
                       onClick={() => handleDeleteFlyer(selectedFlyerId)}
-                      className="min-h-11 px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-semibold text-xs hover:bg-rose-500/20 flex items-center gap-1.5"
+                      className="min-h-11 px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300 font-semibold text-xs hover:bg-red-500/20 flex items-center gap-1.5"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete Flyer</span>
@@ -3614,6 +3672,116 @@ export function AdminPortalView({
             </button>
           </form>
         </div>
+      )}
+
+      {/* TAB 7: ADMISSION & CONTACT INQUIRIES */}
+      {sectionTab === 'inquiries' && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold font-display flex items-center gap-2">
+                <Mail className="w-4 h-4 text-emerald-500" />
+                <span>Admission Applications &amp; Contact Messages</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Submissions sent through the Admission and Contact Us pages for Jos, Lagos, and Online classes.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadInquiries()}
+              disabled={inquiriesLoading}
+              className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 flex items-center gap-2 disabled:opacity-60"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+              <span>{inquiriesLoading ? 'Refreshing...' : 'Refresh List'}</span>
+            </button>
+          </div>
+
+          {inquiriesError && (
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-700 dark:text-red-300 font-semibold">
+              {inquiriesError}
+            </div>
+          )}
+
+          {inquiriesList.length === 0 ? (
+            <p className="text-sm text-slate-500 py-10 text-center">
+              {inquiriesLoading
+                ? 'Loading inquiry records...'
+                : 'No admission or contact inquiries submitted yet.'}
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              {inquiriesList.map((inq) => (
+                <div
+                  key={inq.id}
+                  className="p-4 sm:p-5 bg-white dark:bg-[#0B110F] space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
+                          inq.type === 'admission'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        }`}
+                      >
+                        {inq.type === 'admission' ? 'Admission' : 'Contact'}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-500">
+                        {inq.referenceId}
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">
+                        {inq.fullName}
+                      </span>
+                    </div>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {formatDateTimeShort(Date.parse(inq.createdAt) || 0)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                    <span>
+                      <strong className="font-semibold">Email:</strong>{' '}
+                      <a href={`mailto:${inq.email}`} className="underline">
+                        {inq.email}
+                      </a>
+                    </span>
+                    {inq.phone && (
+                      <span>
+                        <strong className="font-semibold">Phone:</strong>{' '}
+                        <a href={`tel:${inq.phone}`} className="underline">
+                          {inq.phone}
+                        </a>
+                      </span>
+                    )}
+                    {inq.campus && (
+                      <span>
+                        <strong className="font-semibold">Campus:</strong> {inq.campus}
+                      </span>
+                    )}
+                    {inq.course && (
+                      <span>
+                        <strong className="font-semibold">Program/Topic:</strong> {inq.course}
+                      </span>
+                    )}
+                    {inq.schedule && (
+                      <span>
+                        <strong className="font-semibold">Schedule:</strong> {inq.schedule}
+                      </span>
+                    )}
+                  </div>
+
+                  {inq.message && (
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-[#080D0B] rounded-lg p-3 leading-relaxed">
+                      {inq.message}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {/* Admin Student Profile Detail Modal */}
@@ -3810,7 +3978,7 @@ export function AdminPortalView({
                         <button
                           type="button"
                           onClick={() => setPassportInput('')}
-                          className="min-h-9 px-2.5 py-1.5 rounded-lg border border-rose-500/40 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10"
+                          className="min-h-9 px-2.5 py-1.5 rounded-lg border border-red-500/40 text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10"
                         >
                           Remove
                         </button>
@@ -3930,7 +4098,7 @@ export function AdminPortalView({
                       <button
                         type="button"
                         onClick={() => setTestimonialCourseInput('')}
-                        className="text-[11px] font-semibold text-slate-500 hover:text-rose-500"
+                        className="text-[11px] font-semibold text-slate-500 hover:text-red-500"
                       >
                         Clear (let student choose)
                       </button>
@@ -4132,7 +4300,7 @@ export function AdminPortalView({
                 </div>
 
                 {durationError && (
-                  <p className="text-xs text-rose-500 font-semibold">{durationError}</p>
+                  <p className="text-xs text-red-600 dark:text-red-400 font-semibold">{durationError}</p>
                 )}
                 {durationNotice && (
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
@@ -4249,7 +4417,7 @@ export function AdminPortalView({
                           type="button"
                           disabled={testimonialModBusy}
                           onClick={() => void handleDeleteStudentTestimonialAdmin(selectedStudent.uid)}
-                          className="min-h-8 px-2.5 py-1 rounded-lg border border-rose-500/40 text-rose-500 text-[11px] font-semibold hover:bg-rose-500/10"
+                          className="min-h-8 px-2.5 py-1 rounded-lg border border-red-500/40 text-red-600 dark:text-red-400 text-[11px] font-semibold hover:bg-red-500/10"
                         >
                           Delete
                         </button>
