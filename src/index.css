@@ -200,11 +200,14 @@ html.dark .tint-accent2-15 {
   #printable-receipt-sheet,
   #printable-receipt-sheet *,
   #printable-syllabus-sheet,
-  #printable-syllabus-sheet * {
+  #printable-syllabus-sheet *,
+  #printable-certificate-sheet,
+  #printable-certificate-sheet * {
     visibility: visible !important;
   }
   #printable-receipt-sheet,
-  #printable-syllabus-sheet {
+  #printable-syllabus-sheet,
+  #printable-certificate-sheet {
     position: fixed !important;
     inset: 0 !important;
     width: 100% !important;

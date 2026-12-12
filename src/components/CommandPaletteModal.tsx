@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Compass, GraduationCap, Search, Sparkles, X } from 'lucide-react';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
-import type { CourseCatalogItem, CourseTestSetId, DailySpark, NavTab } from '../types/academy';
+import type { PageRoute } from '../lib/routes';
+import type { CourseCatalogItem, CourseTestSetId, DailySpark } from '../types/academy';
 
 interface CommandPaletteModalProps {
   sparks: DailySpark[];
-  onNavigate: (tab: NavTab) => void;
+  onNavigate: (route: PageRoute) => void;
   onSelectCourseModule: (
     courseId: CourseCatalogItem['id'],
     moduleId?: string | null,
@@ -41,21 +42,21 @@ export function CommandPaletteModal({
         group: 'Navigation',
         title: 'Academy Home',
         subtitle: 'Best Selling Courses, Interactive Goal Picker, Daily Sparks & Roadmap',
-        onExecute: () => onNavigate('home'),
+        onExecute: () => onNavigate('/'),
       },
       {
         id: 'nav-courses',
         group: 'Navigation',
         title: `All ${COURSES_CATALOG.length} Courses`,
         subtitle: 'Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI Studio',
-        onExecute: () => onNavigate('courses'),
+        onExecute: () => onNavigate('/courses'),
       },
       {
         id: 'nav-about',
         group: 'Navigation',
         title: 'About Intech Digital Academy',
         subtitle: 'How our practical courses build job-ready skills',
-        onExecute: () => onNavigate('about'),
+        onExecute: () => onNavigate('/about-us'),
       },
       ...COURSES_CATALOG.flatMap((course) => [
         {

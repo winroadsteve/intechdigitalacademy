@@ -866,6 +866,9 @@ export default function App() {
                 totalXp={totalXp}
                 isSignedIn={Boolean(firebaseUser)}
                 studentUid={firebaseUser?.uid ?? null}
+                studentName={profile?.displayName || firebaseUser?.displayName || ''}
+                studentUsername={profile?.username || ''}
+                studentEmail={firebaseUser?.email || ''}
                 onOpenAuth={openAuthModal}
                 initialCourseId={courseInitialCourseId}
                 initialModuleId={courseInitialModuleId}

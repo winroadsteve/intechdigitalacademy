@@ -54,7 +54,13 @@ import {
   downloadPrintableReceiptPng,
   type PrintableReceiptData,
 } from '../lib/receiptGenerator';
+import {
+  computeCourseCertificates,
+  downloadCourseCertificatePdf,
+  type CourseCertificateRecord,
+} from '../lib/certificateGenerator';
 import { ReceiptPreviewModal } from './ReceiptPreviewModal';
+import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { playTone } from '../lib/soundFx';
 import type {
   CourseCatalogItem,
@@ -70,7 +76,12 @@ import type {
   UserProfile,
 } from '../types/academy';
 
-export type StudentPortalSection = 'progress' | 'scores' | 'flyers' | 'testimonial';
+export type StudentPortalSection =
+  | 'progress'
+  | 'scores'
+  | 'certificates'
+  | 'flyers'
+  | 'testimonial';
 
 interface StudentPortalViewProps {
   studentUid: string | null;
@@ -202,6 +213,9 @@ export function StudentPortalView({
   const [downloadingFlyerId, setDownloadingFlyerId] = useState<string | null>(null);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const [previewCertificate, setPreviewCertificate] =
+    useState<CourseCertificateRecord | null>(null);
+  const [downloadingCertId, setDownloadingCertId] = useState<string | null>(null);
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -298,8 +312,10 @@ export function StudentPortalView({
         const hasLocalPage = typeof pageIdx === 'number';
         const isCurrentCloudMod = activity?.currentModuleTitle === mod.title;
 
-        const setAScore = localBestScores[`${mod.id}_setA`];
-        const setBScore = localBestScores[`${mod.id}_setB`];
+        const setAScore =
+          localBestScores[`${mod.id}:setA`] ?? localBestScores[`${mod.id}_setA`];
+        const setBScore =
+          localBestScores[`${mod.id}:setB`] ?? localBestScores[`${mod.id}_setB`];
         const localBestPctCandidates = [
           setAScore ? Math.round((setAScore.bestScore / Math.max(1, setAScore.total)) * 100) : -1,
           setBScore ? Math.round((setBScore.bestScore / Math.max(1, setBScore.total)) * 100) : -1,
@@ -371,6 +387,48 @@ export function StudentPortalView({
       rewardXpEarned,
     };
   }, [moduleProgressLookup, attempts, cloudShares, localShares, allModulesCount]);
+
+  const resolvedCertStudentName =
+    studyMeta?.fullName?.trim() ||
+    profile?.displayName ||
+    firebaseUser?.displayName ||
+    firebaseUser?.email?.split('@')[0] ||
+    'Student';
+
+  const courseCertificates = useMemo(
+    () =>
+      computeCourseCertificates({
+        courses: COURSES_CATALOG,
+        attempts,
+        bestScores: localBestScores,
+        studentUid,
+        studentName: resolvedCertStudentName,
+        studentUsername: profile?.username || '',
+        studentEmail: firebaseUser?.email || '',
+      }),
+    [
+      attempts,
+      localBestScores,
+      studentUid,
+      resolvedCertStudentName,
+      profile?.username,
+      firebaseUser?.email,
+    ]
+  );
+
+  const earnedCertificates = useMemo(
+    () => courseCertificates.filter((c) => c.earned),
+    [courseCertificates]
+  );
+
+  const handleDownloadCertificatePdf = async (cert: CourseCertificateRecord) => {
+    setDownloadingCertId(cert.courseId);
+    try {
+      await downloadCourseCertificatePdf(cert);
+    } finally {
+      setDownloadingCertId(null);
+    }
+  };
 
   if (!firebaseUser || !studentUid) {
     return (
@@ -831,6 +889,11 @@ export function StudentPortalView({
             icon: ClipboardCheck,
           },
           {
+            id: 'certificates',
+            label: `Certificates (${earnedCertificates.length})`,
+            icon: Award,
+          },
+          {
             id: 'flyers',
             label: `Ad Flyers & Rewards (${metrics.flyersSharedCount}/${flyers.length})`,
             icon: Megaphone,
@@ -935,9 +998,27 @@ export function StudentPortalView({
                         {studiedInCourse}/{course.modules.length} studied · {passedInCourse} passed
                       </span>
                     </div>
-                    <h2 className="text-base sm:text-lg font-extrabold font-display leading-snug">
-                      {course.title}
-                    </h2>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h2 className="text-base sm:text-lg font-extrabold font-display leading-snug">
+                        {course.title}
+                      </h2>
+                      {(() => {
+                        const cert = courseCertificates.find((c) => c.courseId === course.id);
+                        if (!cert?.earned) return null;
+                        const isDownloading = downloadingCertId === cert.courseId;
+                        return (
+                          <button
+                            type="button"
+                            disabled={isDownloading}
+                            onClick={() => void handleDownloadCertificatePdf(cert)}
+                            className="min-h-8 px-3 py-1.5 rounded-lg bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-[11px] font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                          >
+                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{isDownloading ? 'Preparing PDF...' : 'Download PDF Certificate'}</span>
+                          </button>
+                        );
+                      })()}
+                    </div>
                     <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
                         style={{ width: `${coursePct}%` }}
@@ -1115,6 +1196,155 @@ export function StudentPortalView({
             </div>
           )}
         </section>
+      )}
+
+      {/* TAB: EARNED COURSE COMPLETION CERTIFICATES (PDF) */}
+      {activeTab === 'certificates' && (
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <h2 className="text-base sm:text-lg font-extrabold font-display flex items-center gap-2">
+                <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <span>Course Completion Certificates (PDF)</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Pass every module in a course with a score of 70% or higher to earn your official formatted PDF certificate bearing your name, completion date, and verification ID.
+              </p>
+            </div>
+            <div className="text-left sm:text-right tabular-nums shrink-0">
+              <p className="text-2xl font-extrabold font-display text-emerald-700 dark:text-emerald-400">
+                {earnedCertificates.length} / {COURSES_CATALOG.length}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Certificates Earned
+              </p>
+            </div>
+          </section>
+
+          {earnedCertificates.length > 0 && (
+            <section className="space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Ready to Download ({earnedCertificates.length})
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {earnedCertificates.map((cert) => {
+                  const isDownloading = downloadingCertId === cert.courseId;
+                  return (
+                    <article
+                      key={cert.courseId}
+                      className="rounded-2xl border border-[#99AD7A] dark:border-emerald-700/60 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-[#346739] dark:text-emerald-400 inline-flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                            <span>{cert.courseCode} &middot; Completed</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                            {cert.certificateId}
+                          </span>
+                        </div>
+
+                        <h4 className="text-lg font-extrabold font-display text-slate-900 dark:text-white leading-snug">
+                          {cert.courseTitle}
+                        </h4>
+
+                        <p className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+                          Awarded to <strong className="text-slate-900 dark:text-slate-100">{cert.studentName}</strong> &middot;{' '}
+                          {cert.modulesPassed}/{cert.totalModules} modules passed &middot;{' '}
+                          Avg score <strong className="text-emerald-700 dark:text-emerald-400">{cert.averageScorePct}%</strong> &middot;{' '}
+                          Issued {cert.completionDate}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCertificate(cert)}
+                          className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          <span>Preview Certificate</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDownloading}
+                          onClick={() => void handleDownloadCertificatePdf(cert)}
+                          className="min-h-10 px-4 py-2 rounded-xl bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{isDownloading ? 'Generating PDF...' : 'Download PDF'}</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section className="space-y-4">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              {earnedCertificates.length > 0
+                ? 'Remaining Courses to Unlock'
+                : 'Track Your Certificate Progress'}
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {courseCertificates
+                .filter((c) => !c.earned)
+                .map((cert) => {
+                  const pct = Math.round(
+                    (cert.modulesPassed / Math.max(1, cert.totalModules)) * 100
+                  );
+                  const nextMod =
+                    cert.moduleBreakdown.find((m) => !m.passed) ??
+                    cert.moduleBreakdown[0];
+                  return (
+                    <article
+                      key={cert.courseId}
+                      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-bold text-slate-500 dark:text-slate-400">
+                          {cert.courseCode} &middot; {cert.trackLabel}
+                        </span>
+                        <span className="font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                          {cert.modulesPassed}/{cert.totalModules} modules passed
+                        </span>
+                      </div>
+                      <h4 className="text-base font-extrabold font-display text-slate-900 dark:text-white leading-snug">
+                        {cert.courseTitle}
+                      </h4>
+                      <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-[#346739] dark:bg-emerald-500 transition-all"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {nextMod
+                            ? `Next up: Mod ${nextMod.romanNumeral} (${nextMod.moduleTitle})`
+                            : 'Complete all modules with 70%+'}
+                        </p>
+                        {nextMod && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenModule(cert.courseId, nextMod.moduleId, 'setA', 'exam')
+                            }
+                            className="min-h-9 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-500/25 shrink-0 transition-colors"
+                          >
+                            Take Next Test
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* TAB 3: IMAGE AD FLYERS & SHARE REWARDS */}
@@ -1512,6 +1742,13 @@ export function StudentPortalView({
         <ReceiptPreviewModal
           receipt={printableReceiptData}
           onClose={() => setReceiptModalOpen(false)}
+        />
+      )}
+
+      {previewCertificate && (
+        <CertificatePreviewModal
+          certificate={previewCertificate}
+          onClose={() => setPreviewCertificate(null)}
         />
       )}
     </div>

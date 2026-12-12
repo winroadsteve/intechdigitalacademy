@@ -10,6 +10,8 @@ import {
   ClipboardCheck,
   CloudCheck,
   Code2,
+  Download,
+  Eye,
   Filter,
   GraduationCap,
   Laptop,
@@ -35,14 +37,20 @@ import type {
   CourseTestBestScores,
   CourseTestSetId,
   ModuleVideoRecord,
+  TestAttemptRecord,
 } from '../types/academy';
 import { LessonAudioPlayer } from './LessonAudioPlayer';
 import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
+import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { RichInlineText, stripInlineMarkdown } from './RichInlineText';
 import { buildModuleLessonSlides } from '../lib/lessonSlides';
+import {
+  computeCourseCertificates,
+  downloadCourseCertificatePdf,
+} from '../lib/certificateGenerator';
 import {
   clearActiveTestResume,
   deleteTestDraftFromCloud,
@@ -50,6 +58,7 @@ import {
   saveActiveTestResume,
   saveTestDraftToCloud,
   subscribeModuleVideos,
+  subscribeStudentTestAttempts,
   toYouTubeEmbedUrl,
   type RecordTestAttemptInput,
 } from '../lib/studentTracking';
@@ -59,6 +68,9 @@ interface CourseWorkspaceViewProps {
   totalXp: number;
   isSignedIn: boolean;
   studentUid?: string | null;
+  studentName?: string;
+  studentUsername?: string;
+  studentEmail?: string;
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
   initialCourseId?: CourseCatalogItem['id'] | null;
   initialModuleId?: string | null;
@@ -183,6 +195,9 @@ export function CourseWorkspaceView({
   totalXp,
   isSignedIn,
   studentUid = null,
+  studentName = '',
+  studentUsername = '',
+  studentEmail = '',
   onOpenAuth,
   initialCourseId = null,
   initialModuleId = null,
@@ -270,6 +285,9 @@ export function CourseWorkspaceView({
   const navSaveTimerRef = useRef<number | null>(null);
 
   const [bestScores, setBestScores] = useState<CourseTestBestScores>(() => loadBestScores());
+  const [cloudAttempts, setCloudAttempts] = useState<TestAttemptRecord[]>([]);
+  const [certModalOpen, setCertModalOpen] = useState(false);
+  const [downloadingCert, setDownloadingCert] = useState(false);
   const [awardedPassBonus, setAwardedPassBonus] = useState<Record<string, boolean>>(() =>
     loadAwardedSets()
   );
@@ -281,6 +299,15 @@ export function CourseWorkspaceView({
       setModuleVideos(videosMap);
     });
   }, []);
+
+  // Subscribe to student's cloud test attempts for certificate verification
+  useEffect(() => {
+    if (!studentUid) {
+      setCloudAttempts([]);
+      return;
+    }
+    return subscribeStudentTestAttempts(studentUid, setCloudAttempts);
+  }, [studentUid]);
 
   useEffect(() => {
     setStudyPageByModule(loadStudyPages(storageScopeKey));
@@ -633,6 +660,30 @@ export function CourseWorkspaceView({
     }
     return count;
   }, [activeCourse, bestScores]);
+
+  const activeCourseCertificate = useMemo(
+    () =>
+      computeCourseCertificates({
+        courses: [activeCourse],
+        attempts: cloudAttempts,
+        bestScores,
+        studentUid,
+        studentName,
+        studentUsername,
+        studentEmail,
+      })[0],
+    [activeCourse, cloudAttempts, bestScores, studentUid, studentName, studentUsername, studentEmail]
+  );
+
+  const handleDownloadActiveCertificate = async () => {
+    if (!activeCourseCertificate?.earned) return;
+    setDownloadingCert(true);
+    try {
+      await downloadCourseCertificatePdf(activeCourseCertificate);
+    } finally {
+      setDownloadingCert(false);
+    }
+  };
 
   const persistBestScore = (key: string, score: number, total: number) => {
     setBestScores((prev) => {
@@ -1167,6 +1218,46 @@ export function CourseWorkspaceView({
             </div>
           </div>
         </div>
+
+        {activeCourseCertificate?.earned && (
+          <div className="rounded-xl border border-[#99AD7A] dark:border-emerald-700/60 bg-[#E7EFEA]/70 dark:bg-emerald-950/35 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <Award
+                className="w-5 h-5 text-[#346739] dark:text-emerald-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-xs sm:text-sm font-extrabold text-[#14322A] dark:text-emerald-200">
+                  Course Completed &middot; Official PDF Certificate Ready
+                </p>
+                <p className="text-[11px] sm:text-xs text-[#5C6B63] dark:text-slate-300 tabular-nums">
+                  {activeCourseCertificate.modulesPassed}/{activeCourseCertificate.totalModules}{' '}
+                  modules passed &middot; Average Score {activeCourseCertificate.averageScorePct}% &middot;{' '}
+                  <span className="font-mono">{activeCourseCertificate.certificateId}</span>
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCertModalOpen(true)}
+                className="min-h-9 px-3.5 py-1.5 rounded-lg border border-[#99AD7A] dark:border-emerald-700 bg-white dark:bg-[#080D0B] text-xs font-bold text-[#14322A] dark:text-emerald-200 hover:border-[#346739] transition-colors inline-flex items-center gap-1.5"
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Preview Certificate</span>
+              </button>
+              <button
+                type="button"
+                disabled={downloadingCert}
+                onClick={() => void handleDownloadActiveCertificate()}
+                className="min-h-9 px-3.5 py-1.5 rounded-lg bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{downloadingCert ? 'Generating PDF...' : 'Download PDF'}</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Module Selector Grid */}
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${moduleGridCols} gap-3 pt-1`}>
@@ -2016,6 +2107,17 @@ export function CourseWorkspaceView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {activeCourseCertificate?.earned && (
+                        <button
+                          type="button"
+                          disabled={downloadingCert}
+                          onClick={() => void handleDownloadActiveCertificate()}
+                          className="min-h-10 px-3.5 py-2 rounded-xl bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{downloadingCert ? 'Generating PDF...' : 'Download PDF Certificate'}</span>
+                        </button>
+                      )}
                       {correctCount < questions.length && (
                         <button
                           type="button"
@@ -2283,6 +2385,13 @@ export function CourseWorkspaceView({
                 )}
               </section>
             </>
+          )}
+
+          {certModalOpen && activeCourseCertificate?.earned && (
+            <CertificatePreviewModal
+              certificate={activeCourseCertificate}
+              onClose={() => setCertModalOpen(false)}
+            />
           )}
         </div>
       );

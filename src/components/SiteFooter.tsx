@@ -54,19 +54,19 @@ export function SiteFooter({
                   width="24"
                   height="24"
                   rx="6"
-                  fill="rgba(153, 173, 122, 0.22)"
+                  fill="rgba(153, 173, 122, 0.24)"
                   stroke="#99AD7A"
                   strokeWidth="2"
                 />
                 <path
                   d="M9 18.5V9.5M14 18.5V12.5M19 18.5V9.5L14 13.5"
-                  stroke="#F1E0BF"
+                  stroke="#B3C692"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
-              <span className="text-lg font-extrabold font-heading tracking-tight text-white">
+              <span className="text-lg font-extrabold font-heading tracking-tight text-[#99AD7A]">
                 Intech Digital Academy
               </span>
             </a>
