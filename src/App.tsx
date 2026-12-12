@@ -813,7 +813,7 @@ export default function App() {
   const featuredSparkSaved = featuredSpark;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FCFBF7] dark:bg-[#050807] text-[var(--dark-text-color)] transition-colors overflow-x-clip">
+    <div className="min-h-screen flex flex-col bg-[#FAFDFA] dark:bg-[#050C07] text-[var(--dark-text-color)] transition-colors overflow-x-clip">
       <SiteHeader
         currentRoute={currentRoute}
         announcement={appConfig.announcement}

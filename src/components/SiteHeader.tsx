@@ -56,7 +56,7 @@ export function SiteHeader({
         </div>
       )}
 
-      <header className="sticky top-0 z-50 bg-[#FCFBF7]/95 dark:bg-[#080E0B]/95 backdrop-blur-md shadow-sm border-b border-[var(--light-border-color)] transition-colors">
+      <header className="sticky top-0 z-50 bg-[#FAFDFA]/95 dark:bg-[#061209]/95 backdrop-blur-md shadow-sm border-b border-[var(--light-border-color)] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 h-20 flex items-center justify-between gap-3 sm:gap-4">
           <a
             href="/"
@@ -79,21 +79,21 @@ export function SiteHeader({
                 width="24"
                 height="24"
                 rx="6"
-                fill="rgba(153, 173, 122, 0.28)"
+                fill="rgba(102, 187, 106, 0.22)"
                 stroke="currentColor"
-                className="text-[#88A568] dark:text-[#99AD7A]"
+                className="text-[#66BB6A] dark:text-[#81C784]"
                 strokeWidth="2"
               />
               <path
                 d="M9 18.5V9.5M14 18.5V12.5M19 18.5V9.5L14 13.5"
                 stroke="currentColor"
-                className="text-[#568F59] dark:text-[#B3C692]"
+                className="text-[#43A047] dark:text-[#86EFAC]"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="text-sm sm:text-lg font-extrabold font-heading tracking-tight text-[#4D8852] dark:text-[#99AD7A]">
+            <span className="text-sm sm:text-lg font-extrabold font-heading tracking-tight text-[#43A047] dark:text-[#81C784]">
               Intech Digital Academy
             </span>
           </a>
@@ -248,7 +248,7 @@ export function SiteHeader({
           data-landingsite-mobile-menu="true"
           className={`${
             mobileMenuOpen ? 'block' : 'hidden'
-          } lg:hidden border-t border-[var(--light-border-color)] bg-[#FCFBF7] dark:bg-[#080E0B] px-5 sm:px-8 py-5`}
+          } lg:hidden border-t border-[var(--light-border-color)] bg-[#FAFDFA] dark:bg-[#061209] px-5 sm:px-8 py-5`}
         >
           <div className="space-y-3">
             {navItems.map((item) => {

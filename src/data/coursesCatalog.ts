@@ -38,7 +38,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Best Seller · Office Productivity',
     interestCategory: 'office',
     audienceNote:
-      'Everyday office skills across Windows 10/11, Microsoft Word formatting, practical Excel basics, and confident PowerPoint presentations.',
+      'Everyday office skills across Windows 10/11, 50 illustrated Microsoft Word slides with Instructor Notes, practical Excel basics, and confident PowerPoint presentations.',
     recommended: false,
     isBestSeller: true,
     isOpenSource: false,
@@ -57,7 +57,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Best Seller · Excel & Analytics',
     interestCategory: 'excel',
     audienceNote:
-      'Complete Excel course from beginner formulas to XLOOKUP, dynamic arrays, PivotTables, Power Query & a live spreadsheet lab.',
+      'Complete 64-slide illustrated Excel course with MS Excel visuals & Instructor Notes from beginner formulas to XLOOKUP, PivotTables, Power Query & a live Formula Lab.',
     recommended: false,
     isBestSeller: true,
     isOpenSource: true,

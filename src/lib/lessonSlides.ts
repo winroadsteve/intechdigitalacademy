@@ -4,6 +4,8 @@ import type {
   CourseModuleSection,
   ModuleQuizQuestion,
 } from '../types/academy';
+import { EXCEL_MODULE_SLIDES } from '../data/course06/excelSlides';
+import { MS_WORD_50_SLIDES } from '../data/course05/msWordSlides';
 
 export const TARGET_SLIDES_PER_LESSON = 20;
 
@@ -70,6 +72,13 @@ export function buildModuleLessonSlides(
   course: CourseCatalogItem,
   mod: CourseModuleData
 ): CourseModuleSection[] {
+  if (course.id === 'course06' && EXCEL_MODULE_SLIDES[mod.id]) {
+    return EXCEL_MODULE_SLIDES[mod.id];
+  }
+  if (mod.id === 'course01-mod-3') {
+    return MS_WORD_50_SLIDES;
+  }
+
   const slides: CourseModuleSection[] = [];
 
   // Filter out pure placeholder "Learning Objectives" intro section since Slide 1 covers it thoroughly

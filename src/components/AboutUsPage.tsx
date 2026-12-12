@@ -65,7 +65,7 @@ export function AboutUsPage({
       </section>
 
       {/* Our Mission & Core Pillars */}
-      <section className="py-14 sm:py-20 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-12">
           <div className="max-w-2xl space-y-2">
             <h2 className="text-3xl font-bold font-heading text-[var(--dark-text-color)]">
@@ -130,7 +130,7 @@ export function AboutUsPage({
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signup')}
-                  className="px-6 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-sm hover:bg-[#E6F7EF]"
+                  className="px-6 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#1B5E20] font-bold text-sm hover:bg-[#E8F5E9]"
                 >
                   Create Student Account
                 </button>

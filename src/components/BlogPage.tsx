@@ -119,7 +119,7 @@ export function BlogPage({
       </section>
 
       {/* Articles Grid */}
-      <section className="py-14 sm:py-20 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-12 sm:space-y-14">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {ARTICLES.map((article) => (

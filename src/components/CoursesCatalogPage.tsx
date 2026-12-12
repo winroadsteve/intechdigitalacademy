@@ -23,16 +23,16 @@ const FLAGSHIP_DETAILS = [
     moduleId: 'course06-mod-1',
     labMode: 'excel' as const,
     labLabel: 'Launch Live Excel Formula Lab',
-    badge: 'Popular · MIT Open-Source Curriculum',
+    badge: 'Popular · 64 Illustrated Slides & Live Lab',
     icon: 'fa-solid fa-table',
     tintClass: 'tint-accent-12 text-[var(--accent-color)]',
-    title: 'Microsoft Excel & Data Analytics',
+    title: 'Microsoft Excel & Data Analytics (64 Illustrated Slides)',
     summary:
-      'Go from spreadsheet fundamentals to clean workplace reporting with XLOOKUP, INDEX/MATCH, dynamic arrays, PivotTables, Power Query, and automated KPI summaries.',
+      'Learn across 64 full illustrated slides with MS Excel screen diagrams, Instructor Notes, XLOOKUP, INDEX/MATCH, dynamic arrays, PivotTables, Power Query, and automated KPI summaries.',
     outcomes: [
-      'Clean raw sales, inventory, and payroll sheets without manual errors',
+      'Follow 64 step-by-step slides featuring visual Excel screen walkthroughs & notes',
       'Automate lookups and multi-condition summaries using SUMIFS, XLOOKUP & IF',
-      'Build interactive PivotTables and executive summary dashboards',
+      'Build interactive PivotTables, Power Query workflows, and executive KPI dashboards',
     ],
     duration: '6 Weeks · Physical (Jos & Lagos) or Online',
     idealFor: 'Accountants, analysts, business owners, admin officers & NYSC graduates',
@@ -40,16 +40,16 @@ const FLAGSHIP_DETAILS = [
   {
     anchor: 'ms-office',
     courseId: 'course05' as const,
-    moduleId: 'course05-mod-1',
-    badge: 'Popular · Workplace Productivity Suite',
+    moduleId: 'course01-mod-3',
+    badge: 'Popular · Includes 50 Illustrated MS Word Slides',
     icon: 'fa-solid fa-file-word',
     tintClass: 'tint-accent2-15 text-[var(--accent2-color)]',
-    title: 'MS-Office Suite (Windows, Word, Excel & PowerPoint)',
+    title: 'MS-Office Suite (50-Slide MS Word Track + Windows, Excel & PowerPoint)',
     summary:
-      'Master everyday office productivity across Windows 10/11 file management, polished Microsoft Word corporate formatting, everyday spreadsheets, and persuasive PowerPoint decks.',
+      'Master everyday office productivity featuring a full 50-slide illustrated Microsoft Word module with visual Ribbon/Page diagrams and Instructor Notes, plus Windows 10/11, Excel essentials, and PowerPoint.',
     outcomes: [
-      'Format reports, proposals, CVs, and official letters cleanly using Word Styles',
-      'Manage cloud files, Mail Merge campaigns, and team document reviews',
+      'Study 50 illustrated Microsoft Word slides from basics, Styles, Section Breaks & TOC to Mail Merge',
+      'Manage cloud files, Tables, Headers/Footers, Track Changes & PDF exports cleanly',
       'Design clear PowerPoint presentations with consistent charts and presenter notes',
     ],
     duration: '4 Weeks · Physical (Jos & Lagos) or Online',
@@ -137,9 +137,9 @@ export function CoursesCatalogPage({
               Practical Courses Designed for Real Workplace Results
             </h1>
             <p className="text-base sm:text-lg text-gray-700 dark:text-slate-300 leading-relaxed">
-              Study any subject with 20-slide lessons, audio guides, 50-question practice sets, and
-              interactive browser coding &amp; spreadsheet challenges where you build real projects
-              step by step—or join our physical mentorship classes in Jos and Lagos.
+              Study any subject with illustrated lesson slides (including 64 Excel slides and 50 MS
+              Word slides with visual screenshots &amp; Instructor Notes), audio guides, 50-question
+              practice sets, and interactive coding &amp; spreadsheet challenges.
             </p>
           </div>
 
@@ -175,7 +175,7 @@ export function CoursesCatalogPage({
       </section>
 
       {/* Flagship Courses Detailed Breakdown */}
-      <section className="py-14 sm:py-20 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-8 sm:space-y-10">
           {FLAGSHIP_DETAILS.map((item) => (
             <article
@@ -232,7 +232,15 @@ export function CoursesCatalogPage({
                     className="w-full btn-primary-cta px-5 py-3 text-sm font-bold inline-flex items-center justify-center gap-2"
                   >
                     <i className="fa-solid fa-book-open" aria-hidden="true" />
-                    <span>{isSignedIn ? 'Open Full Course Modules' : 'Start 20-Slide Study Guide'}</span>
+                    <span>
+                      {isSignedIn
+                        ? 'Open Full Course Modules'
+                        : item.courseId === 'course06'
+                        ? 'Open 64 Illustrated Slides'
+                        : item.courseId === 'course05'
+                        ? 'Open 50-Slide MS Word Track'
+                        : 'Start Illustrated Study Guide'}
+                    </span>
                   </button>
 
                   {item.labMode && (
@@ -288,9 +296,9 @@ export function CoursesCatalogPage({
               All {COURSES_CATALOG.length} Interactive Academy Courses
             </h2>
             <p className="text-base text-gray-600 dark:text-slate-300">
-              Select any course to enter its focused study workspace with 20-slide lessons, audio
-              playback, step-by-step coding challenges &amp; projects, Set A/B exams, or download a
-              printable curriculum syllabus.
+              Select any course to enter its focused study workspace with illustrated slides,
+              Instructor Notes, audio playback, step-by-step challenges &amp; projects, Set A/B
+              exams, or download a printable curriculum syllabus.
             </p>
           </div>
 
@@ -400,7 +408,7 @@ export function CoursesCatalogPage({
       </section>
 
       {/* Course Comparison Table */}
-      <section id="comparison" className="scroll-mt-32 py-14 sm:py-20 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section id="comparison" className="scroll-mt-32 py-14 sm:py-20 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-6">
           <div className="max-w-2xl space-y-2">
             <h2 className="text-2xl sm:text-3xl font-bold font-heading text-[var(--dark-text-color)]">

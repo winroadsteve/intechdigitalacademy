@@ -97,7 +97,7 @@ export function FaqsPage({ onNavigate }: FaqsPageProps) {
         </div>
       </section>
 
-      <section className="py-14 sm:py-20 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 space-y-8">
           {/* Category Filter */}
           <div className="flex flex-wrap gap-2">

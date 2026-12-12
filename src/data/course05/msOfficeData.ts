@@ -8,7 +8,7 @@ export const COURSE_05_INFO = {
   code: 'Best Seller · Office',
   title: 'Windows OS & Microsoft Office Productivity Suite',
   subtitle:
-    'Complete 4-module workplace suite covering Windows OS, Microsoft Word, Excel Spreadsheet Essentials, and PowerPoint with built-in audio and 400 exam questions.',
+    'Complete 4-module workplace suite featuring 50 illustrated Microsoft Word slides with Instructor Notes & visual walkthroughs, Windows OS, Excel Essentials, PowerPoint, built-in audio, and 400 exam questions.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,

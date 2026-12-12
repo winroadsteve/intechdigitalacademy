@@ -264,7 +264,7 @@ export function HomePageView({
             aria-hidden="true"
           >
             <path
-              className="fill-[#FCFBF7] dark:fill-[#050807] transition-colors"
+              className="fill-[#FAFDFA] dark:fill-[#050C07] transition-colors"
               d="M0,90 C360,15 1080,15 1440,90 L1440,90 L0,90 Z"
             />
           </svg>
@@ -272,7 +272,7 @@ export function HomePageView({
       </section>
 
       {/* 2. OUR POPULAR COURSES */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 lg:py-24 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-10 sm:space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading text-[var(--dark-text-color)]">
@@ -296,8 +296,8 @@ export function HomePageView({
                   Microsoft Excel
                 </h3>
                 <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed">
-                  Master data analysis, formulas, pivot tables, and automation to boost your
-                  productivity
+                  64 illustrated slides with MS Excel screen guides, Instructor Notes, formulas,
+                  PivotTables, Power Query &amp; a live Formula Lab
                 </p>
               </div>
               <div className="space-y-2.5 pt-2">
@@ -312,7 +312,17 @@ export function HomePageView({
                   <span>Learn More</span>
                   <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
                 </a>
-                <div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course06', 'course06-mod-1', null, null, 'study')
+                    }
+                    className="text-xs font-bold text-[var(--primary-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-book-open text-[10px]" aria-hidden="true" />
+                    <span>64 Illustrated Slides</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -321,7 +331,7 @@ export function HomePageView({
                     className="text-xs font-bold text-[var(--accent-color)] hover:underline inline-flex items-center gap-1"
                   >
                     <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
-                    <span>Open Live Excel Formula Lab</span>
+                    <span>Formula Lab</span>
                   </button>
                 </div>
               </div>
@@ -337,8 +347,8 @@ export function HomePageView({
                   MS-Office Suite
                 </h3>
                 <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed">
-                  Master Windows 10/11, Microsoft Word formatting, spreadsheets, and confident
-                  PowerPoint slide presentations
+                  Includes a full 50-slide illustrated Microsoft Word course with Instructor Notes,
+                  plus Windows 10/11, Excel Basics &amp; PowerPoint
                 </p>
               </div>
               <div className="space-y-2.5 pt-2">
@@ -353,14 +363,21 @@ export function HomePageView({
                   <span>Learn More</span>
                   <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
                 </a>
-                <div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
-                    onClick={() => onOpenCourseAt('course05', 'course05-mod-1', null, null)}
+                    onClick={() => onOpenCourseAt('course05', 'course01-mod-3', null, null, 'study')}
                     className="text-xs font-bold text-[var(--accent2-color)] hover:underline inline-flex items-center gap-1"
                   >
                     <i className="fa-solid fa-book-open text-[10px]" aria-hidden="true" />
-                    <span>Open MS-Office Modules</span>
+                    <span>MS Word (50 Slides)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCourseAt('course05', 'course01-mod-2', null, null, 'study')}
+                    className="text-xs font-bold text-[var(--primary-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>All Office Modules</span>
                   </button>
                 </div>
               </div>
@@ -724,7 +741,7 @@ export function HomePageView({
       </section>
 
       {/* 4. HOW IT WORKS */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 lg:py-24 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-10 sm:space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <h2 className="text-3xl sm:text-4xl font-bold font-heading text-[var(--dark-text-color)]">
@@ -875,7 +892,7 @@ export function HomePageView({
                 href={appConfig.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-5 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-sm hover:bg-[#E6F7EF] transition-colors inline-flex items-center gap-2"
+                className="px-5 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#1B5E20] font-bold text-sm hover:bg-[#E8F5E9] transition-colors inline-flex items-center gap-2"
               >
                 <i className="fa-brands fa-whatsapp text-base" aria-hidden="true" />
                 <span>Join WhatsApp Group</span>
@@ -897,7 +914,7 @@ export function HomePageView({
       </section>
 
       {/* 6. VERIFIED STUDENT TESTIMONIALS */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-[#FCFBF7] dark:bg-[#050807] transition-colors">
+      <section className="py-14 sm:py-20 lg:py-24 bg-[#FAFDFA] dark:bg-[#050C07] transition-colors">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 space-y-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
@@ -1053,7 +1070,7 @@ export function HomePageView({
                 e.preventDefault();
                 onNavigate('/admission');
               }}
-              className="w-full sm:w-auto px-8 py-4 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-lg shadow-lg hover:bg-[#E6F7EF] hover:-translate-y-1 transition-all inline-flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-8 py-4 rounded-[var(--button-rounded-radius)] bg-white text-[#1B5E20] font-bold text-lg shadow-lg hover:bg-[#E8F5E9] hover:-translate-y-1 transition-all inline-flex items-center justify-center gap-2"
             >
               <span>Claim Your Spot</span>
               <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />

@@ -202,12 +202,12 @@ export function computeCourseCertificates(
 
 function drawIntechBadge(doc: jsPDF, x: number, y: number, size: number) {
   // Light Intech green rounded badge matching header/footer emblem
-  doc.setFillColor(231, 239, 234);
-  doc.setDrawColor(136, 165, 104); // #88A568
+  doc.setFillColor(232, 245, 233); // #E8F5E9
+  doc.setDrawColor(102, 187, 106); // #66BB6A
   doc.setLineWidth(1.8);
   doc.roundedRect(x, y, size, size, 6, 6, 'FD');
 
-  doc.setDrawColor(77, 136, 82); // #4D8852 light Intech green
+  doc.setDrawColor(67, 160, 71); // #43A047 light Intech green
   doc.setLineWidth(2.4);
   const s = size / 28;
   // Left bar
@@ -226,7 +226,7 @@ function drawCornerAccent(
   dx: number,
   dy: number
 ) {
-  doc.setDrawColor(180, 83, 9); // Warm amber-gold accent #B45309
+  doc.setDrawColor(67, 160, 71); // #43A047 Intech bright green
   doc.setLineWidth(2);
   doc.line(x, y, x + dx * 22, y);
   doc.line(x, y, x, y + dy * 22);
@@ -247,25 +247,25 @@ export async function downloadCourseCertificatePdf(
   const H = doc.internal.pageSize.getHeight();
   const cx = W / 2;
 
-  // Warm parchment background (#FCFBF7)
-  doc.setFillColor(252, 251, 247);
+  // Clean crisp Intech tint background (#FAFDFA)
+  doc.setFillColor(250, 253, 250);
   doc.rect(0, 0, W, H, 'F');
 
-  // Subtle top/bottom decorative sage bands
-  doc.setFillColor(239, 232, 216); // #EFE8D8
+  // Subtle top/bottom Intech light green decorative bands (#E0F2E2)
+  doc.setFillColor(224, 242, 226);
   doc.rect(24, 24, W - 48, 12, 'F');
   doc.rect(24, H - 36, W - 48, 12, 'F');
 
-  // Outer Intech green frame (#14322A) & inner sage border (#99AD7A)
-  doc.setDrawColor(20, 50, 42);
+  // Outer Intech green frame (#2E7D32) & inner light green border (#81C784)
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(3);
   doc.rect(24, 24, W - 48, H - 48);
 
-  doc.setDrawColor(153, 173, 122);
+  doc.setDrawColor(129, 199, 132);
   doc.setLineWidth(1.2);
   doc.rect(34, 34, W - 68, H - 68);
 
-  // Corner gold brackets inside frame
+  // Corner green brackets inside frame
   drawCornerAccent(doc, 42, 42, 1, 1);
   drawCornerAccent(doc, W - 42, 42, -1, 1);
   drawCornerAccent(doc, 42, H - 42, 1, -1);
@@ -274,44 +274,44 @@ export async function downloadCourseCertificatePdf(
   // Top Header Row: Brand Emblem + Academy Info (Left) & Credential ID (Right)
   drawIntechBadge(doc, 64, 58, 36);
 
-  doc.setTextColor(77, 136, 82); // Light Intech green
+  doc.setTextColor(67, 160, 71); // Light Intech green #43A047
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.text('INTECH DIGITAL ACADEMY', 112, 74);
 
-  doc.setTextColor(92, 107, 99); // #5C6B63
+  doc.setTextColor(75, 102, 80); // #4B6650
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.text('Jos, Plateau State & Lagos, Nigeria  |  Practical Digital Skills Training', 112, 90);
 
-  doc.setTextColor(20, 50, 42);
+  doc.setTextColor(27, 94, 32); // #1B5E20
   doc.setFont('courier', 'bold');
   doc.setFontSize(9.5);
   doc.text(`CERT ID: ${cert.certificateId}`, W - 64, 73, { align: 'right' });
 
-  doc.setTextColor(180, 83, 9);
+  doc.setTextColor(46, 125, 50); // #2E7D32
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.text('VERIFIED COURSE COMPLETION', W - 64, 88, { align: 'right' });
 
   // Horizontal subtle rule under header
-  doc.setDrawColor(223, 216, 200); // #DFD8C8
+  doc.setDrawColor(200, 230, 201); // #C8E6C9
   doc.setLineWidth(1);
   doc.line(64, 112, W - 64, 112);
 
   // Main Certificate Title
-  doc.setTextColor(20, 50, 42); // #14322A
+  doc.setTextColor(27, 94, 32); // #1B5E20
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(29);
   doc.text('CERTIFICATE OF COMPLETION', cx, 162, { align: 'center' });
 
-  // Gold accent bar below title
-  doc.setDrawColor(180, 83, 9);
+  // Intech accent bar below title
+  doc.setDrawColor(67, 160, 71);
   doc.setLineWidth(2.2);
   doc.line(cx - 85, 176, cx + 85, 176);
 
   // Presentation lead-in
-  doc.setTextColor(92, 107, 99);
+  doc.setTextColor(75, 102, 80);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(12);
   doc.text('This is proudly awarded to', cx, 208, { align: 'center' });
@@ -325,24 +325,24 @@ export async function downloadCourseCertificatePdf(
     nameFontSize -= 2;
     doc.setFontSize(nameFontSize);
   }
-  doc.setTextColor(28, 42, 36); // #1C2A24
+  doc.setTextColor(19, 42, 22); // #132A16
   doc.text(displayName, cx, 252, { align: 'center' });
 
   // Name underline rule
   const nameLineHalf = Math.min(220, Math.max(130, doc.getTextWidth(displayName) / 2 + 24));
-  doc.setDrawColor(153, 173, 122);
+  doc.setDrawColor(129, 199, 132);
   doc.setLineWidth(1);
   doc.line(cx - nameLineHalf, 264, cx + nameLineHalf, 264);
 
   if (cert.studentUsername) {
-    doc.setTextColor(77, 136, 82);
+    doc.setTextColor(46, 125, 50);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.text(`@${cert.studentUsername}`, cx, 281, { align: 'center' });
   }
 
   // Body description
-  doc.setTextColor(71, 85, 105);
+  doc.setTextColor(75, 102, 80);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11.5);
   doc.text(
@@ -358,19 +358,19 @@ export async function downloadCourseCertificatePdf(
   const boxX = (W - boxW) / 2;
   const boxH = 92;
 
-  doc.setFillColor(247, 243, 234); // #F7F3EA
-  doc.setDrawColor(153, 173, 122); // #99AD7A
+  doc.setFillColor(241, 248, 242); // #F1F8F2
+  doc.setDrawColor(165, 214, 167); // #A5D6A7
   doc.setLineWidth(1.2);
   doc.roundedRect(boxX, boxY, boxW, boxH, 8, 8, 'FD');
 
-  doc.setTextColor(52, 103, 57); // #346739
+  doc.setTextColor(46, 125, 50); // #2E7D32
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.text(`${cert.courseCode}  •  ${cert.trackLabel.toUpperCase()}`, cx, boxY + 24, {
     align: 'center',
   });
 
-  doc.setTextColor(20, 50, 42);
+  doc.setTextColor(19, 42, 22);
   doc.setFont('helvetica', 'bold');
   const wrappedTitle = doc.splitTextToSize(cert.courseTitle, boxW - 48) as string[];
   const titleLines = wrappedTitle.slice(0, 2);
@@ -381,7 +381,7 @@ export async function downloadCourseCertificatePdf(
     });
   });
 
-  doc.setTextColor(92, 107, 99);
+  doc.setTextColor(75, 102, 80);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   const statsText = `${cert.modulesPassed} of ${cert.totalModules} Modules Passed   •   Average Score: ${cert.averageScorePct}%   •   Practical Hands-On Track`;
@@ -391,43 +391,43 @@ export async function downloadCourseCertificatePdf(
   const sigY = H - 96;
 
   // Left Signatory
-  doc.setDrawColor(20, 50, 42);
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(1);
   doc.line(82, sigY, 272, sigY);
-  doc.setTextColor(28, 42, 36);
+  doc.setTextColor(19, 42, 22);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
   doc.text('Lead Instructor', 177, sigY + 16, { align: 'center' });
-  doc.setTextColor(92, 107, 99);
+  doc.setTextColor(75, 102, 80);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.text('Intech Digital Academy Curriculum', 177, sigY + 30, { align: 'center' });
 
   // Center Official Academy Seal
   const sealY = sigY - 12;
-  doc.setFillColor(231, 239, 234);
-  doc.setDrawColor(20, 50, 42);
+  doc.setFillColor(232, 245, 233);
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(2);
   doc.circle(cx, sealY, 34, 'FD');
-  doc.setDrawColor(180, 83, 9);
+  doc.setDrawColor(67, 160, 71);
   doc.setLineWidth(1.2);
   doc.circle(cx, sealY, 28, 'S');
-  doc.setTextColor(20, 50, 42);
+  doc.setTextColor(27, 94, 32);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.text('INTECH', cx, sealY - 8, { align: 'center' });
-  doc.setTextColor(180, 83, 9);
+  doc.setTextColor(67, 160, 71);
   doc.setFontSize(8.5);
   doc.text('CERTIFIED', cx, sealY + 3, { align: 'center' });
-  doc.setTextColor(52, 103, 57);
+  doc.setTextColor(46, 125, 50);
   doc.setFontSize(7);
   doc.text('JOS & LAGOS', cx, sealY + 14, { align: 'center' });
 
   // Right Date & Registry
-  doc.setDrawColor(20, 50, 42);
+  doc.setDrawColor(46, 125, 50);
   doc.setLineWidth(1);
   doc.line(W - 272, sigY, W - 82, sigY);
-  doc.setTextColor(28, 42, 36);
+  doc.setTextColor(19, 42, 22);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10.5);
   doc.text(cert.completionDate, W - 177, sigY - 8, { align: 'center' });

@@ -3,26 +3,26 @@
 
 @layer base {
   :root {
-    --primary-color: #14322A;
+    --primary-color: #2E7D32;
     --primary-button-text-color: #FFFFFF;
-    --primary-button-hover-bg-color: #346739;
-    --primary-button-hover-text-color: #F7F3EA;
-    --secondary-button-bg-color: #E7EFEA;
-    --secondary-button-text-color: #14322A;
-    --secondary-button-hover-bg-color: #D2E2D8;
-    --secondary-button-hover-text-color: #0B1F19;
-    --accent-color: #B45309;
-    --accent2-color: #D97706;
-    --accent3-color: #99AD7A;
-    --accent4-color: #346739;
-    --dark-text-color: #1C2A24;
-    --gray-text-color: #5C6B63;
+    --primary-button-hover-bg-color: #1B5E20;
+    --primary-button-hover-text-color: #F0FDF4;
+    --secondary-button-bg-color: #E8F5E9;
+    --secondary-button-text-color: #1B5E20;
+    --secondary-button-hover-bg-color: #C8E6C9;
+    --secondary-button-hover-text-color: #103D14;
+    --accent-color: #16A34A;
+    --accent2-color: #4D8852;
+    --accent3-color: #66BB6A;
+    --accent4-color: #43A047;
+    --dark-text-color: #132A16;
+    --gray-text-color: #4B6650;
     --light-text-color: #FFFFFF;
-    --dark-background-color: #0E1714;
-    --light-background-color: #F7F3EA;
-    --medium-background-color: #EFE8D8;
-    --light-border-color: #DFD8C8;
-    --dark-border-color: #24362F;
+    --dark-background-color: #0B2210;
+    --light-background-color: #F1F8F2;
+    --medium-background-color: #E0F2E2;
+    --light-border-color: #C8E6C9;
+    --dark-border-color: #1E4625;
     --button-rounded-radius: 4px;
     --button-padding-x: 12px;
     --button-padding-y: 10px;
@@ -34,23 +34,23 @@
   }
 
   html.dark {
-    --primary-color: #10B981;
+    --primary-color: #22C55E;
     --primary-button-text-color: #052E16;
-    --primary-button-hover-bg-color: #34D399;
+    --primary-button-hover-bg-color: #4ADE80;
     --primary-button-hover-text-color: #052E16;
-    --secondary-button-bg-color: #0D1F18;
-    --secondary-button-text-color: #A7F3D0;
-    --secondary-button-hover-bg-color: #14322A;
+    --secondary-button-bg-color: #0F2614;
+    --secondary-button-text-color: #BBF7D0;
+    --secondary-button-hover-bg-color: #16381D;
     --secondary-button-hover-text-color: #ECFDF5;
-    --accent-color: #F59E0B;
-    --accent2-color: #F1E0BF;
-    --accent3-color: #99AD7A;
-    --accent4-color: #34D399;
-    --dark-text-color: #F4F4F5;
+    --accent-color: #4ADE80;
+    --accent2-color: #86EFAC;
+    --accent3-color: #66BB6A;
+    --accent4-color: #22C55E;
+    --dark-text-color: #F0FDF4;
     --gray-text-color: #9CA3AF;
-    --light-background-color: #0B120F;
-    --medium-background-color: #101C17;
-    --light-border-color: #1D2E27;
+    --light-background-color: #0B190E;
+    --medium-background-color: #102415;
+    --light-border-color: #1D3B23;
   }
 
   html {
@@ -61,13 +61,13 @@
   }
 
   body {
-    background-color: #FCFBF7;
+    background-color: #FAFDFA;
     overflow-x: clip;
   }
 
   html.dark body {
-    background-color: #050807;
-    color: #F4F4F5;
+    background-color: #050C07;
+    color: #F0FDF4;
   }
 
   h1, h2, h3, h4, .font-display, .font-heading {
@@ -86,60 +86,60 @@
 
 /* Explicit RGBA translucent surface utilities for CSS variables compatibility */
 .bg-dot-grid {
-  background-image: radial-gradient(rgba(20, 50, 42, 0.14) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(rgba(46, 125, 50, 0.14) 1.25px, transparent 1.25px);
   background-size: 22px 22px;
 }
 
 html.dark .bg-dot-grid {
-  background-image: radial-gradient(rgba(16, 185, 129, 0.2) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(rgba(34, 197, 94, 0.2) 1.25px, transparent 1.25px);
 }
 
 .tint-primary-10 {
-  background-color: rgba(20, 50, 42, 0.08);
+  background-color: rgba(46, 125, 50, 0.08);
 }
 
 .tint-primary-15 {
-  background-color: rgba(20, 50, 42, 0.12);
+  background-color: rgba(46, 125, 50, 0.12);
 }
 
 .tint-primary-20 {
-  background-color: rgba(52, 103, 57, 0.18);
+  background-color: rgba(46, 125, 50, 0.2);
 }
 
 html.dark .tint-primary-10 {
-  background-color: rgba(16, 185, 129, 0.12);
+  background-color: rgba(34, 197, 94, 0.12);
 }
 
 html.dark .tint-primary-15 {
-  background-color: rgba(16, 185, 129, 0.16);
+  background-color: rgba(34, 197, 94, 0.16);
 }
 
 html.dark .tint-primary-20 {
-  background-color: rgba(16, 185, 129, 0.22);
+  background-color: rgba(34, 197, 94, 0.22);
 }
 
 .tint-sky-15 {
-  background-color: rgba(153, 173, 122, 0.22);
+  background-color: rgba(76, 175, 80, 0.15);
 }
 
 html.dark .tint-sky-15 {
-  background-color: rgba(153, 173, 122, 0.16);
+  background-color: rgba(74, 222, 128, 0.16);
 }
 
 .tint-accent-12 {
-  background-color: rgba(180, 83, 9, 0.12);
+  background-color: rgba(22, 163, 74, 0.12);
 }
 
 html.dark .tint-accent-12 {
-  background-color: rgba(245, 158, 11, 0.14);
+  background-color: rgba(74, 222, 128, 0.15);
 }
 
 .tint-accent2-15 {
-  background-color: rgba(241, 224, 191, 0.55);
+  background-color: rgba(102, 187, 106, 0.2);
 }
 
 html.dark .tint-accent2-15 {
-  background-color: rgba(241, 224, 191, 0.16);
+  background-color: rgba(134, 239, 172, 0.15);
 }
 
 .tint-white-20 {
@@ -151,11 +151,15 @@ html.dark .tint-accent2-15 {
 }
 
 .hero-gradient-bg {
+  background: linear-gradient(135deg, #F4FAF5 0%, #E0F2E2 100%);
+}
+
+html.dark .hero-gradient-bg {
   background: linear-gradient(135deg, var(--light-background-color) 0%, var(--medium-background-color) 100%);
 }
 
 .cta-gradient-bg {
-  background: linear-gradient(135deg, #14322A 0%, #346739 100%);
+  background: linear-gradient(135deg, #1B5E20 0%, #43A047 100%);
 }
 
 .btn-primary-cta {

@@ -66,9 +66,27 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
     month: 'long',
     day: 'numeric',
   });
+  const totalCourseSlides =
+    course.id === 'course06'
+      ? 64
+      : course.id === 'course05'
+      ? 110
+      : course.totalModules * 20;
+  const slideDepthLabel =
+    course.id === 'course06'
+      ? '64 Illustrated Slides (16/Mod)'
+      : course.id === 'course05'
+      ? '50 Word Slides + 60 Office Slides'
+      : '20 Slides / Module';
 
   const modulesHtml = course.modules
     .map((mod) => {
+      const modSlides =
+        course.id === 'course06'
+          ? 16
+          : mod.id === 'course01-mod-3'
+          ? 50
+          : 20;
       const objectivesHtml = mod.learningObjectives
         .map((obj) => `<li>${escapeHtml(obj)}</li>`)
         .join('');
@@ -86,7 +104,7 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       <section class="module-card">
         <div class="module-head">
           <div>
-            <p class="module-kicker">Module ${escapeHtml(mod.romanNumeral)} &bull; Ref p.${mod.pageRef}</p>
+            <p class="module-kicker">Module ${escapeHtml(mod.romanNumeral)} &bull; ${modSlides} Slides</p>
             <h3>${escapeHtml(mod.title)}</h3>
             <p class="module-sub">${escapeHtml(mod.subtitle)}</p>
           </div>
@@ -124,20 +142,20 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       margin: 0;
       padding: 24px;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      color: #1f2937;
-      background: #f8fafc;
+      color: #132a16;
+      background: #fafdfa;
       line-height: 1.5;
     }
     .sheet {
       max-width: 900px;
       margin: 0 auto;
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #c8e6c9;
       border-radius: 12px;
       padding: 32px;
     }
     .header {
-      border-bottom: 3px solid #14322A;
+      border-bottom: 3px solid #2e7d32;
       padding-bottom: 20px;
       margin-bottom: 24px;
       display: flex;
@@ -151,25 +169,25 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #14322A;
+      color: #2e7d32;
       margin: 0 0 6px;
     }
     h1 {
       margin: 0 0 6px;
       font-size: 26px;
-      color: #1C2A24;
+      color: #132a16;
       line-height: 1.2;
     }
     .subtitle {
       margin: 0;
       font-size: 14px;
-      color: #4b5563;
+      color: #4b6650;
       max-width: 600px;
     }
     .badge-box {
-      background: #E7EFEA;
-      color: #14322A;
-      border: 1px solid #99AD7A;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #81c784;
       border-radius: 8px;
       padding: 10px 14px;
       font-size: 12px;
@@ -183,8 +201,8 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       margin-bottom: 24px;
     }
     .meta-card {
-      background: #F7F3EA;
-      border: 1px solid #DFD8C8;
+      background: #f1f8f2;
+      border: 1px solid #c8e6c9;
       border-radius: 8px;
       padding: 12px;
     }
@@ -192,26 +210,26 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      color: #14322A;
+      color: #2e7d32;
       letter-spacing: 0.05em;
     }
     .meta-value {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
-      color: #1C2A24;
+      color: #132a16;
       margin-top: 2px;
     }
     .section-title {
       font-size: 16px;
       font-weight: 800;
-      color: #14322A;
+      color: #1b5e20;
       margin: 24px 0 10px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
     .overview-box {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
+      background: #f1f8f2;
+      border: 1px solid #c8e6c9;
       border-radius: 8px;
       padding: 16px;
       font-size: 13.5px;
@@ -224,7 +242,7 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       margin-bottom: 4px;
     }
     .module-card {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #c8e6c9;
       border-radius: 10px;
       padding: 18px;
       margin-bottom: 16px;
@@ -236,7 +254,7 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid #e8f5e9;
       padding-bottom: 10px;
       margin-bottom: 12px;
     }
@@ -245,21 +263,21 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
-      color: #B45309;
+      color: #2e7d32;
     }
     .module-head h3 {
       margin: 2px 0;
       font-size: 17px;
-      color: #1C2A24;
+      color: #132a16;
     }
     .module-sub {
       margin: 0;
       font-size: 12.5px;
-      color: #6b7280;
+      color: #4b6650;
     }
     .module-pill {
-      background: #f1f5f9;
-      color: #334155;
+      background: #e8f5e9;
+      color: #1b5e20;
       font-size: 11px;
       font-weight: 700;
       padding: 4px 10px;
@@ -275,13 +293,13 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       margin: 0 0 8px;
       font-size: 12px;
       text-transform: uppercase;
-      color: #14322A;
+      color: #1b5e20;
     }
     .module-grid ul {
       margin: 0;
       padding-left: 16px;
       font-size: 12.5px;
-      color: #374151;
+      color: #1e3a23;
     }
     .module-grid li {
       margin-bottom: 4px;
@@ -293,20 +311,20 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
     }
     .topic-item {
       font-size: 12.5px;
-      color: #374151;
+      color: #1e3a23;
     }
     .topic-code {
       font-family: ui-monospace, monospace;
       font-weight: 700;
-      color: #14322A;
+      color: #2e7d32;
       margin-right: 6px;
     }
     .footer {
       margin-top: 28px;
       padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #c8e6c9;
       font-size: 12px;
-      color: #6b7280;
+      color: #4b6650;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
@@ -341,11 +359,11 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
     <section class="meta-grid">
       <div class="meta-card">
         <div class="meta-label">Total Modules</div>
-        <div class="meta-value">${course.totalModules} Module${course.totalModules > 1 ? 's' : ''}</div>
+        <div class="meta-value">${course.totalModules} Module${course.totalModules > 1 ? 's' : ''} (${totalCourseSlides} Slides)</div>
       </div>
       <div class="meta-card">
         <div class="meta-label">Lesson Depth</div>
-        <div class="meta-value">20 Slides / Module</div>
+        <div class="meta-value">${slideDepthLabel}</div>
       </div>
       <div class="meta-card">
         <div class="meta-label">Assessment Bank</div>

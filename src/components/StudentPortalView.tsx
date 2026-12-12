@@ -1011,7 +1011,7 @@ export function StudentPortalView({
                             type="button"
                             disabled={isDownloading}
                             onClick={() => void handleDownloadCertificatePdf(cert)}
-                            className="min-h-8 px-3 py-1.5 rounded-lg bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-[11px] font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                            className="min-h-8 px-3 py-1.5 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-[11px] font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
                           >
                             <Download className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{isDownloading ? 'Preparing PDF...' : 'Download PDF Certificate'}</span>
@@ -1236,7 +1236,7 @@ export function StudentPortalView({
                     >
                       <div className="space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-[#346739] dark:text-emerald-400 inline-flex items-center gap-1.5">
+                          <span className="font-bold text-[#2E7D32] dark:text-emerald-400 inline-flex items-center gap-1.5">
                             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                             <span>{cert.courseCode} &middot; Completed</span>
                           </span>
@@ -1270,7 +1270,7 @@ export function StudentPortalView({
                           type="button"
                           disabled={isDownloading}
                           onClick={() => void handleDownloadCertificatePdf(cert)}
-                          className="min-h-10 px-4 py-2 rounded-xl bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+                          className="min-h-10 px-4 py-2 rounded-xl bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
                         >
                           <Download className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{isDownloading ? 'Generating PDF...' : 'Download PDF'}</span>
@@ -1318,7 +1318,7 @@ export function StudentPortalView({
                       <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
-                          className="h-full rounded-full bg-[#346739] dark:bg-emerald-500 transition-all"
+                          className="h-full rounded-full bg-[#2E7D32] dark:bg-emerald-500 transition-all"
                         />
                       </div>
                       <div className="flex items-center justify-between gap-3 pt-1">

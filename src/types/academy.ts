@@ -93,11 +93,51 @@ export interface ModuleQuizQuestion {
   explanation: string;
 }
 
+export type SlideVisualKind =
+  | 'excel-workspace'
+  | 'excel-ribbon'
+  | 'excel-grid'
+  | 'excel-dialog'
+  | 'excel-pivot'
+  | 'excel-powerquery'
+  | 'excel-chart'
+  | 'excel-flow'
+  | 'word-workspace'
+  | 'word-ribbon'
+  | 'word-page'
+  | 'word-table'
+  | 'word-dialog';
+
+export interface SlideVisualSpec {
+  kind: SlideVisualKind;
+  caption: string;
+  ribbonTab?: string;
+  ribbonButtons?: string[];
+  activeCell?: string;
+  formulaBar?: string;
+  gridHeaders?: string[];
+  gridRows?: string[][];
+  outputBadge?: string;
+  dialogTitle?: string;
+  dialogFields?: { label: string; value: string; checked?: boolean }[];
+  calloutBadges?: { num: string; label: string; detail: string }[];
+  docTitle?: string;
+  docAlignment?: 'left' | 'center' | 'right' | 'justify';
+  docLines?: string[];
+  docLayoutNote?: string;
+  chartBars?: { label: string; valuePct: number; valueText: string }[];
+  pivotAreas?: { area: string; fields: string[] }[];
+  querySteps?: string[];
+  flowNodes?: { step: string; title: string; detail: string }[];
+}
+
 export interface CourseModuleSection {
   code: string;
   title: string;
   body: string[];
   bullets?: string[];
+  notes?: string;
+  visual?: SlideVisualSpec;
   table?: {
     headers: string[];
     rows: string[][];

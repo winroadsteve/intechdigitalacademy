@@ -46,6 +46,7 @@ import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
 import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { RichInlineText, stripInlineMarkdown } from './RichInlineText';
+import { SlideVisualDiagram } from './SlideVisualDiagram';
 import { buildModuleLessonSlides } from '../lib/lessonSlides';
 import {
   computeCourseCertificates,
@@ -639,11 +640,14 @@ export function CourseWorkspaceView({
     const bulletsText = activeStudySection.bullets
       ? stripInlineMarkdown(activeStudySection.bullets.join(' '))
       : '';
+    const notesText = activeStudySection.notes
+      ? `Instructor Notes: ${stripInlineMarkdown(activeStudySection.notes)}`
+      : '';
     const pageIntro =
       safeStudyPageIndex === 0
         ? `${activeCourse.code}, ${activeCourse.title}. Module ${activeModule.romanNumeral}: ${activeModule.title}. `
         : '';
-    return `${pageIntro}Slide ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${stripInlineMarkdown(activeStudySection.title)}. ${bodyText} ${bulletsText}`.trim();
+    return `${pageIntro}Slide ${safeStudyPageIndex + 1} of ${totalStudyPages}, Section ${activeStudySection.code}: ${stripInlineMarkdown(activeStudySection.title)}. ${bodyText} ${bulletsText} ${notesText}`.trim();
   }, [activeCourse, activeModule, activeStudySection, safeStudyPageIndex, totalStudyPages]);
 
   // Summary metrics across active course sets
@@ -1220,17 +1224,17 @@ export function CourseWorkspaceView({
         </div>
 
         {activeCourseCertificate?.earned && (
-          <div className="rounded-xl border border-[#99AD7A] dark:border-emerald-700/60 bg-[#E7EFEA]/70 dark:bg-emerald-950/35 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-xl border border-[#81C784] dark:border-emerald-700/60 bg-[#E8F5E9] dark:bg-emerald-950/35 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <Award
-                className="w-5 h-5 text-[#346739] dark:text-emerald-400 shrink-0 mt-0.5"
+                className="w-5 h-5 text-[#2E7D32] dark:text-emerald-400 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div>
-                <p className="text-xs sm:text-sm font-extrabold text-[#14322A] dark:text-emerald-200">
+                <p className="text-xs sm:text-sm font-extrabold text-[#132A16] dark:text-emerald-200">
                   Course Completed &middot; Official PDF Certificate Ready
                 </p>
-                <p className="text-[11px] sm:text-xs text-[#5C6B63] dark:text-slate-300 tabular-nums">
+                <p className="text-[11px] sm:text-xs text-[#4B6650] dark:text-slate-300 tabular-nums">
                   {activeCourseCertificate.modulesPassed}/{activeCourseCertificate.totalModules}{' '}
                   modules passed &middot; Average Score {activeCourseCertificate.averageScorePct}% &middot;{' '}
                   <span className="font-mono">{activeCourseCertificate.certificateId}</span>
@@ -1241,7 +1245,7 @@ export function CourseWorkspaceView({
               <button
                 type="button"
                 onClick={() => setCertModalOpen(true)}
-                className="min-h-9 px-3.5 py-1.5 rounded-lg border border-[#99AD7A] dark:border-emerald-700 bg-white dark:bg-[#080D0B] text-xs font-bold text-[#14322A] dark:text-emerald-200 hover:border-[#346739] transition-colors inline-flex items-center gap-1.5"
+                className="min-h-9 px-3.5 py-1.5 rounded-lg border border-[#81C784] dark:border-emerald-700 bg-white dark:bg-[#080D0B] text-xs font-bold text-[#1B5E20] dark:text-emerald-200 hover:border-[#2E7D32] transition-colors inline-flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Preview Certificate</span>
@@ -1250,7 +1254,7 @@ export function CourseWorkspaceView({
                 type="button"
                 disabled={downloadingCert}
                 onClick={() => void handleDownloadActiveCertificate()}
-                className="min-h-9 px-3.5 py-1.5 rounded-lg bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+                className="min-h-9 px-3.5 py-1.5 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{downloadingCert ? 'Generating PDF...' : 'Download PDF'}</span>
@@ -1266,6 +1270,7 @@ export function CourseWorkspaceView({
             const bestA = bestScores[`${mod.id}:setA`];
             const bestB = bestScores[`${mod.id}:setB`];
             const hasVideo = Boolean(moduleVideos[mod.id]);
+            const modSlideCount = buildModuleLessonSlides(activeCourse, mod).length;
             return (
               <button
                 key={mod.id}
@@ -1286,7 +1291,7 @@ export function CourseWorkspaceView({
                       {hasVideo && (
                         <PlaySquare className="w-3.5 h-3.5 text-emerald-500" aria-label="Has class video" />
                       )}
-                      <span>20 slides</span>
+                      <span>{modSlideCount} slides</span>
                     </span>
                   </div>
                   <p className="text-sm font-extrabold font-display leading-snug text-slate-900 dark:text-slate-100">
@@ -1334,7 +1339,7 @@ export function CourseWorkspaceView({
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>{isSignedIn ? 'Lesson Slides (20)' : 'Slide 1 Preview'}</span>
+              <span>{isSignedIn ? `Lesson Slides (${totalStudyPages})` : 'Slide 1 Preview'}</span>
             </button>
             <button
               type="button"
@@ -1784,6 +1789,22 @@ export function CourseWorkspaceView({
                   ))}
                 </div>
 
+                {activeStudySection.visual && (
+                  <SlideVisualDiagram visual={activeStudySection.visual} />
+                )}
+
+                {activeStudySection.notes && (
+                  <div className="rounded-xl border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#E8F5E9]/70 dark:bg-emerald-950/35 p-4 sm:p-5 space-y-1.5 max-w-4xl">
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-[#1B5E20] dark:text-emerald-300 flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span>Instructor Explanation &amp; Further Notes</span>
+                    </p>
+                    <p className="text-sm text-[#132A16] dark:text-emerald-100 leading-relaxed">
+                      <RichInlineText text={activeStudySection.notes} />
+                    </p>
+                  </div>
+                )}
+
                 {activeStudySection.bullets && activeStudySection.bullets.length > 0 && (
                   <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0B110F] p-4 sm:p-5 space-y-3 max-w-4xl">
                     <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
@@ -2112,7 +2133,7 @@ export function CourseWorkspaceView({
                           type="button"
                           disabled={downloadingCert}
                           onClick={() => void handleDownloadActiveCertificate()}
-                          className="min-h-10 px-3.5 py-2 rounded-xl bg-[#14322A] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#346739] dark:hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-60"
+                          className="min-h-10 px-3.5 py-2 rounded-xl bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors flex items-center gap-1.5 disabled:opacity-60"
                         >
                           <Download className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{downloadingCert ? 'Generating PDF...' : 'Download PDF Certificate'}</span>

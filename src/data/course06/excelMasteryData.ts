@@ -8,7 +8,7 @@ export const COURSE_06_INFO = {
   code: 'Best Seller · Excel',
   title: 'Excel Mastery & Data Analytics (Beginner to Advanced)',
   subtitle:
-    'Complete Excel curriculum from worksheet architecture and core formulas to XLOOKUP, PivotTables, Power Query, and KPI dashboards, featuring an interactive Formula Lab and 400 exam questions.',
+    'Complete 64-slide illustrated Excel curriculum with Instructor Notes, MS Excel screen walkthroughs, XLOOKUP, PivotTables, Power Query, KPI dashboards, an interactive Formula Lab, and 400 exam questions.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,
