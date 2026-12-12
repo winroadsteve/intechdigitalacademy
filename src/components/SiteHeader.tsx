@@ -51,10 +51,7 @@ export function SiteHeader({
   return (
     <>
       {announcement && (
-        <div
-          className="text-center text-xs sm:text-sm font-semibold px-5 sm:px-8 py-2 text-white"
-          style={{ backgroundColor: 'var(--primary-color)' }}
-        >
+        <div className="cta-gradient-bg text-center text-xs sm:text-sm font-semibold px-5 sm:px-8 py-2 text-white">
           {announcement}
         </div>
       )}

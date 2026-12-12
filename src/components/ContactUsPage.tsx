@@ -178,7 +178,7 @@ export function ContactUsPage({ whatsappUrl, onNavigate }: ContactUsPageProps) {
                   onClick={() => setSelectedCampus('jos')}
                   className={`px-4 py-2 rounded-[var(--button-rounded-radius)] text-sm font-bold ${
                     selectedCampus === 'jos'
-                      ? 'bg-[var(--primary-color)] text-white'
+                      ? 'bg-[var(--primary-color)] text-[var(--primary-button-text-color)]'
                       : 'bg-[var(--secondary-button-bg-color)] text-[var(--primary-color)]'
                   }`}
                 >
@@ -189,7 +189,7 @@ export function ContactUsPage({ whatsappUrl, onNavigate }: ContactUsPageProps) {
                   onClick={() => setSelectedCampus('lagos')}
                   className={`px-4 py-2 rounded-[var(--button-rounded-radius)] text-sm font-bold ${
                     selectedCampus === 'lagos'
-                      ? 'bg-[var(--primary-color)] text-white'
+                      ? 'bg-[var(--primary-color)] text-[var(--primary-button-text-color)]'
                       : 'bg-[var(--secondary-button-bg-color)] text-[var(--primary-color)]'
                   }`}
                 >

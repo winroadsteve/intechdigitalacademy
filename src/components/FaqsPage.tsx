@@ -116,7 +116,7 @@ export function FaqsPage({ onNavigate }: FaqsPageProps) {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-[var(--button-rounded-radius)] text-sm font-semibold transition-colors ${
                   selectedCategory === cat
-                    ? 'bg-[var(--primary-color)] text-white'
+                    ? 'bg-[var(--primary-color)] text-[var(--primary-button-text-color)]'
                     : 'bg-[var(--secondary-button-bg-color)] text-[var(--primary-color)] hover:bg-[var(--secondary-button-hover-bg-color)]'
                 }`}
               >

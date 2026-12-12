@@ -115,7 +115,7 @@ export function AboutUsPage({
             ))}
           </div>
 
-          <div className="rounded-2xl bg-[var(--primary-color)] text-white p-8 sm:p-10 flex flex-wrap items-center justify-between gap-6">
+          <div className="rounded-2xl cta-gradient-bg text-white p-8 sm:p-10 flex flex-wrap items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <h3 className="text-2xl font-bold font-heading text-white">
                 Join Our Peer Study &amp; Mentorship Community
@@ -130,7 +130,7 @@ export function AboutUsPage({
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signup')}
-                  className="px-6 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[var(--primary-color)] font-bold text-sm hover:bg-[#E6F7EF]"
+                  className="px-6 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-sm hover:bg-[#E6F7EF]"
                 >
                   Create Student Account
                 </button>

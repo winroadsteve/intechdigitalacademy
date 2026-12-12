@@ -260,12 +260,12 @@ export function HomePageView({
           <svg
             viewBox="0 0 1440 90"
             preserveAspectRatio="none"
-            className="w-full h-12 sm:h-16 rotate-180"
+            className="w-full h-12 sm:h-16 block"
             aria-hidden="true"
           >
             <path
               className="fill-[#FCFBF7] dark:fill-[#050807] transition-colors"
-              d="M0,0 C320,80 1120,80 1440,0 L1440,90 L0,90 Z"
+              d="M0,90 C360,15 1080,15 1440,90 L1440,90 L0,90 Z"
             />
           </svg>
         </div>
@@ -605,7 +605,7 @@ export function HomePageView({
                         onClick={() => onVoteUpcoming(item.id)}
                         className={`w-full py-2 px-3 rounded-[var(--button-rounded-radius)] text-xs font-bold flex items-center justify-between transition-colors ${
                           voted
-                            ? 'bg-[var(--primary-color)] text-white'
+                            ? 'bg-[var(--primary-color)] text-[var(--primary-button-text-color)]'
                             : 'bg-[var(--secondary-button-bg-color)] text-[var(--secondary-button-text-color)] hover:bg-[var(--secondary-button-hover-bg-color)]'
                         }`}
                       >
@@ -829,7 +829,7 @@ export function HomePageView({
                 onClick={() => onToggleSparkLike(featuredSpark)}
                 className={`px-4 py-2.5 rounded-[var(--button-rounded-radius)] text-sm font-semibold border transition-colors inline-flex items-center gap-2 ${
                   featuredLiked
-                    ? 'bg-[var(--primary-color)] text-white border-[var(--primary-color)]'
+                    ? 'bg-[var(--primary-color)] text-[var(--primary-button-text-color)] border-[var(--primary-color)]'
                     : 'bg-[var(--light-background-color)] text-[var(--dark-text-color)] border-[var(--light-border-color)] hover:border-[var(--primary-color)]'
                 }`}
               >
@@ -857,7 +857,7 @@ export function HomePageView({
             </div>
           </article>
 
-          <article className="lg:col-span-5 rounded-2xl bg-[var(--primary-color)] text-white p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-md">
+          <article className="lg:col-span-5 rounded-2xl cta-gradient-bg text-white p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-md">
             <div className="space-y-3">
               <span className="inline-block px-3 py-1 rounded-[var(--button-rounded-radius)] tint-white-20 text-xs font-bold">
                 Cohort &amp; Study Support
@@ -875,7 +875,7 @@ export function HomePageView({
                 href={appConfig.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-5 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[var(--primary-color)] font-bold text-sm hover:bg-[#E6F7EF] transition-colors inline-flex items-center gap-2"
+                className="px-5 py-3 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-sm hover:bg-[#E6F7EF] transition-colors inline-flex items-center gap-2"
               >
                 <i className="fa-brands fa-whatsapp text-base" aria-hidden="true" />
                 <span>Join WhatsApp Group</span>
@@ -1053,7 +1053,7 @@ export function HomePageView({
                 e.preventDefault();
                 onNavigate('/admission');
               }}
-              className="w-full sm:w-auto px-8 py-4 rounded-[var(--button-rounded-radius)] bg-white text-[var(--primary-color)] font-bold text-lg shadow-lg hover:bg-[#E6F7EF] hover:-translate-y-1 transition-all inline-flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-8 py-4 rounded-[var(--button-rounded-radius)] bg-white text-[#14322A] font-bold text-lg shadow-lg hover:bg-[#E6F7EF] hover:-translate-y-1 transition-all inline-flex items-center justify-center gap-2"
             >
               <span>Claim Your Spot</span>
               <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
