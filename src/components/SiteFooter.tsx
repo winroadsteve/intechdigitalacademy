@@ -250,7 +250,7 @@ export function SiteFooter({
                   aria-hidden="true"
                 />
                 <a
-                  href="tel:+2348035550192"
+                  href="tel:+2348141824946"
                   className="hover:text-[var(--accent3-color)] transition-colors"
                 >
                   +234 803 555 0192
