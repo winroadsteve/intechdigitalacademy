@@ -5,6 +5,8 @@ import { COURSE_04_INFO, COURSE_04_MODULES } from './course04/course04Data';
 import { COURSE_05_INFO, COURSE_05_MODULES } from './course05/msOfficeData';
 import { COURSE_06_INFO, COURSE_06_MODULES } from './course06/excelMasteryData';
 import { COURSE_07_INFO, COURSE_07_MODULES } from './course07/cybersecurityData';
+import { COURSE_08_INFO, COURSE_08_MODULES } from './course08/googleAdsData';
+import { COURSE_09_INFO, COURSE_09_MODULES } from './course09/capcutVideoData';
 import type { CourseCatalogItem } from '../types/academy';
 
 export const COURSES_CATALOG: CourseCatalogItem[] = [
@@ -89,6 +91,44 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     setsPerModule: COURSE_07_INFO.setsPerModule,
     totalQuestions: COURSE_07_INFO.totalQuestions,
     modules: COURSE_07_MODULES,
+  },
+  {
+    id: 'course08',
+    code: COURSE_08_INFO.code,
+    shortTitle: 'Google Ads Mastery (Incl. YouTube)',
+    title: COURSE_08_INFO.title,
+    subtitle: COURSE_08_INFO.subtitle,
+    trackLabel: 'Best Seller · Google & YouTube Ads',
+    interestCategory: 'ads',
+    audienceNote:
+      '110 illustrated slides with Instructor Notes + 16 interactive campaign practice projects covering Search RSAs, Bidding, GTM/GA4 Conversions, YouTube ABCD & Shorts funnels, and Performance Max scaling.',
+    recommended: false,
+    isBestSeller: true,
+    isOpenSource: false,
+    totalModules: COURSE_08_INFO.totalModules,
+    questionsPerSet: COURSE_08_INFO.questionsPerSet,
+    setsPerModule: COURSE_08_INFO.setsPerModule,
+    totalQuestions: COURSE_08_INFO.totalQuestions,
+    modules: COURSE_08_MODULES,
+  },
+  {
+    id: 'course09',
+    code: COURSE_09_INFO.code,
+    shortTitle: 'Video Editing & CapCut Edit',
+    title: COURSE_09_INFO.title,
+    subtitle: COURSE_09_INFO.subtitle,
+    trackLabel: 'Best Seller · Video & CapCut Edit',
+    interestCategory: 'video',
+    audienceNote:
+      '110 illustrated slides with Instructor Notes + 16 interactive CapCut Studio practice projects covering J-Cuts, B-Roll, -14 LUFS audio, Safe-Zone kinetic captions, Rec.709 color grading & ad hooks.',
+    recommended: false,
+    isBestSeller: true,
+    isOpenSource: false,
+    totalModules: COURSE_09_INFO.totalModules,
+    questionsPerSet: COURSE_09_INFO.questionsPerSet,
+    setsPerModule: COURSE_09_INFO.setsPerModule,
+    totalQuestions: COURSE_09_INFO.totalQuestions,
+    modules: COURSE_09_MODULES,
   },
   {
     id: 'course02',

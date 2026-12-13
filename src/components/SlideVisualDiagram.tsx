@@ -301,18 +301,24 @@ function ExcelSpreadsheetGrid({ visual }: { visual: SlideVisualSpec }) {
 
 export function SlideVisualDiagram({ visual }: SlideVisualDiagramProps) {
   const isWord = visual.kind.startsWith('word-');
+  const isGads = visual.kind.startsWith('gads-');
+  const isCapcut = visual.kind.startsWith('capcut-');
+
+  const headerTitle = isGads
+    ? 'Google Ads & YouTube Ads Manager Walkthrough'
+    : isCapcut
+    ? 'CapCut & Video Editor Visual Walkthrough'
+    : isWord
+    ? 'Microsoft Word Visual Walkthrough Screenshot'
+    : 'Microsoft Excel Visual Walkthrough Screenshot';
 
   return (
     <figure className="rounded-xl border border-[#C8E6C9] dark:border-emerald-900/60 bg-[#F1F8F2] dark:bg-[#071209] p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wide text-[#2E7D32] dark:text-emerald-400">
-        <span>
-          {isWord
-            ? 'Microsoft Word Visual Walkthrough Screenshot'
-            : 'Microsoft Excel Visual Walkthrough Screenshot'}
-        </span>
+        <span>{headerTitle}</span>
         {visual.ribbonTab && (
           <span className="font-mono text-[#1B5E20] dark:text-emerald-300">
-            Tab: {visual.ribbonTab}
+            {isGads || isCapcut ? 'Panel' : 'Tab'}: {visual.ribbonTab}
           </span>
         )}
       </div>
@@ -662,6 +668,445 @@ export function SlideVisualDiagram({ visual }: SlideVisualDiagramProps) {
             </div>
           </div>
         </WordWindowFrame>
+      )}
+
+      {/* GOOGLE ADS & YOUTUBE VISUAL VARIANTS */}
+      {visual.kind === 'gads-dashboard' && (
+        <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm text-slate-900 dark:text-slate-100">
+          <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between gap-3 text-[11px] font-semibold">
+            <div className="flex items-center gap-2">
+              <span className="px-1.5 py-0.5 rounded bg-white/15 font-extrabold">G Ads</span>
+              <span className="font-bold truncate">
+                {visual.dialogTitle ?? 'Google Ads · Campaign Overview'}
+              </span>
+            </div>
+            <span className="font-mono text-[10px] opacity-90 shrink-0">
+              {visual.outputBadge ?? 'Account Status: Active'}
+            </span>
+          </div>
+          {visual.ribbonButtons && visual.ribbonButtons.length > 0 && (
+            <div className="bg-[#F3F8F4] dark:bg-[#071209] border-b border-slate-200 dark:border-emerald-900/50 px-3.5 py-2 flex flex-wrap gap-1.5 text-[11px]">
+              {visual.ribbonButtons.map((btn, idx) => (
+                <span
+                  key={`${btn}-${idx}`}
+                  className={`px-2.5 py-0.5 rounded border font-semibold ${
+                    idx === 0
+                      ? 'bg-[#E8F5E9] border-[#66BB6A] text-[#1B5E20] dark:bg-emerald-950 dark:text-emerald-300'
+                      : 'bg-white dark:bg-[#0D1E11] border-slate-200 dark:border-emerald-900/50 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {btn}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="p-3.5 sm:p-4 space-y-3">
+            {visual.adMetrics && visual.adMetrics.length > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {visual.adMetrics.map((m, i) => (
+                  <div
+                    key={`${m.label}-${i}`}
+                    className="rounded-lg border border-slate-200 dark:border-emerald-900/50 bg-[#F8FAF8] dark:bg-[#071209] p-2.5"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {m.label}
+                    </p>
+                    <p className="text-sm sm:text-base font-extrabold text-[#132A16] dark:text-white tabular-nums mt-0.5">
+                      {m.value}
+                    </p>
+                    {m.delta && (
+                      <p className="text-[10px] font-bold text-[#2E7D32] dark:text-emerald-400 mt-0.5">
+                        {m.delta}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {visual.gridRows && visual.gridRows.length > 0 && (
+              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-emerald-900/50">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-[#E8F5E9] dark:bg-emerald-950/70 text-[#132A16] dark:text-emerald-100">
+                      {(visual.gridHeaders ?? ['Campaign', 'Status', 'CTR', 'CPA']).map((h) => (
+                        <th key={h} className="px-3 py-1.5 text-left font-bold border-b border-slate-200 dark:border-emerald-900/50">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visual.gridRows.map((row, rIdx) => (
+                      <tr key={rIdx} className="border-b last:border-b-0 border-slate-100 dark:border-emerald-950">
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} className="px-3 py-1.5 font-mono text-[11px] whitespace-nowrap">
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'gads-serp' && (
+        <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+          <div className="bg-[#F3F8F4] dark:bg-[#071209] border-b border-slate-200 dark:border-emerald-900/50 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+            <span className="font-mono font-bold text-slate-700 dark:text-slate-200 truncate">
+              Search Query: {visual.formulaBar ?? 'digital marketing training lagos'}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-[#E8F5E9] dark:bg-emerald-950 text-[#1B5E20] dark:text-emerald-300 font-bold text-[10px] shrink-0">
+              {visual.outputBadge ?? 'Ad Strength: Excellent'}
+            </span>
+          </div>
+          <div className="p-4 sm:p-5 bg-white dark:bg-[#0B190E] space-y-2.5">
+            <div className="rounded-lg border border-slate-200 dark:border-emerald-900/60 p-3.5 space-y-1.5 bg-[#FCFEFC] dark:bg-[#08150B]">
+              <p className="text-[11px] font-bold text-slate-900 dark:text-emerald-300">
+                Sponsored ·{' '}
+                <span className="font-normal text-[#2E7D32] dark:text-emerald-400">
+                  {visual.serpDisplayUrl ?? 'https://intech.org.ng/courses/google-ads'}
+                </span>
+              </p>
+              <p className="text-sm sm:text-base font-extrabold text-[#1a0dab] dark:text-sky-300 leading-snug">
+                {visual.serpHeadline ??
+                  'Master Google & YouTube Ads | Hands-On Campaign Labs | Start Today'}
+              </p>
+              {(visual.serpDescriptions ?? [
+                'Launch profitable Search, Display & YouTube campaigns with step-by-step tracking and live optimization.',
+              ]).map((desc, idx) => (
+                <p key={idx} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {desc}
+                </p>
+              ))}
+              {visual.serpExtensions && visual.serpExtensions.length > 0 && (
+                <div className="pt-1.5 flex flex-wrap gap-2">
+                  {visual.serpExtensions.map((ext) => (
+                    <span
+                      key={ext}
+                      className="text-[11px] font-semibold text-[#1a0dab] dark:text-sky-300 underline decoration-dotted"
+                    >
+                      {ext}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'gads-keywords' && (
+        <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+          <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+            <span>{visual.dialogTitle ?? 'Keyword Match Types & Search Terms Planner'}</span>
+            <span className="font-mono">{visual.outputBadge ?? 'CPC & Intent Matrix'}</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="bg-[#E8F5E9] dark:bg-emerald-950/80 text-[#132A16] dark:text-emerald-100">
+                  {(visual.gridHeaders ?? ['Syntax', 'Match Type', 'Triggers Query', 'Est. CPC']).map((h) => (
+                    <th key={h} className="px-3 py-2 text-left font-bold border-b border-slate-200 dark:border-emerald-900/60">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(visual.gridRows ?? []).map((row, idx) => (
+                  <tr key={idx} className="border-b last:border-b-0 border-slate-100 dark:border-emerald-950">
+                    {row.map((cell, cIdx) => (
+                      <td
+                        key={cIdx}
+                        className={`px-3 py-2 ${
+                          cIdx === 0
+                            ? 'font-mono font-bold text-[#1B5E20] dark:text-emerald-300 whitespace-nowrap'
+                            : 'text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'gads-youtube' && (
+        <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#0B110F] text-white shadow-sm">
+          <div className="bg-[#17241D] px-3.5 py-2 flex items-center justify-between text-[11px] font-bold border-b border-emerald-900/60">
+            <span className="text-emerald-300">
+              YouTube Video Ad Format: {visual.youtubeCard?.format ?? 'Skippable In-Stream'}
+            </span>
+            <span className="font-mono text-amber-300 tabular-nums">
+              {visual.youtubeCard?.cpv ?? 'CPV: $0.03'}
+            </span>
+          </div>
+          <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="md:col-span-7 rounded-lg bg-gradient-to-br from-[#132A16] to-[#071209] border border-emerald-800/70 p-4 space-y-3">
+              <div className="flex items-center justify-between text-[10px] font-mono text-emerald-300">
+                <span>HOOK TIMER: {visual.youtubeCard?.hookSecond ?? '0:00 - 0:05'}</span>
+                <span className="px-2 py-0.5 rounded bg-black/50 border border-white/20 text-white">
+                  Skip Ad in 5s
+                </span>
+              </div>
+              <p className="text-sm sm:text-base font-extrabold text-white leading-snug">
+                {visual.youtubeCard?.title ?? 'Stop Wasting Ad Budget — Target High-Intent Buyers'}
+              </p>
+              <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                <span className="text-[11px] text-slate-300">
+                  {visual.youtubeCard?.channel ?? 'Sponsored · Intech Digital'}
+                </span>
+                <span className="px-3 py-1 rounded bg-[#2E7D32] text-white text-xs font-extrabold">
+                  {visual.youtubeCard?.ctaLabel ?? 'Enroll Now'}
+                </span>
+              </div>
+            </div>
+            <div className="md:col-span-5 space-y-2">
+              {(visual.adMetrics ?? [
+                { label: 'View Rate', value: '34.8%', delta: 'Strong 5s hook' },
+                { label: 'Watch 50%+', value: '48.2%', delta: 'Engaged viewers' },
+                { label: 'Conversion Lift', value: '3.2x', delta: 'Video + CTA' },
+              ]).map((m) => (
+                <div key={m.label} className="rounded-lg bg-white/5 border border-white/10 px-3 py-2 flex items-center justify-between">
+                  <span className="text-[11px] text-slate-300">{m.label}</span>
+                  <span className="text-xs font-mono font-extrabold text-emerald-300 tabular-nums">
+                    {m.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'gads-flow' && (
+        <div className="rounded-xl border border-[#A5D6A7] dark:border-emerald-800 bg-white dark:bg-[#0B190E] p-4 sm:p-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {(visual.flowNodes ?? []).map((node, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-[#C8E6C9] dark:border-emerald-900/60 bg-[#F1F8F2] dark:bg-[#071209] p-3.5 space-y-1.5"
+              >
+                <span className="text-[11px] font-mono font-extrabold text-[#2E7D32] dark:text-emerald-400">
+                  {node.step}
+                </span>
+                <p className="text-sm font-extrabold text-[#132A16] dark:text-white leading-snug">
+                  {node.title}
+                </p>
+                <p className="text-xs text-[#4B6650] dark:text-slate-300 leading-relaxed">
+                  {node.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* CAPCUT & VIDEO EDITING VISUAL VARIANTS */}
+      {(visual.kind === 'capcut-workspace' || visual.kind === 'capcut-timeline') && (
+        <div className="rounded-xl overflow-hidden border border-emerald-800/70 bg-[#0D1411] text-slate-100 shadow-sm">
+          <div className="bg-[#15211B] px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] font-bold border-b border-emerald-900/50">
+            <span className="text-emerald-300">
+              {visual.dialogTitle ?? 'CapCut Desktop · Multi-Track Editor'}
+            </span>
+            <span className="font-mono text-[10px] text-slate-300">
+              {visual.outputBadge ?? '1080×1920 · 30fps · 00:00:12:08'}
+            </span>
+          </div>
+          {visual.ribbonButtons && visual.ribbonButtons.length > 0 && (
+            <div className="bg-[#101915] px-3.5 py-2 border-b border-emerald-950 flex flex-wrap gap-1.5 text-[11px]">
+              {visual.ribbonButtons.map((tool, i) => (
+                <span
+                  key={`${tool}-${i}`}
+                  className={`px-2.5 py-0.5 rounded border font-semibold ${
+                    i === 0
+                      ? 'bg-[#2E7D32] border-emerald-500 text-white'
+                      : 'bg-[#17251E] border-emerald-900/60 text-slate-200'
+                  }`}
+                >
+                  {tool}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="p-3.5 sm:p-4 space-y-2.5">
+            {(visual.timelineTracks ?? [
+              {
+                track: 'V2',
+                label: 'B-Roll / Cutaway',
+                tone: 'blue',
+                segments: [
+                  { text: 'Product Close-Up', widthPct: 45 },
+                  { text: 'Screen Recording', widthPct: 40 },
+                ],
+              },
+              {
+                track: 'V1',
+                label: 'Main A-Roll',
+                tone: 'emerald',
+                segments: [
+                  { text: 'Hook 0–3s', widthPct: 24 },
+                  { text: 'Body Explanation', widthPct: 50 },
+                  { text: 'CTA', widthPct: 26 },
+                ],
+              },
+              {
+                track: 'T1',
+                label: 'Auto Captions',
+                tone: 'amber',
+                segments: [{ text: 'Dynamic Kinetic Subtitles (Safe Zone)', widthPct: 90 }],
+              },
+              {
+                track: 'A1',
+                label: 'Voice + Music (-18dB)',
+                tone: 'slate',
+                segments: [{ text: 'Clean Vocal -14 LUFS + Beat Bed', widthPct: 100 }],
+              },
+            ]).map((tr) => {
+              const barColors =
+                tr.tone === 'emerald'
+                  ? 'bg-[#2E7D32] text-white border-emerald-400/40'
+                  : tr.tone === 'blue'
+                  ? 'bg-sky-700 text-white border-sky-400/40'
+                  : tr.tone === 'amber'
+                  ? 'bg-amber-600 text-white border-amber-300/40'
+                  : 'bg-slate-700 text-slate-100 border-slate-500/40';
+              return (
+                <div key={tr.track} className="flex items-center gap-2.5">
+                  <div className="w-24 sm:w-28 shrink-0 text-[10px] font-mono">
+                    <span className="font-extrabold text-emerald-400">{tr.track}</span>{' '}
+                    <span className="text-slate-300 truncate">{tr.label}</span>
+                  </div>
+                  <div className="flex-1 bg-[#080D0B] border border-emerald-950 rounded p-1 flex items-center gap-1 overflow-hidden">
+                    {tr.segments.map((seg, sIdx) => (
+                      <div
+                        key={sIdx}
+                        style={{ width: `${seg.widthPct}%` }}
+                        className={`px-2 py-1 rounded border text-[10px] font-semibold truncate ${barColors}`}
+                      >
+                        {seg.text}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'capcut-captions' && (
+        <div className="rounded-xl overflow-hidden border border-emerald-800/70 bg-[#0D1411] text-white p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div className="md:col-span-5 flex justify-center">
+            <div className="w-40 aspect-[9/16] rounded-xl border-2 border-emerald-500/60 bg-gradient-to-b from-[#132A16] to-[#071209] p-3 flex flex-col justify-between relative">
+              <div className="text-[9px] font-mono text-emerald-300 flex justify-between">
+                <span>SAFE ZONE</span>
+                <span>{visual.captionPreview?.ratio ?? '9:16'}</span>
+              </div>
+              <div className="my-auto text-center space-y-1">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-white drop-shadow">
+                  {visual.captionPreview?.line ?? 'STOP SCROLLING IN'}{' '}
+                  <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">
+                    {visual.captionPreview?.highlightWord ?? '3 SECONDS'}
+                  </span>
+                </p>
+              </div>
+              <div className="border-t border-dashed border-amber-400/50 pt-1 text-[9px] font-mono text-amber-300 text-center">
+                TikTok/Reels UI Clear Zone
+              </div>
+            </div>
+          </div>
+          <div className="md:col-span-7 space-y-2.5">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-400">
+              {visual.captionPreview?.styleTag ?? 'Kinetic Subtitle & Safe-Zone Inspector'}
+            </p>
+            {(visual.dialogFields ?? []).map((f, idx) => (
+              <div
+                key={idx}
+                className="flex items-center justify-between gap-2 rounded-lg bg-[#14221B] border border-emerald-900/60 px-3 py-2 text-xs"
+              >
+                <span className="text-slate-300 font-semibold">{f.label}</span>
+                <span className="font-mono font-bold text-emerald-300">{f.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'capcut-color' && (
+        <div className="rounded-xl overflow-hidden border border-emerald-800/70 bg-[#0D1411] text-white p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold border-b border-emerald-900/60 pb-2">
+            <span className="text-emerald-300">
+              {visual.dialogTitle ?? 'Color Adjustment & LUT Inspector'}
+            </span>
+            <span className="font-mono text-slate-300">{visual.outputBadge ?? 'Rec.709 Safe'}</span>
+          </div>
+          <div className="space-y-2.5">
+            {(visual.colorControls ?? [
+              { name: 'Exposure', value: '+8', pct: 58 },
+              { name: 'Contrast', value: '+14', pct: 64 },
+              { name: 'Saturation', value: '+10', pct: 60 },
+              { name: 'Skin Tone Warmth', value: '+5', pct: 55 },
+            ]).map((ctrl) => (
+              <div key={ctrl.name} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="font-semibold text-slate-200">{ctrl.name}</span>
+                  <span className="font-mono font-bold text-emerald-300 tabular-nums">
+                    {ctrl.value}
+                  </span>
+                </div>
+                <div className="h-2 rounded bg-[#182820] overflow-hidden">
+                  <div
+                    className="h-full rounded bg-[#66BB6A]"
+                    style={{ width: `${Math.max(8, Math.min(100, ctrl.pct))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {visual.kind === 'capcut-export' && (
+        <div className="rounded-xl overflow-hidden border border-emerald-800/70 bg-[#0D1411] text-white p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold border-b border-emerald-900/60 pb-2">
+            <span className="text-emerald-300">
+              {visual.dialogTitle ?? 'Export & Delivery Settings'}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-[#2E7D32] text-white text-[10px]">
+              {visual.outputBadge ?? 'Ready to Render'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {(visual.exportSpecs ?? [
+              { label: 'Resolution', value: '1080p Full HD', badge: 'Sharp Social' },
+              { label: 'Frame Rate', value: '30 fps / 60 fps', badge: 'Smooth' },
+              { label: 'Codec', value: 'H.264 (.mp4)', badge: 'Universal' },
+              { label: 'Bitrate', value: 'Recommended High', badge: '12–18 Mbps' },
+            ]).map((sp) => (
+              <div
+                key={sp.label}
+                className="rounded-lg bg-[#14221B] border border-emerald-900/60 px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <div>
+                  <p className="text-[10px] uppercase text-slate-400 font-bold">{sp.label}</p>
+                  <p className="text-xs font-extrabold text-white">{sp.value}</p>
+                </div>
+                {sp.badge && (
+                  <span className="text-[10px] font-mono text-emerald-300">{sp.badge}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       <CalloutLegend callouts={visual.calloutBadges} />

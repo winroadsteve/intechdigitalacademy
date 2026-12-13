@@ -6,6 +6,8 @@ import type {
 } from '../types/academy';
 import { EXCEL_MODULE_SLIDES } from '../data/course06/excelSlides';
 import { MS_WORD_50_SLIDES } from '../data/course05/msWordSlides';
+import { GOOGLE_ADS_MODULE_SLIDES } from '../data/course08/googleAdsSlides';
+import { CAPCUT_VIDEO_MODULE_SLIDES } from '../data/course09/capcutSlides';
 
 export const TARGET_SLIDES_PER_LESSON = 20;
 
@@ -74,6 +76,12 @@ export function buildModuleLessonSlides(
 ): CourseModuleSection[] {
   if (course.id === 'course06' && EXCEL_MODULE_SLIDES[mod.id]) {
     return EXCEL_MODULE_SLIDES[mod.id];
+  }
+  if (course.id === 'course08' && GOOGLE_ADS_MODULE_SLIDES[mod.id]) {
+    return GOOGLE_ADS_MODULE_SLIDES[mod.id];
+  }
+  if (course.id === 'course09' && CAPCUT_VIDEO_MODULE_SLIDES[mod.id]) {
+    return CAPCUT_VIDEO_MODULE_SLIDES[mod.id];
   }
   if (mod.id === 'course01-mod-3') {
     return MS_WORD_50_SLIDES;
@@ -271,6 +279,10 @@ export function buildModuleLessonSlides(
       ? 'Also launch the Interactive Excel Formula Lab to write live =SUM, =AVERAGE, =COUNTIF, =SUMIF, and =IF formulas.'
       : course.id === 'course07'
       ? 'Also launch the 6-Mission Cyber Defense Lab to triage phishing, ports, OWASP flaws, and AI prompt safety.'
+      : course.id === 'course08'
+      ? 'Also launch the Google & YouTube Ads Studio (16 Projects) to configure real Search, YouTube ABCD & PMax campaigns.'
+      : course.id === 'course09'
+      ? 'Also launch the CapCut Video Editing Studio (16 Projects) to practice Safe Zones, -14 LUFS audio, LUT grading & exports.'
       : 'Use the Set A and Set B practice modes right below to build confidence before taking your graded test.';
 
   slides.push({

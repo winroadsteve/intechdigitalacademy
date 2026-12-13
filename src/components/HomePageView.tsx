@@ -78,7 +78,16 @@ interface HomePageViewProps {
     moduleId?: string | null,
     setId?: CourseTestSetId | null,
     quizMode?: 'practice' | 'exam' | null,
-    viewMode?: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null
+    viewMode?:
+      | 'study'
+      | 'test'
+      | 'rwd'
+      | 'computers'
+      | 'excel'
+      | 'cyber'
+      | 'ads'
+      | 'video'
+      | null
   ) => void;
   onToggleSparkSave: (spark: DailySpark) => void;
   onToggleSparkLike: (spark: DailySpark) => void;
@@ -284,8 +293,8 @@ export function HomePageView({
             </p>
           </div>
 
-          {/* 4 Flagship Course Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:gap-8">
+          {/* 6 Flagship & Best Seller Course Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-7">
             {/* Card 1: Microsoft Excel */}
             <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
               <div className="space-y-4">
@@ -478,18 +487,130 @@ export function HomePageView({
                 </div>
               </div>
             </article>
+
+            {/* Card 5: Google Ads Mastery (incl. YouTube) — Best Seller */}
+            <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-16 h-16 rounded-2xl tint-accent-12 text-[var(--accent-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                    <i className="fa-solid fa-bullseye" aria-hidden="true" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-accent-12 text-[var(--accent-color)]">
+                    Best Seller
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
+                  Google Ads Mastery (Incl. YouTube)
+                </h3>
+                <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed">
+                  110 illustrated slides with Instructor Notes + 16 live campaign projects across
+                  Google Search, GTM/GA4 Conversions, YouTube ABCD &amp; Shorts funnels, and PMax
+                </p>
+              </div>
+              <div className="space-y-2.5 pt-2">
+                <a
+                  href="/courses#google-ads"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/courses', '#google-ads');
+                  }}
+                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
+                >
+                  <span>Learn More</span>
+                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
+                </a>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course08', 'course08-mod-1', null, null, 'study')
+                    }
+                    className="text-xs font-bold text-[var(--primary-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-book-open text-[10px]" aria-hidden="true" />
+                    <span>110 Illustrated Slides</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course08', 'course08-mod-1', null, null, 'ads')
+                    }
+                    className="text-xs font-bold text-[var(--accent-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
+                    <span>16 Ads Projects</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            {/* Card 6: Video Editing & CapCut Edit — Best Seller */}
+            <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-16 h-16 rounded-2xl tint-sky-15 text-[var(--primary-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                    <i className="fa-solid fa-clapperboard" aria-hidden="true" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-primary-15 text-[var(--primary-color)]">
+                    Best Seller
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
+                  Video Editing &amp; CapCut Edit
+                </h3>
+                <p className="text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed">
+                  110 illustrated slides with timeline visuals + 16 interactive CapCut Studio
+                  projects covering J-Cuts, -14 LUFS sound, Safe-Zone captions &amp; Rec.709 grading
+                </p>
+              </div>
+              <div className="space-y-2.5 pt-2">
+                <a
+                  href="/courses#video-editing"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/courses', '#video-editing');
+                  }}
+                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
+                >
+                  <span>Learn More</span>
+                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
+                </a>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course09', 'course09-mod-1', null, null, 'study')
+                    }
+                    className="text-xs font-bold text-[var(--primary-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-book-open text-[10px]" aria-hidden="true" />
+                    <span>110 Illustrated Slides</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course09', 'course09-mod-1', null, null, 'video')
+                    }
+                    className="text-xs font-bold text-[var(--accent-color)] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-scissors text-[10px]" aria-hidden="true" />
+                    <span>16 CapCut Projects</span>
+                  </button>
+                </div>
+              </div>
+            </article>
           </div>
 
-          {/* Interactive Access to All 7 Academy Courses & Upcoming Voter */}
+          {/* Interactive Access to All Academy Courses & Upcoming Voter */}
           <div className="rounded-2xl border border-[var(--light-border-color)] bg-[var(--light-background-color)] p-5 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="text-xl sm:text-2xl font-bold font-heading text-[var(--dark-text-color)]">
-                  Explore All {COURSES_CATALOG.length} Interactive Tracks &amp; 4 Practical Labs
+                  Explore All {COURSES_CATALOG.length} Interactive Tracks &amp; 6 Practical Labs
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-slate-300">
-                  Computers, MS-Office, Excel Mastery, Cybersecurity (Security-101), Interactive
-                  Web Coding Challenges &amp; Projects, JavaScript/React, and AI Studio—with{' '}
+                  Computers, MS-Office, Excel Mastery, Cybersecurity, Google &amp; YouTube Ads,
+                  CapCut Video Editing, Web Coding Challenges, JavaScript/React, and AI Studio—with{' '}
                   {TOTAL_ACADEMY_QUESTIONS.toLocaleString()}+ practice questions.
                 </p>
               </div>
@@ -498,7 +619,11 @@ export function HomePageView({
                 onClick={() => setShowAllTracks((prev) => !prev)}
                 className="btn-secondary-cta px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-2"
               >
-                <span>{showAllTracks ? 'Show Compact View' : 'Show Full 7-Course Studio'}</span>
+                <span>
+                  {showAllTracks
+                    ? 'Show Compact View'
+                    : `Show Full ${COURSES_CATALOG.length}-Course Studio`}
+                </span>
                 <i
                   className={`fa-solid ${showAllTracks ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs`}
                   aria-hidden="true"
@@ -583,6 +708,28 @@ export function HomePageView({
                         className="w-full py-1.5 px-3 rounded-[var(--button-rounded-radius)] tint-primary-15 text-[var(--primary-color)] text-xs font-bold hover:opacity-90"
                       >
                         6 Cyber Defense Missions
+                      </button>
+                    )}
+                    {course.id === 'course08' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenCourseAt('course08', course.modules[0].id, null, null, 'ads')
+                        }
+                        className="w-full py-1.5 px-3 rounded-[var(--button-rounded-radius)] tint-accent-12 text-[var(--accent-color)] text-xs font-bold hover:opacity-90"
+                      >
+                        16 Google &amp; YouTube Ads Projects
+                      </button>
+                    )}
+                    {course.id === 'course09' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenCourseAt('course09', course.modules[0].id, null, null, 'video')
+                        }
+                        className="w-full py-1.5 px-3 rounded-[var(--button-rounded-radius)] tint-sky-15 text-[var(--primary-color)] text-xs font-bold hover:opacity-90"
+                      >
+                        16 CapCut Video Editing Projects
                       </button>
                     )}
                   </div>

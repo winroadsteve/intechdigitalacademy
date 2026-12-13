@@ -665,7 +665,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["course01", "course02", "course03", "course04", "course05", "course06", "course07"]
+          "enum": ["course01", "course02", "course03", "course04", "course05", "course06", "course07", "course08", "course09"]
         },
         "moduleId": {
           "type": "string",
@@ -722,7 +722,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["course01", "course02", "course03", "course04", "course05", "course06", "course07"]
+          "enum": ["course01", "course02", "course03", "course04", "course05", "course06", "course07", "course08", "course09"]
         },
         "youtubeUrl": {
           "type": "string",

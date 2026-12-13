@@ -12,7 +12,16 @@ interface CoursesCatalogPageProps {
     moduleId?: string | null,
     setId?: CourseTestSetId | null,
     quizMode?: 'practice' | 'exam' | null,
-    viewMode?: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null
+    viewMode?:
+      | 'study'
+      | 'test'
+      | 'rwd'
+      | 'computers'
+      | 'excel'
+      | 'cyber'
+      | 'ads'
+      | 'video'
+      | null
   ) => void;
 }
 
@@ -95,6 +104,46 @@ const FLAGSHIP_DETAILS = [
     duration: '6 Weeks · Interactive Browser Coding Studio',
     idealFor: 'Aspiring web developers, UI builders, freelancers & career starters',
   },
+  {
+    anchor: 'google-ads',
+    courseId: 'course08' as const,
+    moduleId: 'course08-mod-1',
+    labMode: 'ads' as const,
+    labLabel: 'Launch Ads Campaign Studio (16 Projects)',
+    badge: 'Best Seller · 110 Illustrated Slides & Campaign Lab',
+    icon: 'fa-solid fa-bullseye',
+    tintClass: 'tint-accent-12 text-[var(--accent-color)]',
+    title: 'Google Ads Mastery (Including YouTube Ads · 110 Illustrated Slides)',
+    summary:
+      'Master Google Search, Auction Ad Rank, Quality Score, GTM & GA4 Enhanced Conversions, YouTube ABCD & Shorts video funnels, and Performance Max across 110 illustrated slides with Instructor Notes and 16 interactive campaign practice projects.',
+    outcomes: [
+      'Structure zero-waste Expert Mode Search STAGs with Presence-Only geo fencing & Negative Keywords',
+      'Set up GTM/GA4 server-safe conversion tracking, tCPA/tROAS bidding & persuasive Responsive Search Ads',
+      'Launch high-retention YouTube In-Stream & Shorts campaigns and build 16 hands-on projects in the live Ads Studio',
+    ],
+    duration: '6 Weeks · Physical (Jos & Lagos) or Live Ads Studio',
+    idealFor: 'Business owners, media buyers, digital marketers, agencies & freelancers',
+  },
+  {
+    anchor: 'video-editing',
+    courseId: 'course09' as const,
+    moduleId: 'course09-mod-1',
+    labMode: 'video' as const,
+    labLabel: 'Launch CapCut Video Studio (16 Projects)',
+    badge: 'Best Seller · 110 Illustrated Slides & Video Studio',
+    icon: 'fa-solid fa-clapperboard',
+    tintClass: 'tint-sky-15 text-[var(--primary-color)]',
+    title: 'Video Editing & CapCut Edit Mastery (110 Illustrated Slides)',
+    summary:
+      'Edit scroll-stopping YouTube videos, Reels, Shorts, and paid ads across 110 illustrated slides with timeline diagrams and Instructor Notes—paired with 16 interactive CapCut Studio editing projects.',
+    outcomes: [
+      'Execute tight A-Roll Radio Cuts, invisible J/L-Cuts, 60fps speed ramps, and purposeful B-Roll layering',
+      'Mix broadcast-ready -14 LUFS voiceover loudness, Keyframe audio ducking, and TikTok/Reels Safe-Zone captions',
+      'Apply proper Rec.709 color correction before LUTs, use Compound Masks & export crisp H.264 deliverables across 16 projects',
+    ],
+    duration: '6 Weeks · Physical (Jos & Lagos) or CapCut Practice Studio',
+    idealFor: 'Content creators, social media managers, YouTubers, video editors & ad agencies',
+  },
 ];
 
 export function CoursesCatalogPage({
@@ -137,9 +186,9 @@ export function CoursesCatalogPage({
               Practical Courses Designed for Real Workplace Results
             </h1>
             <p className="text-base sm:text-lg text-gray-700 dark:text-slate-300 leading-relaxed">
-              Study any subject with illustrated lesson slides (including 64 Excel slides and 50 MS
-              Word slides with visual screenshots &amp; Instructor Notes), audio guides, 50-question
-              practice sets, and interactive coding &amp; spreadsheet challenges.
+              Study any subject with illustrated lesson slides (including 110 slides each in Google
+              &amp; YouTube Ads and CapCut Video Editing, 64 Excel slides, and 50 MS Word slides
+              with Instructor Notes), audio guides, 50-question practice sets, and interactive labs.
             </p>
           </div>
 
@@ -147,10 +196,12 @@ export function CoursesCatalogPage({
             {[
               { id: 'excel', label: 'Microsoft Excel' },
               { id: 'ms-office', label: 'MS-Office Suite' },
-              { id: 'cybersecurity', label: 'Cybersecurity Fundamentals' },
-              { id: 'web-design', label: 'Responsive Web Design' },
-              { id: 'all-tracks', label: 'All 7 Interactive Courses' },
-              { id: 'comparison', label: 'Course Comparison' },
+              { id: 'cybersecurity', label: 'Cybersecurity' },
+              { id: 'web-design', label: 'Web Design' },
+              { id: 'google-ads', label: 'Google & YouTube Ads' },
+              { id: 'video-editing', label: 'CapCut Video Editing' },
+              { id: 'all-tracks', label: `All ${COURSES_CATALOG.length} Courses` },
+              { id: 'comparison', label: 'Comparison' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -235,6 +286,8 @@ export function CoursesCatalogPage({
                     <span>
                       {isSignedIn
                         ? 'Open Full Course Modules'
+                        : item.courseId === 'course08' || item.courseId === 'course09'
+                        ? 'Open 110 Illustrated Slides'
                         : item.courseId === 'course06'
                         ? 'Open 64 Illustrated Slides'
                         : item.courseId === 'course05'
@@ -389,6 +442,28 @@ export function CoursesCatalogPage({
                       className="w-full py-2 px-3 rounded-[var(--button-rounded-radius)] tint-primary-15 text-[var(--primary-color)] text-xs font-bold"
                     >
                       6 Cyber Defense Missions
+                    </button>
+                  )}
+                  {course.id === 'course08' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenCourseAt('course08', course.modules[0].id, null, null, 'ads')
+                      }
+                      className="w-full py-2 px-3 rounded-[var(--button-rounded-radius)] tint-accent-12 text-[var(--accent-color)] text-xs font-bold"
+                    >
+                      16 Google &amp; YouTube Ads Projects
+                    </button>
+                  )}
+                  {course.id === 'course09' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenCourseAt('course09', course.modules[0].id, null, null, 'video')
+                      }
+                      className="w-full py-2 px-3 rounded-[var(--button-rounded-radius)] tint-sky-15 text-[var(--primary-color)] text-xs font-bold"
+                    >
+                      16 CapCut Video Editing Projects
                     </button>
                   )}
 

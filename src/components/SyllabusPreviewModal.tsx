@@ -27,7 +27,7 @@ export function SyllabusPreviewModal({
   const totalCourseSlides =
     course.id === 'course06'
       ? 64
-      : course.id === 'course05'
+      : course.id === 'course05' || course.id === 'course08' || course.id === 'course09'
       ? 110
       : course.totalModules * 20;
   const lessonDepthLabel =
@@ -35,6 +35,8 @@ export function SyllabusPreviewModal({
       ? '64 Illustrated Slides (16/Mod)'
       : course.id === 'course05'
       ? '50 Word + 60 Office Slides'
+      : course.id === 'course08' || course.id === 'course09'
+      ? '110 Illustrated Slides (22/Mod)'
       : '20 Slides / Module';
 
   const handleDownload = () => {
@@ -203,6 +205,8 @@ export function SyllabusPreviewModal({
               const modSlides =
                 course.id === 'course06'
                   ? 16
+                  : course.id === 'course08' || course.id === 'course09'
+                  ? 22
                   : mod.id === 'course01-mod-3'
                   ? 50
                   : 20;

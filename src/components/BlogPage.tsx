@@ -9,7 +9,7 @@ interface BlogArticle {
   title: string;
   excerpt: string;
   body: string[];
-  actionCourseId: 'course06' | 'course05' | 'course04' | 'course07';
+  actionCourseId: 'course06' | 'course05' | 'course04' | 'course07' | 'course08' | 'course09';
 }
 
 const ARTICLES: BlogArticle[] = [
@@ -78,7 +78,7 @@ interface BlogPageProps {
   onToggleSparkLike: (spark: DailySpark) => void;
   onShareSpark: (spark: DailySpark) => void;
   onOpenAllSparks: () => void;
-  onOpenCourse: (courseId: 'course06' | 'course05' | 'course04' | 'course07') => void;
+  onOpenCourse: (courseId: 'course06' | 'course05' | 'course04' | 'course07' | 'course08' | 'course09') => void;
   onNavigate: (route: PageRoute) => void;
 }
 

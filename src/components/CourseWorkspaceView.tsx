@@ -12,6 +12,7 @@ import {
   Code2,
   Download,
   Eye,
+  Film,
   Filter,
   GraduationCap,
   Laptop,
@@ -22,6 +23,7 @@ import {
   ShieldCheck,
   Shuffle,
   Table2,
+  Target,
   Trophy,
   XCircle,
 } from 'lucide-react';
@@ -44,6 +46,8 @@ import { RwdStudioView } from './RwdStudioView';
 import { ComputerBasicsStudioView } from './ComputerBasicsStudioView';
 import { ExcelPlaygroundView } from './ExcelPlaygroundView';
 import { CyberSecurityLabView } from './CyberSecurityLabView';
+import { GoogleAdsStudioView } from './GoogleAdsStudioView';
+import { CapCutStudioView } from './CapCutStudioView';
 import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { RichInlineText, stripInlineMarkdown } from './RichInlineText';
 import { SlideVisualDiagram } from './SlideVisualDiagram';
@@ -78,14 +82,31 @@ interface CourseWorkspaceViewProps {
   initialSetId?: CourseTestSetId | null;
   initialQuizMode?: 'practice' | 'exam' | null;
   initialQuestionIndex?: number | null;
-  initialViewMode?: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null;
+  initialViewMode?:
+    | 'study'
+    | 'test'
+    | 'rwd'
+    | 'computers'
+    | 'excel'
+    | 'cyber'
+    | 'ads'
+    | 'video'
+    | null;
   catalogResetNonce?: number;
   onBackToCatalog?: () => void;
   onStudyModuleChange?: (courseCode: string, courseTitle: string, moduleTitle: string) => void;
   onTestSubmitted?: (payload: RecordTestAttemptInput) => void;
 }
 
-type ModuleViewMode = 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber';
+type ModuleViewMode =
+  | 'study'
+  | 'test'
+  | 'rwd'
+  | 'computers'
+  | 'excel'
+  | 'cyber'
+  | 'ads'
+  | 'video';
 type QuizMode = 'practice' | 'exam';
 
 const SCORES_STORAGE_KEY = 'intech_course01_scores';
@@ -238,6 +259,10 @@ export function CourseWorkspaceView({
       ? 'excel'
       : initialViewMode === 'cyber' && startingCourse.id === 'course07'
       ? 'cyber'
+      : initialViewMode === 'ads' && startingCourse.id === 'course08'
+      ? 'ads'
+      : initialViewMode === 'video' && startingCourse.id === 'course09'
+      ? 'video'
       : 'study'
   );
   const [activeSetId, setActiveSetId] = useState<CourseTestSetId>(initialSetId || 'setA');
@@ -360,6 +385,14 @@ export function CourseWorkspaceView({
       setOnlyShowWrong(false);
     } else if (initialViewMode === 'cyber' && resolvedCourseId === 'course07') {
       setViewMode('cyber');
+      setFocusedCourseView(true);
+      setOnlyShowWrong(false);
+    } else if (initialViewMode === 'ads' && resolvedCourseId === 'course08') {
+      setViewMode('ads');
+      setFocusedCourseView(true);
+      setOnlyShowWrong(false);
+    } else if (initialViewMode === 'video' && resolvedCourseId === 'course09') {
+      setViewMode('video');
       setFocusedCourseView(true);
       setOnlyShowWrong(false);
     } else if (initialViewMode === 'study') {
@@ -1433,6 +1466,40 @@ export function CourseWorkspaceView({
                 <span>Cyber Defense Lab (6 Missions)</span>
               </button>
             )}
+            {activeCourse.id === 'course08' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('ads');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'ads'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Target className="w-4 h-4" />
+                <span>Ads Campaign Studio (16 Projects)</span>
+              </button>
+            )}
+            {activeCourse.id === 'course09' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setViewMode('video');
+                  clearActiveTestResume();
+                }}
+                className={`min-h-11 px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                  viewMode === 'video'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                }`}
+              >
+                <Film className="w-4 h-4" />
+                <span>CapCut Video Studio (16 Projects)</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -1499,6 +1566,40 @@ export function CourseWorkspaceView({
                 'COURSE 07 · CYBER LAB',
                 activeCourse.title,
                 labLabel
+              )
+            }
+          />
+        )}
+
+        {/* INTERACTIVE GOOGLE & YOUTUBE ADS STUDIO (16 PROJECTS) */}
+        {activeCourse.id === 'course08' && viewMode === 'ads' && (
+          <GoogleAdsStudioView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveProjectChange={(projectLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 08 · GOOGLE ADS STUDIO',
+                activeCourse.title,
+                projectLabel
+              )
+            }
+          />
+        )}
+
+        {/* INTERACTIVE CAPCUT VIDEO EDITING STUDIO (16 PROJECTS) */}
+        {activeCourse.id === 'course09' && viewMode === 'video' && (
+          <CapCutStudioView
+            studentUid={studentUid}
+            isSignedIn={isSignedIn}
+            onAwardXp={onAwardXp}
+            onOpenAuth={onOpenAuth}
+            onActiveProjectChange={(projectLabel) =>
+              onStudyModuleChange?.(
+                'COURSE 09 · CAPCUT STUDIO',
+                activeCourse.title,
+                projectLabel
               )
             }
           />
@@ -1596,6 +1697,52 @@ export function CourseWorkspaceView({
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>Open Cyber Defense Lab</span>
+                </button>
+              </div>
+            )}
+            {activeCourse.id === 'course08' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Hands-On Campaign Track · 12 Challenges &amp; 4 Full Capstone Projects
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Build live Search STAGs, RSAs, GTM/GA4 Enhanced Conversions, YouTube ABCD &amp; Shorts funnels, and PMax scaling inside the Campaign Studio.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('ads');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Target className="w-4 h-4" />
+                  <span>Open Ads Campaign Studio</span>
+                </button>
+              </div>
+            )}
+            {activeCourse.id === 'course09' && (
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                    Hands-On Editing Track · 12 Challenges &amp; 4 Commercial CapCut Projects
+                  </p>
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    Practice 9:16 Safe Zones, 60fps slow-mo math, -14 LUFS loudness leveling, Rec.709 LUT color grading &amp; viral ad hooks in the CapCut Studio.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode('video');
+                    clearActiveTestResume();
+                  }}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Film className="w-4 h-4" />
+                  <span>Open CapCut Video Studio</span>
                 </button>
               </div>
             )}

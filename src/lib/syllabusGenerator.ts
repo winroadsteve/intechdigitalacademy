@@ -52,6 +52,20 @@ export function getCourseLabHighlights(courseId: CourseCatalogItem['id']): strin
       'Practical Payroll, Inventory & Branch Sales Spreadsheet Projects',
     ];
   }
+  if (courseId === 'course08') {
+    return [
+      '110 Illustrated Slides with Google Ads / YouTube / GA4 Screen Diagrams & Instructor Notes',
+      '16 Interactive Campaign Practice Projects (Search STAGs, RSAs, GTM/GA4 Conversions, YouTube ABCD, Shorts & PMax)',
+      'Live Campaign Configurator, SERP/YouTube Preview, Quality Score & ROAS Simulation Telemetry',
+    ];
+  }
+  if (courseId === 'course09') {
+    return [
+      '110 Illustrated Slides with CapCut Multi-Track, Waveform & Color Wheel Diagrams + Instructor Notes',
+      '16 Interactive CapCut Studio Projects (9:16 Safe Zones, J/L Cuts, -14 LUFS Loudness, Color Order & Commercial Exports)',
+      'Live Visual Track Stack, Real-Time CSS Filter Monitor & Retention/Audio/Export Telemetry',
+    ];
+  }
   return [
     '6 Interactive Cybersecurity Defense Missions & Phishing Inspection Drills',
     'CIA Triad, Zero Trust, IAM & Least-Privilege Access Architecture',
@@ -69,7 +83,7 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
   const totalCourseSlides =
     course.id === 'course06'
       ? 64
-      : course.id === 'course05'
+      : course.id === 'course05' || course.id === 'course08' || course.id === 'course09'
       ? 110
       : course.totalModules * 20;
   const slideDepthLabel =
@@ -77,6 +91,8 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       ? '64 Illustrated Slides (16/Mod)'
       : course.id === 'course05'
       ? '50 Word Slides + 60 Office Slides'
+      : course.id === 'course08' || course.id === 'course09'
+      ? '110 Illustrated Slides (22/Mod)'
       : '20 Slides / Module';
 
   const modulesHtml = course.modules
@@ -84,6 +100,8 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
       const modSlides =
         course.id === 'course06'
           ? 16
+          : course.id === 'course08' || course.id === 'course09'
+          ? 22
           : mod.id === 'course01-mod-3'
           ? 50
           : 20;

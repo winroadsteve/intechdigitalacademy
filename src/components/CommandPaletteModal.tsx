@@ -48,7 +48,8 @@ export function CommandPaletteModal({
         id: 'nav-courses',
         group: 'Navigation',
         title: `All ${COURSES_CATALOG.length} Courses`,
-        subtitle: 'Computers, MS-Office, Excel Mastery, Cybersecurity, Web Dev & AI Studio',
+        subtitle:
+          'Excel, MS-Office, Cybersecurity, Google & YouTube Ads, CapCut Video Editing, Web Dev & AI',
         onExecute: () => onNavigate('/courses'),
       },
       {
@@ -152,7 +153,7 @@ export function CommandPaletteModal({
             autoFocus
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            placeholder="Search Excel, Cybersecurity, Computers, MS-Office, Web Dev, AI Studio, Set A/B..."
+            placeholder="Search Excel, Google Ads, YouTube, CapCut, Cybersecurity, MS-Office, Web Dev..."
             className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none min-h-11"
           />
           <button

@@ -13,6 +13,8 @@ export type SparkTopic =
   | 'HTML & CSS'
   | 'JavaScript & React'
   | 'AI & Video'
+  | 'Google & YouTube Ads'
+  | 'Video & CapCut Edit'
   | 'Digital Career';
 
 export interface DailySpark {
@@ -106,7 +108,17 @@ export type SlideVisualKind =
   | 'word-ribbon'
   | 'word-page'
   | 'word-table'
-  | 'word-dialog';
+  | 'word-dialog'
+  | 'gads-dashboard'
+  | 'gads-serp'
+  | 'gads-keywords'
+  | 'gads-youtube'
+  | 'gads-flow'
+  | 'capcut-workspace'
+  | 'capcut-timeline'
+  | 'capcut-captions'
+  | 'capcut-color'
+  | 'capcut-export';
 
 export interface SlideVisualSpec {
   kind: SlideVisualKind;
@@ -129,6 +141,33 @@ export interface SlideVisualSpec {
   pivotAreas?: { area: string; fields: string[] }[];
   querySteps?: string[];
   flowNodes?: { step: string; title: string; detail: string }[];
+  adMetrics?: { label: string; value: string; delta?: string }[];
+  serpHeadline?: string;
+  serpDisplayUrl?: string;
+  serpDescriptions?: string[];
+  serpExtensions?: string[];
+  youtubeCard?: {
+    title: string;
+    channel: string;
+    hookSecond: string;
+    ctaLabel: string;
+    format: string;
+    cpv: string;
+  };
+  timelineTracks?: {
+    track: string;
+    label: string;
+    tone: 'emerald' | 'blue' | 'amber' | 'slate';
+    segments: { text: string; widthPct: number }[];
+  }[];
+  captionPreview?: {
+    line: string;
+    highlightWord: string;
+    styleTag: string;
+    ratio: '9:16' | '16:9';
+  };
+  colorControls?: { name: string; value: string; pct: number }[];
+  exportSpecs?: { label: string; value: string; badge?: string }[];
 }
 
 export interface CourseModuleSection {
@@ -164,7 +203,9 @@ export type CourseId =
   | 'course04'
   | 'course05'
   | 'course06'
-  | 'course07';
+  | 'course07'
+  | 'course08'
+  | 'course09';
 
 export interface CourseCatalogItem {
   id: CourseId;
@@ -173,7 +214,15 @@ export interface CourseCatalogItem {
   title: string;
   subtitle: string;
   trackLabel: string;
-  interestCategory: 'computers' | 'office' | 'excel' | 'cybersecurity' | 'web' | 'ai';
+  interestCategory:
+    | 'computers'
+    | 'office'
+    | 'excel'
+    | 'cybersecurity'
+    | 'web'
+    | 'ai'
+    | 'ads'
+    | 'video';
   audienceNote: string;
   recommended?: boolean;
   recommendedLabel?: string;

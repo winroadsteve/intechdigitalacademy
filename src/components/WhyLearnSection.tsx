@@ -99,7 +99,7 @@ const PILLARS: GraphicPillar[] = [
     id: 'labs',
     title: '02. Practice Coding, Formulas & Security Right Inside Every Lesson',
     caption:
-      'Solve step-by-step HTML & CSS coding challenges with live visual previews, test live Excel formulas, spot cybersecurity threats, and build real projects inside the workspace.',
+      'Solve HTML & CSS coding challenges, test live Excel formulas, spot cybersecurity threats, build Google & YouTube Ads campaigns, and edit CapCut video projects inside the workspace.',
     renderGraphic: () => (
       <svg
         viewBox="0 0 440 240"
@@ -158,10 +158,10 @@ const PILLARS: GraphicPillar[] = [
             fill="#86EFAC"
           />
           <text x="58" y="26" fill="#FFFFFF" className="text-[11px] font-bold">
-            4 Interactive Skill Labs Built In
+            6 Interactive Skill Labs Built In
           </text>
-          <text x="58" y="41" fill="#DCFCE7" className="font-mono text-[10px]">
-            Computers · Excel Formulas · Responsive Web · Cyber Lab
+          <text x="58" y="41" fill="#DCFCE7" className="font-mono text-[9.5px]">
+            Excel · Web Code · Cyber · Google Ads · CapCut
           </text>
           <rect x="316" y="16" width="62" height="24" rx="6" fill="#43A047" />
           <text x="347" y="32" textAnchor="middle" fill="#FFFFFF" className="text-[10px] font-bold">

@@ -126,7 +126,7 @@ export default function App() {
     initialResume?.currentIndex ?? null
   );
   const [courseInitialViewMode, setCourseInitialViewMode] = useState<
-    'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null
+    'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | 'ads' | 'video' | null
   >(null);
   const [courseCatalogResetNonce, setCourseCatalogResetNonce] = useState(0);
 
@@ -180,6 +180,8 @@ export default function App() {
           'HTML & CSS',
           'JavaScript & React',
           'AI & Video',
+          'Google & YouTube Ads',
+          'Video Editing & CapCut',
           'Digital Career',
         ].includes(s.topic)
       );
@@ -273,6 +275,18 @@ export default function App() {
       setCourseInitialCourseId('course07');
       setCourseInitialModuleId(c7.modules[0].id);
       setCourseInitialViewMode('cyber');
+      setCurrentRoute('/courses');
+    } else if (viewParam === 'ads') {
+      const c8 = getCourseById('course08');
+      setCourseInitialCourseId('course08');
+      setCourseInitialModuleId(c8.modules[0].id);
+      setCourseInitialViewMode('ads');
+      setCurrentRoute('/courses');
+    } else if (viewParam === 'video' || viewParam === 'capcut') {
+      const c9 = getCourseById('course09');
+      setCourseInitialCourseId('course09');
+      setCourseInitialModuleId(c9.modules[0].id);
+      setCourseInitialViewMode('video');
       setCurrentRoute('/courses');
     } else if (viewParam === 'about') {
       setCurrentRoute('/about-us');
@@ -773,7 +787,16 @@ export default function App() {
       moduleId: string | null = null,
       setId: CourseTestSetId | null = null,
       quizMode: 'practice' | 'exam' | null = null,
-      viewMode: 'study' | 'test' | 'rwd' | 'computers' | 'excel' | 'cyber' | null = null
+      viewMode:
+        | 'study'
+        | 'test'
+        | 'rwd'
+        | 'computers'
+        | 'excel'
+        | 'cyber'
+        | 'ads'
+        | 'video'
+        | null = null
     ) => {
       const targetCourse = getCourseById(courseId);
       setCourseInitialCourseId(targetCourse.id);

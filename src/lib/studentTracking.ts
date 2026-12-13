@@ -412,6 +412,8 @@ export function subscribeModuleVideos(
       'course05',
       'course06',
       'course07',
+      'course08',
+      'course09',
     ]),
     limit(100)
   );
