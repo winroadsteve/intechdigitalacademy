@@ -8,6 +8,7 @@ import { EXCEL_MODULE_SLIDES } from '../data/course06/excelSlides';
 import { MS_WORD_50_SLIDES } from '../data/course05/msWordSlides';
 import { GOOGLE_ADS_MODULE_SLIDES } from '../data/course08/googleAdsSlides';
 import { CAPCUT_VIDEO_MODULE_SLIDES } from '../data/course09/capcutSlides';
+import { RWD_MODULE_SLIDES } from '../data/course02/rwdSlides';
 
 export const TARGET_SLIDES_PER_LESSON = 20;
 
@@ -74,6 +75,9 @@ export function buildModuleLessonSlides(
   course: CourseCatalogItem,
   mod: CourseModuleData
 ): CourseModuleSection[] {
+  if (course.id === 'course02' && RWD_MODULE_SLIDES[mod.id]) {
+    return RWD_MODULE_SLIDES[mod.id];
+  }
   if (course.id === 'course06' && EXCEL_MODULE_SLIDES[mod.id]) {
     return EXCEL_MODULE_SLIDES[mod.id];
   }

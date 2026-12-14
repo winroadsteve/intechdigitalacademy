@@ -118,7 +118,14 @@ export type SlideVisualKind =
   | 'capcut-timeline'
   | 'capcut-captions'
   | 'capcut-color'
-  | 'capcut-export';
+  | 'capcut-export'
+  | 'web-code'
+  | 'web-dom'
+  | 'web-boxmodel'
+  | 'web-flexgrid'
+  | 'web-responsive'
+  | 'web-cascade'
+  | 'web-browser';
 
 export interface SlideVisualSpec {
   kind: SlideVisualKind;
@@ -168,6 +175,74 @@ export interface SlideVisualSpec {
   };
   colorControls?: { name: string; value: string; pct: number }[];
   exportSpecs?: { label: string; value: string; badge?: string }[];
+  webCode?: {
+    language: string;
+    filename: string;
+    codeLines: string[];
+    previewTitle: string;
+    previewLines: string[];
+    previewAccent?: string;
+  };
+  filename?: string;
+  language?: string;
+  codeLines?: string[];
+  previewTitle?: string;
+  previewLines?: string[];
+  previewAccent?: string;
+  webDomTree?: {
+    tag: string;
+    role: string;
+    depth: number;
+    highlight?: boolean;
+  }[];
+  rootLabel?: string;
+  nodes?: {
+    tag: string;
+    role?: string;
+    note?: string;
+    depth: number;
+    highlight?: boolean;
+  }[];
+  webBoxModel?: {
+    margin: string;
+    border: string;
+    padding: string;
+    content: string;
+    boxSizing: 'border-box' | 'content-box';
+    totalWidthNote: string;
+  };
+  contentLabel?: string;
+  padding?: string;
+  border?: string;
+  margin?: string;
+  boxSizing?: 'border-box' | 'content-box';
+  webLayout?: {
+    mode: 'flexbox' | 'flex' | 'grid' | 'position';
+    containerCss: string;
+    axisNote: string;
+    items: { label: string; note?: string; span?: string; highlight?: boolean }[];
+  };
+  mode?: 'flexbox' | 'flex' | 'grid' | 'position';
+  containerRule?: string;
+  items?: { label: string; note?: string; span?: string; highlight?: boolean }[];
+  webResponsive?: {
+    breakpoints: { name: string; width?: string; minWidth?: string; cols: string; layoutNote?: string; layoutSummary?: string }[];
+    ruleSnippet: string;
+  };
+  ruleSnippet?: string;
+  breakpoints?: { name: string; width?: string; minWidth?: string; cols: string; layoutNote?: string; layoutSummary?: string }[];
+  webCascade?: {
+    bars: { selector: string; specificity: string; pct: number; note: string; wins?: boolean }[];
+    winnerRule: string;
+  };
+  rules?: {
+    selector: string;
+    specificity: string;
+    wins?: boolean;
+    pct?: number;
+    detail?: string;
+    note?: string;
+  }[];
 }
 
 export interface CourseModuleSection {

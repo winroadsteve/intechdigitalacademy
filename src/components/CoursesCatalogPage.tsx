@@ -90,18 +90,18 @@ const FLAGSHIP_DETAILS = [
     moduleId: 'course02-mod-1',
     labMode: 'rwd' as const,
     labLabel: 'Launch 20 Responsive Web Challenges',
-    badge: 'Popular · Interactive Challenges & Live Preview',
+    badge: 'Popular · 320 Illustrated Slides & Coding Lab',
     icon: 'fa-solid fa-code',
     tintClass: 'tint-primary-15 text-[var(--primary-color)]',
-    title: 'Responsive Web Design (HTML5 & CSS3)',
+    title: 'Responsive Web Design (HTML5 & CSS3 · 320 Illustrated Slides)',
     summary:
-      'Practice coding step by step right in your browser. Write real HTML5 and CSS3 inside a live split-screen coding studio, run instant automated checks on every line, and build complete responsive projects for phones, tablets, and desktops.',
+      'Master complete HTML5 & CSS3 across 320 full illustrated slides (80 slides per module) with interactive DOM, Box Model, Cascade, Flexbox/Grid & Browser Preview diagrams plus detailed Instructor Notes—paired with 20 live split-screen coding challenges.',
     outcomes: [
-      'Practice coding through 20 interactive step-by-step challenges with instant pass/fail tests',
-      'See every HTML & CSS edit render live side-by-side while mastering Box Model, Flexbox & Grid',
-      'Build responsive, accessible web projects ready to show clients and employers',
+      'Study 320 illustrated HTML5 & CSS3 slides covering Semantics, Forms, Cascade, Logical Box Model, Flexbox, Grid, @container, Motion, WCAG & Deployment',
+      'Practice coding through 20 interactive step-by-step browser challenges with instant pass/fail DOM & CSS assertions',
+      'Build accessible, high-CWV mobile-first web layouts ready for client sites and React/frontend tracks',
     ],
-    duration: '6 Weeks · Interactive Browser Coding Studio',
+    duration: '6 Weeks · Physical (Jos & Lagos) or Interactive Coding Studio',
     idealFor: 'Aspiring web developers, UI builders, freelancers & career starters',
   },
   {
@@ -186,9 +186,10 @@ export function CoursesCatalogPage({
               Practical Courses Designed for Real Workplace Results
             </h1>
             <p className="text-base sm:text-lg text-gray-700 dark:text-slate-300 leading-relaxed">
-              Study any subject with illustrated lesson slides (including 110 slides each in Google
-              &amp; YouTube Ads and CapCut Video Editing, 64 Excel slides, and 50 MS Word slides
-              with Instructor Notes), audio guides, 50-question practice sets, and interactive labs.
+              Study any subject with illustrated lesson slides (including 320 slides in Responsive
+              Web Design HTML5 &amp; CSS3, 110 slides each in Google &amp; YouTube Ads and CapCut
+              Video Editing, 64 Excel slides, and 50 MS Word slides with Instructor Notes), audio
+              guides, 50-question practice sets, and interactive labs.
             </p>
           </div>
 
@@ -286,6 +287,8 @@ export function CoursesCatalogPage({
                     <span>
                       {isSignedIn
                         ? 'Open Full Course Modules'
+                        : item.courseId === 'course02'
+                        ? 'Open 320 Illustrated Slides'
                         : item.courseId === 'course08' || item.courseId === 'course09'
                         ? 'Open 110 Illustrated Slides'
                         : item.courseId === 'course06'

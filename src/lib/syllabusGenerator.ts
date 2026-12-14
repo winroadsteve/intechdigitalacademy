@@ -19,9 +19,9 @@ export function getCourseLabHighlights(courseId: CourseCatalogItem['id']): strin
   }
   if (courseId === 'course02') {
     return [
-      '20 Step-by-Step Interactive HTML5 & CSS3 Coding Challenges',
-      'Live Split-Pane Browser Code Editor with Instant Automated Checks',
-      'Guided Responsive Page Projects (Flexbox, Grid & Mobile Breakpoints)',
+      '320 Illustrated Slides (80 per Module) covering Semantic HTML5, CSS3 Core, Flexbox/Grid RWD, Motion, A11y, SEO & Deployment with Visual Diagrams & Instructor Notes',
+      '20 Step-by-Step Interactive HTML5 & CSS3 Coding Challenges inside the Live Split-Pane Studio',
+      'Guided Responsive Page Projects (DOM Trees, Cascade, Box Model, Grid Bento, Container Queries & Core Web Vitals)',
     ];
   }
   if (courseId === 'course03') {
@@ -81,13 +81,17 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
     day: 'numeric',
   });
   const totalCourseSlides =
-    course.id === 'course06'
+    course.id === 'course02'
+      ? 320
+      : course.id === 'course06'
       ? 64
       : course.id === 'course05' || course.id === 'course08' || course.id === 'course09'
       ? 110
       : course.totalModules * 20;
   const slideDepthLabel =
-    course.id === 'course06'
+    course.id === 'course02'
+      ? '320 Illustrated Slides (80/Mod)'
+      : course.id === 'course06'
       ? '64 Illustrated Slides (16/Mod)'
       : course.id === 'course05'
       ? '50 Word Slides + 60 Office Slides'
@@ -98,7 +102,9 @@ export function buildPrintableSyllabusHtml(course: CourseCatalogItem): string {
   const modulesHtml = course.modules
     .map((mod) => {
       const modSlides =
-        course.id === 'course06'
+        course.id === 'course02'
+          ? 80
+          : course.id === 'course06'
           ? 16
           : course.id === 'course08' || course.id === 'course09'
           ? 22

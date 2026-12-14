@@ -1109,6 +1109,367 @@ export function SlideVisualDiagram({ visual }: SlideVisualDiagramProps) {
         </div>
       )}
 
+      {/* HTML5 & CSS3 RESPONSIVE WEB DESIGN VISUAL VARIANTS */}
+      {visual.kind === 'web-code' && (() => {
+        const codeFilename = visual.webCode?.filename ?? visual.filename ?? 'index.html';
+        const codeLanguage = visual.webCode?.language ?? visual.language ?? 'HTML + CSS';
+        const codeLines = visual.webCode?.codeLines ?? visual.codeLines ?? [
+          '<main class="card">',
+          '  <h1>Semantic Layout</h1>',
+          '  <p>Clean CSS spacing.</p>',
+          '</main>',
+        ];
+        const previewTitle = visual.webCode?.previewTitle ?? visual.previewTitle ?? 'Rendered Output';
+        const previewLines = visual.webCode?.previewLines ?? visual.previewLines ?? [
+          'Clean semantic heading and body flow rendered in browser.',
+        ];
+        const previewAccent = visual.webCode?.previewAccent ?? visual.previewAccent;
+
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#0B110F] text-slate-100 shadow-sm">
+            <div className="bg-[#14231A] px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] font-bold border-b border-emerald-900/60">
+              <span className="text-emerald-300 font-mono">{codeFilename}</span>
+              <span className="font-mono text-[10px] text-slate-300">{codeLanguage}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-12">
+              <div className="md:col-span-7 p-3.5 sm:p-4 bg-[#070E0A] font-mono text-[11px] sm:text-xs leading-relaxed border-b md:border-b-0 md:border-r border-emerald-900/50 overflow-x-auto">
+                {codeLines.map((line, idx) => (
+                  <div key={idx} className="flex items-start gap-2.5 whitespace-pre">
+                    <span className="w-5 text-right text-slate-500 select-none tabular-nums shrink-0">
+                      {idx + 1}
+                    </span>
+                    <span className="text-emerald-200">{line}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="md:col-span-5 p-3.5 sm:p-4 bg-white dark:bg-[#0D1A12] text-slate-900 dark:text-slate-100 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#2E7D32] dark:text-emerald-400">
+                    Browser Preview · {previewTitle}
+                  </p>
+                  <div className="rounded-lg border border-[#C8E6C9] dark:border-emerald-800/70 bg-[#F4FAF5] dark:bg-[#08120B] p-3 space-y-1.5">
+                    {previewLines.map((pLine, pIdx) => (
+                      <p
+                        key={pIdx}
+                        className={`text-xs leading-snug ${
+                          pIdx === 0
+                            ? 'font-extrabold text-[#132A16] dark:text-white'
+                            : 'text-[#4B6650] dark:text-slate-300'
+                        }`}
+                      >
+                        {pLine}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+                {previewAccent && (
+                  <p className="text-[11px] font-mono font-bold text-[#1B5E20] dark:text-emerald-300 border-t border-slate-200 dark:border-emerald-900/50 pt-2">
+                    {previewAccent}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-dom' && (() => {
+        const domNodes =
+          visual.webDomTree ??
+          visual.nodes?.map((n) => ({
+            tag: n.tag,
+            role: n.role ?? n.note ?? '',
+            depth: n.depth,
+            highlight: n.highlight,
+          })) ?? [
+            { tag: '<header>', role: 'Site branding & top navigation', depth: 0 },
+            { tag: '<main>', role: 'Primary unique page content', depth: 0, highlight: true },
+            { tag: '<article>', role: 'Self-contained lesson or card', depth: 1 },
+            { tag: '<footer>', role: 'Copyright & contact links', depth: 0 },
+          ];
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+            <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+              <span>
+                {visual.dialogTitle ?? visual.rootLabel ?? 'HTML5 Document Tree & Semantic Landmarks'}
+              </span>
+              <span className="font-mono">{visual.outputBadge ?? 'DOM Hierarchy'}</span>
+            </div>
+            <div className="p-4 sm:p-5 space-y-2 bg-[#F8FCF9] dark:bg-[#071209]">
+              {domNodes.map((node, idx) => (
+                <div
+                  key={idx}
+                  style={{ marginLeft: `${Math.min(3, node.depth) * 20}px` }}
+                  className={`rounded-lg border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                    node.highlight
+                      ? 'bg-[#E8F5E9] dark:bg-emerald-950/70 border-[#2E7D32] text-[#132A16] dark:text-emerald-100'
+                      : 'bg-white dark:bg-[#0D1A12] border-[#C8E6C9] dark:border-emerald-900/60 text-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <span className="font-mono font-extrabold text-[#1B5E20] dark:text-emerald-300">
+                    {node.depth > 0 ? '└─ ' : ''}
+                    {node.tag}
+                  </span>
+                  <span className="text-[11px] text-[#4B6650] dark:text-slate-300">{node.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-boxmodel' && (() => {
+        const boxSizing = visual.webBoxModel?.boxSizing ?? visual.boxSizing ?? 'border-box';
+        const margin = visual.webBoxModel?.margin ?? visual.margin ?? '16px';
+        const border = visual.webBoxModel?.border ?? visual.border ?? '2px solid';
+        const padding = visual.webBoxModel?.padding ?? visual.padding ?? '24px';
+        const content = visual.webBoxModel?.content ?? visual.contentLabel ?? 'width: 300px';
+        const totalWidthNote =
+          visual.webBoxModel?.totalWidthNote ??
+          (boxSizing === 'content-box'
+            ? 'With content-box, padding & border add on top of declared width.'
+            : 'With border-box, declared width already includes content + padding + border.');
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+            <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+              <span>{visual.dialogTitle ?? 'CSS Box Model Anatomy'}</span>
+              <span className="font-mono">box-sizing: {boxSizing}</span>
+            </div>
+            <div className="p-4 sm:p-5 bg-[#FAFDFA] dark:bg-[#071209] space-y-3">
+              <div className="rounded-lg border-2 border-dashed border-amber-500/80 bg-amber-50/70 dark:bg-amber-950/20 p-3">
+                <div className="flex justify-between text-[10px] font-mono font-bold text-amber-800 dark:text-amber-300 mb-2">
+                  <span>MARGIN (Outer spacing)</span>
+                  <span className="tabular-nums">{margin}</span>
+                </div>
+                <div className="rounded-lg border-2 border-slate-700 dark:border-emerald-500 bg-slate-200/80 dark:bg-emerald-950/40 p-3">
+                  <div className="flex justify-between text-[10px] font-mono font-bold text-slate-800 dark:text-emerald-200 mb-2">
+                    <span>BORDER (Frame)</span>
+                    <span className="tabular-nums">{border}</span>
+                  </div>
+                  <div className="rounded-lg border border-[#66BB6A] bg-[#E8F5E9] dark:bg-emerald-900/40 p-3">
+                    <div className="flex justify-between text-[10px] font-mono font-bold text-[#1B5E20] dark:text-emerald-300 mb-2">
+                      <span>PADDING (Inner cushion)</span>
+                      <span className="tabular-nums">{padding}</span>
+                    </div>
+                    <div className="rounded bg-[#2E7D32] text-white px-3 py-3 text-center font-mono text-xs font-bold">
+                      CONTENT · {content}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p className="text-xs font-mono font-semibold text-[#1B5E20] dark:text-emerald-300">
+                {totalWidthNote}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-flexgrid' && (() => {
+        const mode = visual.webLayout?.mode ?? visual.mode ?? 'flex';
+        const isGrid = mode === 'grid';
+        const containerCss =
+          visual.webLayout?.containerCss ??
+          visual.containerRule ??
+          'display: flex; gap: 16px; justify-content: space-between;';
+        const axisNote =
+          visual.webLayout?.axisNote ??
+          (isGrid
+            ? '2D Grid Tracks -> Columns & Rows'
+            : 'Main Axis -> Horizontal | Cross Axis -> Vertical');
+        const items = visual.webLayout?.items ?? visual.items ?? [
+          { label: 'Item 1', highlight: true },
+          { label: 'Item 2' },
+          { label: 'Item 3' },
+        ];
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#0B110F] text-white shadow-sm">
+            <div className="bg-[#15241B] px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] font-bold border-b border-emerald-900/60">
+              <span className="text-emerald-300 font-mono">
+                {visual.dialogTitle ?? 'CSS Layout Blueprint'}
+              </span>
+              <span className="font-mono text-[10px] text-amber-300">
+                {mode.toUpperCase()}
+              </span>
+            </div>
+            <div className="p-4 space-y-3">
+              <div className="rounded bg-[#070E0A] border border-emerald-900/60 px-3 py-2 font-mono text-xs text-emerald-200 overflow-x-auto">
+                {containerCss}
+              </div>
+              <div
+                className={`rounded-lg border-2 border-dashed border-emerald-600/60 bg-[#0E1A14] p-3 ${
+                  isGrid
+                    ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5'
+                    : 'flex flex-wrap items-center justify-between gap-2.5'
+                }`}
+              >
+                {items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-md px-3 py-2.5 text-xs font-mono text-center border flex-1 min-w-[110px] ${
+                      item.highlight
+                        ? 'bg-[#2E7D32] border-emerald-400 text-white'
+                        : 'bg-[#17281E] border-emerald-800/70 text-emerald-100'
+                    } ${item.span ? 'sm:col-span-2' : ''}`}
+                  >
+                    <p className="font-bold">{item.label}</p>
+                    {item.note && (
+                      <p className="text-[10px] text-emerald-300/90 font-normal mt-0.5">{item.note}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] font-mono text-emerald-300">{axisNote}</p>
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-responsive' && (() => {
+        const ruleSnippet =
+          visual.webResponsive?.ruleSnippet ??
+          visual.ruleSnippet ??
+          '@media (min-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }';
+        const breakpoints = visual.webResponsive?.breakpoints ?? visual.breakpoints ?? [
+          { name: 'Mobile', width: '375px', cols: '1 Col', layoutNote: 'Stacked cards + 44px buttons' },
+          { name: 'Tablet', width: '768px', cols: '2 Cols', layoutNote: 'Grid opens + horizontal nav' },
+          { name: 'Desktop', width: '1280px', cols: '3–4 Cols', layoutNote: 'Split workspace + full bars' },
+        ];
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+            <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+              <span>{visual.dialogTitle ?? 'Responsive Breakpoint Viewport Matrix'}</span>
+              <span className="font-mono">Mobile-First CSS</span>
+            </div>
+            <div className="p-4 space-y-3 bg-[#F8FCF9] dark:bg-[#071209]">
+              <div className="rounded bg-[#0B110F] text-emerald-300 font-mono text-xs px-3 py-2 overflow-x-auto">
+                {ruleSnippet}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {breakpoints.map((bp) => (
+                  <div
+                    key={bp.name}
+                    className="rounded-lg border border-[#C8E6C9] dark:border-emerald-900/60 bg-white dark:bg-[#0D1A12] p-3 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-[#1B5E20] dark:text-emerald-300">
+                      <span>{bp.name}</span>
+                      <span className="font-mono tabular-nums text-[11px]">{bp.width ?? bp.minWidth ?? ''}</span>
+                    </div>
+                    <p className="text-xs font-bold text-[#132A16] dark:text-white">{bp.cols}</p>
+                    <p className="text-[11px] text-[#4B6650] dark:text-slate-300">{bp.layoutNote ?? bp.layoutSummary ?? ''}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-cascade' && (() => {
+        const bars =
+          visual.webCascade?.bars ??
+          visual.rules?.map((r, idx) => ({
+            selector: r.selector,
+            specificity: r.specificity,
+            pct: r.pct ?? (r.wins ? 95 : Math.max(20, 82 - idx * 14)),
+            note: r.detail ?? r.note ?? '',
+            wins: r.wins,
+          })) ?? [
+            { selector: 'p (Element)', specificity: '(0, 0, 1)', pct: 20, note: 'Lowest selector weight' },
+            { selector: '.btn-primary (Class)', specificity: '(0, 1, 0)', pct: 55, note: 'Recommended reusable tier', wins: true },
+            { selector: '#checkout-btn (ID)', specificity: '(1, 0, 0)', pct: 90, note: 'Avoid for styling—hard to override' },
+          ];
+        const winnerRule = visual.webCascade?.winnerRule;
+
+        return (
+          <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+            <div className="bg-[#1B5E20] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+              <span>{visual.dialogTitle ?? 'CSS Specificity, Cascade & Scale Diagnostics'}</span>
+              <span className="font-mono">{visual.outputBadge ?? 'Cascade Order'}</span>
+            </div>
+            <div className="p-4 space-y-2.5 bg-[#FAFDFA] dark:bg-[#071209]">
+              {bars.map((bar) => (
+                <div key={bar.selector} className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono font-bold text-[#132A16] dark:text-emerald-200 flex items-center gap-2">
+                      <span>{bar.selector}</span>
+                      {bar.wins && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#E8F5E9] dark:bg-emerald-950 text-[#1B5E20] dark:text-emerald-300 text-[10px] font-extrabold">
+                          WINS
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-mono font-extrabold text-[#1B5E20] dark:text-emerald-300 tabular-nums">
+                      {bar.specificity}
+                    </span>
+                  </div>
+                  <div className="h-2.5 rounded bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded ${
+                        bar.wins ? 'bg-[#1B5E20] dark:bg-emerald-400' : 'bg-[#2E7D32] dark:bg-emerald-600'
+                      }`}
+                      style={{ width: `${Math.max(10, Math.min(100, bar.pct))}%` }}
+                    />
+                  </div>
+                  {bar.note && (
+                    <p className="text-[11px] text-[#4B6650] dark:text-slate-400">{bar.note}</p>
+                  )}
+                </div>
+              ))}
+              {winnerRule && (
+                <p className="text-xs font-mono font-bold text-[#1B5E20] dark:text-emerald-300 pt-1 border-t border-slate-200 dark:border-emerald-900/50">
+                  Rule: {winnerRule}
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {visual.kind === 'web-browser' && (
+        <div className="rounded-xl overflow-hidden border border-[#A5D6A7] dark:border-emerald-800/70 bg-white dark:bg-[#0B190E] shadow-sm">
+          <div className="bg-[#132A16] text-white px-3.5 py-2 flex items-center justify-between text-[11px] font-bold">
+            <span>{visual.dialogTitle ?? 'Browser Pipeline, Accessibility & Core Web Vitals'}</span>
+            <span className="font-mono text-emerald-300">{visual.outputBadge ?? 'HTTPS 200 OK'}</span>
+          </div>
+          <div className="p-4 space-y-3 bg-[#F8FCF9] dark:bg-[#071209]">
+            {visual.flowNodes && visual.flowNodes.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {visual.flowNodes.map((n) => (
+                  <div
+                    key={n.step}
+                    className="rounded-lg border border-[#C8E6C9] dark:border-emerald-900/60 bg-white dark:bg-[#0D1A12] p-3 space-y-1"
+                  >
+                    <span className="text-[10px] font-mono font-extrabold text-[#2E7D32] dark:text-emerald-400">
+                      {n.step}
+                    </span>
+                    <p className="text-xs font-extrabold text-[#132A16] dark:text-white">{n.title}</p>
+                    <p className="text-[11px] text-[#4B6650] dark:text-slate-300 leading-snug">
+                      {n.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {visual.dialogFields && visual.dialogFields.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {visual.dialogFields.map((df, i) => (
+                  <div
+                    key={i}
+                    className="rounded-lg border border-[#C8E6C9] dark:border-emerald-900/60 bg-white dark:bg-[#0D1A12] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{df.label}</span>
+                    <span className="font-mono font-bold text-[#1B5E20] dark:text-emerald-300">
+                      {df.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <CalloutLegend callouts={visual.calloutBadges} />
 
       <figcaption className="text-xs font-medium text-[#4B6650] dark:text-emerald-200/80 pt-1">

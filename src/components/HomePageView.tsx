@@ -457,8 +457,8 @@ export function HomePageView({
                   Responsive Web Design
                 </h3>
                 <p className="text-sm sm:text-base text-white leading-relaxed opacity-95">
-                  Practice coding step by step right in your browser with interactive challenges,
-                  instant checks, live previews, and responsive HTML5 &amp; CSS3 projects
+                  320 illustrated HTML5 &amp; CSS3 slides with Instructor Notes + 20 interactive
+                  coding challenges, live split-screen previews, Box Model, Flexbox &amp; Grid
                 </p>
               </div>
               <div className="relative z-10 space-y-2.5 pt-2">
@@ -473,7 +473,17 @@ export function HomePageView({
                   <span>Learn More</span>
                   <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
                 </a>
-                <div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenCourseAt('course02', 'course02-mod-1', null, null, 'study')
+                    }
+                    className="text-xs font-bold text-white hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-book-open text-[10px]" aria-hidden="true" />
+                    <span>320 Illustrated Slides</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -482,7 +492,7 @@ export function HomePageView({
                     className="text-xs font-bold text-[#E6F7EF] hover:underline inline-flex items-center gap-1"
                   >
                     <i className="fa-solid fa-laptop-code text-[10px]" aria-hidden="true" />
-                    <span>Launch 20 Coding Challenges</span>
+                    <span>20 Coding Challenges</span>
                   </button>
                 </div>
               </div>

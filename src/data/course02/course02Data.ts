@@ -8,7 +8,7 @@ export const COURSE_02_INFO = {
   code: 'Course: 02',
   title: 'Frontend Web Foundations: HTML5, CSS3 & Responsive UI',
   subtitle:
-    'Web Development Track Part 1 — Build semantic HTML5 pages, style modern layouts with CSS Flexbox & Grid, and deploy accessible mobile-first websites.',
+    'Web Development Track Part 1 — 320 illustrated HTML5 & CSS3 slides with Instructor Notes, visual Box Model/Flexbox/Grid diagrams, WCAG accessibility, and 20 interactive coding challenges.',
   totalModules: 4,
   questionsPerSet: 50,
   setsPerModule: 2,

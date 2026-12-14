@@ -139,7 +139,7 @@ export const COURSES_CATALOG: CourseCatalogItem[] = [
     trackLabel: 'Web Development · Part 1',
     interestCategory: 'web',
     audienceNote:
-      'Design accessible, mobile-first websites with semantic HTML5, CSS Box Model, Flexbox, Grid & 20 interactive coding challenges.',
+      '320 illustrated slides (80/module) with HTML5 & CSS3 visual diagrams and Instructor Notes + 20 interactive coding challenges covering Semantics, Cascade, Box Model, Flexbox, Grid, Container Queries & A11y.',
     recommended: false,
     isBestSeller: false,
     isOpenSource: true,

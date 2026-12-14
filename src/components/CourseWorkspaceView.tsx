@@ -272,6 +272,10 @@ export function CourseWorkspaceView({
   const [studyPageByModule, setStudyPageByModule] = useState<Record<string, number>>(() =>
     loadStudyPages(storageScopeKey)
   );
+  const [browseSlideGroup, setBrowseSlideGroup] = useState<{
+    moduleId: string;
+    groupIndex: number;
+  } | null>(null);
   const [showObjectives, setShowObjectives] = useState<boolean>(false);
 
   // Admin-posted YouTube class videos per module
@@ -564,12 +568,27 @@ export function CourseWorkspaceView({
     : 0;
   const activeStudySection = lessonSlides[safeStudyPageIndex] ?? lessonSlides[0];
 
+  const SLIDE_CHUNK_SIZE = 20;
+  const activeSlideGroup = Math.floor(safeStudyPageIndex / SLIDE_CHUNK_SIZE);
+  const displayedSlideGroup =
+    browseSlideGroup && browseSlideGroup.moduleId === activeModule.id
+      ? browseSlideGroup.groupIndex
+      : activeSlideGroup;
+  const totalSlideGroups = Math.max(1, Math.ceil(totalStudyPages / SLIDE_CHUNK_SIZE));
+  const clampedDisplayedGroup = Math.max(0, Math.min(displayedSlideGroup, totalSlideGroups - 1));
+  const stepperStartIdx = totalStudyPages > 25 ? clampedDisplayedGroup * SLIDE_CHUNK_SIZE : 0;
+  const stepperEndIdx =
+    totalStudyPages > 25
+      ? Math.min(totalStudyPages, stepperStartIdx + SLIDE_CHUNK_SIZE)
+      : totalStudyPages;
+
   const handleSetStudyPage = (nextPage: number) => {
     if (!isSignedIn && nextPage > 0) {
       onOpenAuth('signup');
       return;
     }
     const clamped = Math.max(0, Math.min(nextPage, Math.max(totalStudyPages - 1, 0)));
+    setBrowseSlideGroup(null);
     setStudyPageByModule((prev) => {
       const nextMap = { ...prev, [activeModule.id]: clamped };
       saveStudyPages(storageScopeKey, nextMap);
@@ -1635,10 +1654,10 @@ export function CourseWorkspaceView({
               <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                    Hands-On Coding Track · 20 Classes &amp; 5 Projects
+                    HTML5 &amp; CSS3 Mastery Track · 320 Illustrated Slides, 20 Classes &amp; 5 Projects
                   </p>
                   <p className="text-xs text-slate-700 dark:text-slate-300">
-                    Practice real HTML5 &amp; CSS3 inside the live Intech Responsive Web Design Studio with instant automated checks.
+                    Study all 80 slides per module with visual diagrams &amp; Instructor Notes, then practice real HTML5 &amp; CSS3 inside the live Intech Responsive Web Design Studio.
                   </p>
                 </div>
                 <button
@@ -1881,9 +1900,43 @@ export function CourseWorkspaceView({
                 />
               </div>
 
-              {/* 20-Slide Number Stepper */}
+              {/* Slide Range Tabs for deep modules (>25 slides) */}
+              {totalStudyPages > 25 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mr-1">
+                    Slides Range:
+                  </span>
+                  {Array.from({ length: totalSlideGroups }, (_, gIdx) => {
+                    const rangeStart = gIdx * SLIDE_CHUNK_SIZE + 1;
+                    const rangeEnd = Math.min(totalStudyPages, (gIdx + 1) * SLIDE_CHUNK_SIZE);
+                    const isSelectedGroup = gIdx === clampedDisplayedGroup;
+                    const containsActiveSlide = gIdx === activeSlideGroup;
+                    return (
+                      <button
+                        key={gIdx}
+                        type="button"
+                        onClick={() =>
+                          setBrowseSlideGroup({ moduleId: activeModule.id, groupIndex: gIdx })
+                        }
+                        className={`min-h-8 px-2.5 py-1 rounded-lg border text-xs font-bold tabular-nums transition-colors ${
+                          isSelectedGroup
+                            ? 'border-emerald-600 bg-emerald-500 text-slate-950'
+                            : containsActiveSlide
+                            ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] text-slate-600 dark:text-slate-300 hover:border-emerald-500'
+                        }`}
+                      >
+                        {rangeStart}–{rangeEnd}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Compact Number Stepper (shows 20 slides per range tab) */}
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
-                {lessonSlides.map((sec, idx) => {
+                {lessonSlides.slice(stepperStartIdx, stepperEndIdx).map((sec, offset) => {
+                  const idx = stepperStartIdx + offset;
                   const isActivePage = idx === safeStudyPageIndex;
                   const isLockedPage = !isSignedIn && idx > 0;
                   return (
@@ -1941,14 +1994,21 @@ export function CourseWorkspaceView({
                 )}
 
                 {activeStudySection.notes && (
-                  <div className="rounded-xl border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#E8F5E9]/70 dark:bg-emerald-950/35 p-4 sm:p-5 space-y-1.5 max-w-4xl">
+                  <div className="rounded-xl border border-[#A5D6A7] dark:border-emerald-800/70 bg-[#E8F5E9]/70 dark:bg-emerald-950/35 p-4 sm:p-5 space-y-2.5 max-w-4xl">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-[#1B5E20] dark:text-emerald-300 flex items-center gap-1.5">
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <span>Instructor Explanation &amp; Further Notes</span>
                     </p>
-                    <p className="text-sm text-[#132A16] dark:text-emerald-100 leading-relaxed">
-                      <RichInlineText text={activeStudySection.notes} />
-                    </p>
+                    <div className="space-y-2.5">
+                      {activeStudySection.notes.split(/\n\n+/).map((notePara, nIdx) => (
+                        <p
+                          key={nIdx}
+                          className="text-sm text-[#132A16] dark:text-emerald-100 leading-relaxed"
+                        >
+                          <RichInlineText text={notePara} />
+                        </p>
+                      ))}
+                    </div>
                   </div>
                 )}
 

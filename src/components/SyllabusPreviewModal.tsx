@@ -25,13 +25,17 @@ export function SyllabusPreviewModal({
   const course = getCourseById(selectedCourseId);
   const highlights = getCourseLabHighlights(course.id);
   const totalCourseSlides =
-    course.id === 'course06'
+    course.id === 'course02'
+      ? 320
+      : course.id === 'course06'
       ? 64
       : course.id === 'course05' || course.id === 'course08' || course.id === 'course09'
       ? 110
       : course.totalModules * 20;
   const lessonDepthLabel =
-    course.id === 'course06'
+    course.id === 'course02'
+      ? '320 Illustrated Slides (80/Mod)'
+      : course.id === 'course06'
       ? '64 Illustrated Slides (16/Mod)'
       : course.id === 'course05'
       ? '50 Word + 60 Office Slides'
@@ -203,7 +207,9 @@ export function SyllabusPreviewModal({
             </h3>
             {course.modules.map((mod) => {
               const modSlides =
-                course.id === 'course06'
+                course.id === 'course02'
+                  ? 80
+                  : course.id === 'course06'
                   ? 16
                   : course.id === 'course08' || course.id === 'course09'
                   ? 22
