@@ -49,6 +49,7 @@ interface AuthProfileModalProps {
   profile: UserProfile | null;
   isAdmin?: boolean;
   initialMode?: 'signin' | 'signup';
+  authPrefill?: { email?: string; name?: string; note?: string } | null;
   onOpenAdmin?: () => void;
   onOpenStudentPortal?: () => void;
   onAuthRefresh?: () => Promise<void> | void;
@@ -63,6 +64,7 @@ export function AuthProfileModal({
   profile,
   isAdmin = false,
   initialMode = 'signin',
+  authPrefill = null,
   onOpenAdmin,
   onOpenStudentPortal,
   onAuthRefresh,
@@ -72,9 +74,9 @@ export function AuthProfileModal({
   onClose,
 }: AuthProfileModalProps) {
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>(initialMode);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(authPrefill?.email ?? '');
   const [password, setPassword] = useState('');
-  const [displayNameInput, setDisplayNameInput] = useState('');
+  const [displayNameInput, setDisplayNameInput] = useState(authPrefill?.name ?? '');
   const [usernameInput, setUsernameInput] = useState('');
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [authError, setAuthError] = useState('');
@@ -87,6 +89,16 @@ export function AuthProfileModal({
   useEffect(() => {
     setAuthMode(initialMode);
   }, [initialMode]);
+
+  useEffect(() => {
+    if (!authPrefill) return;
+    if (authPrefill.email) {
+      setEmail(authPrefill.email);
+    }
+    if (authPrefill.name) {
+      setDisplayNameInput((prev) => prev || authPrefill.name || '');
+    }
+  }, [authPrefill]);
 
   useEffect(() => {
     const q = query(
@@ -483,6 +495,15 @@ export function AuthProfileModal({
             <>
               {!firebaseUser ? (
                 <div className="space-y-5">
+                  {authPrefill?.note && (
+                    <div className="rounded-xl border border-emerald-500/50 bg-emerald-500/12 p-4 space-y-1 text-xs text-emerald-900 dark:text-emerald-200">
+                      <p className="font-extrabold text-emerald-800 dark:text-emerald-300">
+                        Payment Verified · Unlock Your Course
+                      </p>
+                      <p className="leading-relaxed">{authPrefill.note}</p>
+                    </div>
+                  )}
+
                   <button
                     type="button"
                     disabled={submitting}

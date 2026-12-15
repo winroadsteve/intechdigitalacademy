@@ -449,3 +449,55 @@ export interface TestimonialRecord {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export type PaymentPlan = 'full' | 'deposit50';
+export type StudyMode = 'online' | 'jos' | 'lagos';
+export type PaystackMode = 'test' | 'live' | 'unconfigured';
+
+export interface PaystackPaymentRecord {
+  reference: string;
+  uid: string;
+  studentName: string;
+  studentEmail: string;
+  phone: string;
+  courseId: CourseId;
+  courseCode: string;
+  courseTitle: string;
+  paymentPlan: PaymentPlan;
+  studyMode: StudyMode;
+  amountNaira: number;
+  fullTuitionNaira: number;
+  currency: 'NGN';
+  status: 'success' | 'pending' | 'failed';
+  channel: string;
+  receiptNumber: string;
+  paidAt: string;
+  mode: 'test' | 'live';
+  gatewayResponse: string;
+}
+
+export interface GuestPaystackPayment {
+  payment: PaystackPaymentRecord;
+  guestVerifyToken: string;
+}
+
+export interface CoursePricingRuntimeItem {
+  courseId: CourseId;
+  code: string;
+  shortTitle: string;
+  fullTitle: string;
+  fullTuitionNaira: number;
+  defaultTuitionNaira: number;
+  isFree: boolean;
+  depositPct: 50;
+  durationLabel: string;
+  highlights: string[];
+}
+
+export interface PaystackConfigInfo {
+  configured: boolean;
+  mode: PaystackMode;
+  publicKey: string;
+  currency: 'NGN';
+}
+

@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Clock,
   Copy,
+  CreditCard,
   Download,
   Eye,
   EyeOff,
@@ -23,6 +24,7 @@ import {
   PlayCircle,
   Printer,
   Receipt,
+  RefreshCw,
   Sparkles,
   Star,
   Trash2,
@@ -33,6 +35,12 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../lib/firebase';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
+import {
+  buildDefaultCoursePricingMap,
+  COURSE_PRICING,
+  formatNairaAmount,
+  formatStudyModeLabel,
+} from '../data/coursePricing';
 import {
   DEFAULT_PROMO_FLYERS,
   renderPromoFlyerPng,
@@ -64,9 +72,12 @@ import { CertificatePreviewModal } from './CertificatePreviewModal';
 import { playTone } from '../lib/soundFx';
 import type {
   CourseCatalogItem,
+  CourseId,
+  CoursePricingRuntimeItem,
   CourseTestBestScores,
   CourseTestSetId,
   FlyerShareRecord,
+  PaystackPaymentRecord,
   PromoFlyerRecord,
   StudentActivityRecord,
   StudentStudyMetaRecord,
@@ -90,6 +101,10 @@ interface StudentPortalViewProps {
   totalXp: number;
   promoFlyers: PromoFlyerRecord[];
   initialSection?: StudentPortalSection;
+  paystackPayments?: PaystackPaymentRecord[];
+  coursePricingMap?: Record<CourseId, CoursePricingRuntimeItem>;
+  onOpenCheckout?: (courseId: CourseId) => void;
+  onRefreshPaystackPayments?: () => Promise<void>;
   onAwardXp: (amount: number) => void;
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
   onOpenModule: (
@@ -184,10 +199,18 @@ export function StudentPortalView({
   totalXp,
   promoFlyers,
   initialSection = 'progress',
+  paystackPayments = [],
+  coursePricingMap,
+  onOpenCheckout,
+  onRefreshPaystackPayments,
   onAwardXp,
   onOpenAuth,
   onOpenModule,
 }: StudentPortalViewProps) {
+  const effectivePricingMap = useMemo(
+    () => coursePricingMap ?? buildDefaultCoursePricingMap(),
+    [coursePricingMap]
+  );
   const [activeTab, setActiveTab] = useState<PortalTab>(initialSection);
   const [attempts, setAttempts] = useState<TestAttemptRecord[]>([]);
   const [cloudDrafts, setCloudDrafts] = useState<TestDraftRecord[]>([]);
@@ -211,8 +234,10 @@ export function StudentPortalView({
   const [rewardBanner, setRewardBanner] = useState('');
   const [copiedFlyerId, setCopiedFlyerId] = useState<string | null>(null);
   const [downloadingFlyerId, setDownloadingFlyerId] = useState<string | null>(null);
-  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [activeReceiptData, setActiveReceiptData] = useState<PrintableReceiptData | null>(null);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const [downloadingPaystackRef, setDownloadingPaystackRef] = useState<string | null>(null);
+  const [refreshingPaystack, setRefreshingPaystack] = useState(false);
   const [previewCertificate, setPreviewCertificate] =
     useState<CourseCertificateRecord | null>(null);
   const [downloadingCertId, setDownloadingCertId] = useState<string | null>(null);
@@ -582,6 +607,16 @@ export function StudentPortalView({
   const isReceiptProcessed =
     studyMeta?.receiptStatus === 'processed' && amountPaidNaira > 0;
 
+  const paidCourseIdSet = useMemo(
+    () => new Set<CourseId>(paystackPayments.map((p) => p.courseId)),
+    [paystackPayments]
+  );
+
+  const paystackTotalNaira = useMemo(
+    () => paystackPayments.reduce((sum, p) => sum + (p.amountNaira || 0), 0),
+    [paystackPayments]
+  );
+
   const printableReceiptData: PrintableReceiptData = {
     studentName: officialName,
     studentEmail: firebaseUser.email || '',
@@ -598,6 +633,26 @@ export function StudentPortalView({
     receiptNote: studyMeta?.receiptNote || '',
   };
 
+  const buildPaystackReceiptData = (p: PaystackPaymentRecord): PrintableReceiptData => ({
+    studentName: p.studentName || officialName,
+    studentEmail: p.studentEmail || firebaseUser.email || '',
+    studentUsername: profile?.username || '',
+    passportPhotoUrl,
+    phone: p.phone || studyMeta?.phone || '',
+    studyDuration: studyMeta?.studyDuration || formatStudyModeLabel(p.studyMode),
+    amountPaidNaira: p.amountNaira,
+    receiptNumber: p.receiptNumber || p.reference,
+    paymentCourse: `${p.courseCode} · ${p.courseTitle} (${
+      p.paymentPlan === 'deposit50' ? '50% Seat Deposit' : 'Full Tuition'
+    })`,
+    paymentMethod: `Paystack${p.channel ? ` (${p.channel})` : ''}${
+      p.mode === 'test' ? ' · Test Mode' : ''
+    }`,
+    paymentDate: (p.paidAt || '').slice(0, 10),
+    receiptStatus: 'processed',
+    receiptNote: `Paystack Ref: ${p.reference} · Campus: ${formatStudyModeLabel(p.studyMode)}`,
+  });
+
   const handleDownloadStudentReceipt = async () => {
     if (!isReceiptProcessed) return;
     setDownloadingReceipt(true);
@@ -605,6 +660,25 @@ export function StudentPortalView({
       await downloadPrintableReceiptPng(printableReceiptData);
     } finally {
       setDownloadingReceipt(false);
+    }
+  };
+
+  const handleDownloadPaystackReceipt = async (payment: PaystackPaymentRecord) => {
+    setDownloadingPaystackRef(payment.reference);
+    try {
+      await downloadPrintableReceiptPng(buildPaystackReceiptData(payment));
+    } finally {
+      setDownloadingPaystackRef(null);
+    }
+  };
+
+  const handleRefreshPaystack = async () => {
+    if (!onRefreshPaystackPayments) return;
+    setRefreshingPaystack(true);
+    try {
+      await onRefreshPaystackPayments();
+    } finally {
+      setRefreshingPaystack(false);
     }
   };
 
@@ -810,69 +884,177 @@ export function StudentPortalView({
         </div>
       </section>
 
-      {/* Tuition Paid (₦) & Printable Receipt Banner */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
-              <Receipt className="w-4 h-4" />
-              Tuition &amp; Payment Status
-            </span>
-            {studyMeta?.receiptNumber && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono">{studyMeta.receiptNumber}</span>
-              </>
+      {/* Tuition Paid (₦), Paystack Payments & Printable Receipts */}
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
+                <Receipt className="w-4 h-4" />
+                Tuition &amp; Payment Status
+              </span>
+              {studyMeta?.receiptNumber && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono">{studyMeta.receiptNumber}</span>
+                </>
+              )}
+              {studyMeta?.paymentDate && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{studyMeta.paymentDate}</span>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <p className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums text-slate-900 dark:text-white">
+                {formatNaira(Math.max(amountPaidNaira, paystackTotalNaira))}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {isReceiptProcessed
+                  ? `Processed (${studyMeta?.paymentMethod || 'Bank Transfer'}) · ${studyMeta?.paymentCourse || 'Digital Skills Program'}`
+                  : paystackPayments.length > 0
+                    ? `${paystackPayments.length} verified Paystack checkout${
+                        paystackPayments.length === 1 ? '' : 's'
+                      } · Official receipts ready below`
+                    : amountPaidNaira > 0
+                      ? 'Recorded · Receipt awaiting admin processing before download'
+                      : 'Enroll online via Paystack or pay at Jos / Lagos campus'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onOpenCheckout && (
+              <button
+                type="button"
+                onClick={() => onOpenCheckout('course01')}
+                className="min-h-10 px-4 py-2 rounded-xl bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>
+                  {paystackPayments.length > 0 ? 'Pay / Enroll Another Course' : 'Pay Tuition Online'}
+                </span>
+              </button>
             )}
-            {studyMeta?.paymentDate && (
+
+            {isReceiptProcessed && (
               <>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{studyMeta.paymentDate}</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveReceiptData(printableReceiptData)}
+                  className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>View Admin Receipt</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingReceipt}
+                  onClick={() => void handleDownloadStudentReceipt()}
+                  className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloadingReceipt ? 'Preparing...' : 'Download Admin Receipt'}</span>
+                </button>
               </>
             )}
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <p className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums text-slate-900 dark:text-white">
-              {formatNaira(amountPaidNaira)}
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              {isReceiptProcessed
-                ? `Processed (${studyMeta?.paymentMethod || 'Bank Transfer'}) · ${studyMeta?.paymentCourse || 'Digital Skills Program'}`
-                : amountPaidNaira > 0
-                  ? 'Recorded · Receipt awaiting admin processing before download'
-                  : 'No payment receipt processed yet by Academy Admin'}
-            </p>
+        {/* Verified Online Paystack Course Payments */}
+        {(paystackPayments.length > 0 || onRefreshPaystackPayments) && (
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Verified Paystack Course Receipts ({paystackPayments.length})</span>
+              </p>
+              {onRefreshPaystackPayments && (
+                <button
+                  type="button"
+                  disabled={refreshingPaystack}
+                  onClick={() => void handleRefreshPaystack()}
+                  className="min-h-8 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:border-emerald-500 inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${refreshingPaystack ? 'animate-spin' : ''}`} />
+                  <span>{refreshingPaystack ? 'Checking...' : 'Sync Paystack'}</span>
+                </button>
+              )}
+            </div>
+
+            {paystackPayments.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No online Paystack payments found for this account yet. Click &ldquo;Pay Tuition Online&rdquo; to enroll in any course with instant card, bank transfer, or USSD verification.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {paystackPayments.map((payment) => {
+                  const receiptObj = buildPaystackReceiptData(payment);
+                  const isDownloadingThis = downloadingPaystackRef === payment.reference;
+                  return (
+                    <div
+                      key={payment.reference}
+                      className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                              {payment.courseCode}
+                            </span>
+                            {payment.mode === 'test' && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase">
+                                Test Mode
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                            {payment.courseTitle}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                            {payment.paymentPlan === 'deposit50' ? '50% Deposit' : 'Full Tuition'} ·{' '}
+                            {formatStudyModeLabel(payment.studyMode)} ·{' '}
+                            {(payment.paidAt || '').slice(0, 10)}
+                          </p>
+                        </div>
+                        <p className="text-sm sm:text-base font-extrabold font-display tabular-nums text-emerald-700 dark:text-emerald-300 shrink-0">
+                          {formatNairaAmount(payment.amountNaira)}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-500/20 text-[11px]">
+                        <span className="font-mono text-slate-500 dark:text-slate-400 truncate">
+                          {payment.receiptNumber} · {payment.reference}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setActiveReceiptData(receiptObj)}
+                            className="min-h-8 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#080D0B] font-bold hover:border-emerald-500 inline-flex items-center gap-1"
+                          >
+                            <Printer className="w-3 h-3 text-emerald-500" />
+                            <span>View</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isDownloadingThis}
+                            onClick={() => void handleDownloadPaystackReceipt(payment)}
+                            className="min-h-8 px-2.5 py-1 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 inline-flex items-center gap-1 disabled:opacity-60"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>{isDownloadingThis ? 'Saving...' : 'Receipt PNG'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {isReceiptProcessed ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setReceiptModalOpen(true)}
-                className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] text-xs font-bold hover:border-emerald-500 transition-colors inline-flex items-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5 text-emerald-500" />
-                <span>View / Print Receipt</span>
-              </button>
-              <button
-                type="button"
-                disabled={downloadingReceipt}
-                onClick={() => void handleDownloadStudentReceipt()}
-                className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{downloadingReceipt ? 'Preparing...' : 'Download Receipt'}</span>
-              </button>
-            </>
-          ) : (
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {amountPaidNaira > 0 ? 'Receipt Pending Admin' : 'Awaiting Payment Record'}
-            </span>
-          )}
-        </div>
+        )}
       </section>
 
       {/* Sub-Navigation Tabs */}
@@ -1002,22 +1184,57 @@ export function StudentPortalView({
                       <h2 className="text-base sm:text-lg font-extrabold font-display leading-snug">
                         {course.title}
                       </h2>
-                      {(() => {
-                        const cert = courseCertificates.find((c) => c.courseId === course.id);
-                        if (!cert?.earned) return null;
-                        const isDownloading = downloadingCertId === cert.courseId;
-                        return (
-                          <button
-                            type="button"
-                            disabled={isDownloading}
-                            onClick={() => void handleDownloadCertificatePdf(cert)}
-                            className="min-h-8 px-3 py-1.5 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-[11px] font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
-                          >
-                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>{isDownloading ? 'Preparing PDF...' : 'Download PDF Certificate'}</span>
-                          </button>
-                        );
-                      })()}
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {(() => {
+                          const coursePrice =
+                            effectivePricingMap[course.id] ?? COURSE_PRICING[course.id];
+                          const isFreeCourse = Boolean(
+                            'isFree' in coursePrice && coursePrice.isFree
+                          );
+                          if (paidCourseIdSet.has(course.id)) {
+                            return (
+                              <span className="min-h-8 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Tuition Paid</span>
+                              </span>
+                            );
+                          }
+                          if (isFreeCourse) {
+                            return (
+                              <span className="min-h-8 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Free Course</span>
+                              </span>
+                            );
+                          }
+                          return onOpenCheckout ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenCheckout(course.id)}
+                              className="min-h-8 px-3 py-1.5 rounded-lg border border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-[11px] font-bold transition-colors inline-flex items-center gap-1.5 tabular-nums"
+                            >
+                              <CreditCard className="w-3.5 h-3.5" />
+                              <span>Pay {formatNairaAmount(coursePrice.fullTuitionNaira)}</span>
+                            </button>
+                          ) : null;
+                        })()}
+                        {(() => {
+                          const cert = courseCertificates.find((c) => c.courseId === course.id);
+                          if (!cert?.earned) return null;
+                          const isDownloading = downloadingCertId === cert.courseId;
+                          return (
+                            <button
+                              type="button"
+                              disabled={isDownloading}
+                              onClick={() => void handleDownloadCertificatePdf(cert)}
+                              className="min-h-8 px-3 py-1.5 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-[11px] font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                            >
+                              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{isDownloading ? 'Preparing PDF...' : 'Download PDF Certificate'}</span>
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </div>
                     <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
@@ -1738,10 +1955,10 @@ export function StudentPortalView({
         </div>
       )}
 
-      {receiptModalOpen && isReceiptProcessed && (
+      {activeReceiptData && (
         <ReceiptPreviewModal
-          receipt={printableReceiptData}
-          onClose={() => setReceiptModalOpen(false)}
+          receipt={activeReceiptData}
+          onClose={() => setActiveReceiptData(null)}
         />
       )}
 

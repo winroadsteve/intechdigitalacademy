@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
+import { COURSE_PRICING, formatNairaAmount } from '../data/coursePricing';
 import type { PageRoute } from '../lib/routes';
+import type { CourseId } from '../types/academy';
 
 interface AdmissionPageProps {
   onNavigate: (route: PageRoute) => void;
+  onOpenCheckout?: (courseId: CourseId) => void;
 }
 
-export function AdmissionPage({ onNavigate }: AdmissionPageProps) {
+export function AdmissionPage({ onNavigate, onOpenCheckout }: AdmissionPageProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -121,6 +124,39 @@ export function AdmissionPage({ onNavigate }: AdmissionPageProps) {
                 ))}
               </ol>
             </div>
+
+            {onOpenCheckout && (
+              <div className="rounded-2xl border border-[#81C784] dark:border-emerald-700/60 bg-[#E8F5E9] dark:bg-emerald-950/35 p-6 sm:p-7 space-y-3 shadow-sm">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#2E7D32] dark:text-emerald-400">
+                  Instant Online Tuition Checkout
+                </p>
+                <h2 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
+                  Ready to Enroll Now via Paystack?
+                </h2>
+                <p className="text-sm text-gray-700 dark:text-slate-300 leading-relaxed">
+                  Pay your full course fee or 50% starter deposit online via Card, Bank Transfer, or USSD and receive an instant verified receipt in your Student Portal.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matched =
+                      COURSES_CATALOG.find(
+                        (c) =>
+                          c.shortTitle === course ||
+                          c.title === course ||
+                          course.toLowerCase().includes(c.interestCategory)
+                      )?.id ?? 'course06';
+                    onOpenCheckout(matched);
+                  }}
+                  className="w-full px-5 py-3 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <i className="fa-solid fa-credit-card" aria-hidden="true" />
+                  <span>
+                    Pay Online with Paystack (From {formatNairaAmount(COURSE_PRICING.course01.fullTuitionNaira)})
+                  </span>
+                </button>
+              </div>
+            )}
 
             <div className="rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-6 sm:p-7 space-y-4 shadow-sm">
               <h2 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">

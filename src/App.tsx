@@ -28,6 +28,7 @@ import {
   type RecordTestAttemptInput,
 } from './lib/studentTracking';
 import { COURSES_CATALOG, getCourseById } from './data/coursesCatalog';
+import { buildDefaultCoursePricingMap } from './data/coursePricing';
 import { DEFAULT_PROMO_FLYERS } from './data/promoFlyers';
 import { CURATED_SPARKS } from './data/sparks';
 import { playTone } from './lib/soundFx';
@@ -35,13 +36,30 @@ import { normalizePathname, ROUTE_META, type PageRoute } from './lib/routes';
 import type {
   AppConfig,
   CourseCatalogItem,
+  CourseId,
+  CoursePricingRuntimeItem,
   CourseTestSetId,
   DailySpark,
+  GuestPaystackPayment,
+  PaystackPaymentRecord,
   PromoFlyerRecord,
   SavedSparkState,
   TestimonialRecord,
   UserProfile,
 } from './types/academy';
+import {
+  claimGuestPaystackPayment,
+  clearPendingGuestInit,
+  fetchCoursePricingMap,
+  fetchMyPaystackPayments,
+  loadPendingGuestInit,
+  loadVerifiedGuestPayments,
+  removeVerifiedGuestPayment,
+  saveVerifiedGuestPayment,
+  verifyGuestPaystackPayment,
+  verifyPaystackPayment,
+} from './lib/paystackClient';
+import { PaystackCheckoutModal } from './components/PaystackCheckoutModal';
 import { SiteHeader } from './components/SiteHeader';
 import { SiteFooter } from './components/SiteFooter';
 import { HomePageView } from './components/HomePageView';
@@ -207,11 +225,40 @@ export default function App() {
   const [cmdKOpen, setCmdKOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signin');
+  const [authPrefill, setAuthPrefill] = useState<{
+    email?: string;
+    name?: string;
+    note?: string;
+  } | null>(null);
+  const [checkoutCourseId, setCheckoutCourseId] = useState<CourseId | null>(null);
+  const [coursePricingMap, setCoursePricingMap] = useState<Record<CourseId, CoursePricingRuntimeItem>>(
+    () => buildDefaultCoursePricingMap()
+  );
+  const [myPaystackPayments, setMyPaystackPayments] = useState<PaystackPaymentRecord[]>([]);
+  const [guestPayments, setGuestPayments] = useState<GuestPaystackPayment[]>(() =>
+    loadVerifiedGuestPayments()
+  );
+  const [paystackToast, setPaystackToast] = useState('');
 
-  const openAuthModal = useCallback((mode: 'signin' | 'signup' = 'signin') => {
-    setAuthInitialMode(mode);
-    setAuthModalOpen(true);
-  }, []);
+  const paidCourseIds = useMemo(
+    () =>
+      new Set<string>(
+        myPaystackPayments.filter((p) => p.status === 'success').map((p) => p.courseId)
+      ),
+    [myPaystackPayments]
+  );
+
+  const openAuthModal = useCallback(
+    (
+      mode: 'signin' | 'signup' = 'signin',
+      prefill?: { email?: string; name?: string; note?: string }
+    ) => {
+      setAuthInitialMode(mode);
+      setAuthPrefill(prefill ?? null);
+      setAuthModalOpen(true);
+    },
+    []
+  );
 
   // Sync browser document.title & meta description with current route
   useEffect(() => {
@@ -412,6 +459,142 @@ export default function App() {
     });
     return () => unsub();
   }, []);
+
+  // Fetch live course tuition & Free/Paid overrides from backend
+  useEffect(() => {
+    let active = true;
+    fetchCoursePricingMap().then((map) => {
+      if (active) setCoursePricingMap(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load student's verified Paystack payments, handle redirect callbacks (signed-in & guest), and claim guest payments after signup
+  useEffect(() => {
+    let cancelled = false;
+
+    const cleanCallbackParams = (params: URLSearchParams) => {
+      params.delete('reference');
+      params.delete('trxref');
+      const cleanQuery = params.toString();
+      const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+    };
+
+    const syncPayments = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const callbackRef = (params.get('reference') || params.get('trxref') || '').trim();
+
+      if (!firebaseUser) {
+        setMyPaystackPayments([]);
+        if (callbackRef) {
+          const pendingGuest = loadPendingGuestInit();
+          if (pendingGuest && pendingGuest.reference === callbackRef) {
+            try {
+              const verified = await verifyGuestPaystackPayment({
+                reference: callbackRef,
+                email: pendingGuest.email,
+                guestVerifyToken: pendingGuest.guestVerifyToken,
+              });
+              if (!cancelled) {
+                const entry: GuestPaystackPayment = {
+                  payment: verified,
+                  guestVerifyToken: pendingGuest.guestVerifyToken,
+                };
+                const updatedGuests = saveVerifiedGuestPayment(entry);
+                setGuestPayments(updatedGuests);
+                clearPendingGuestInit();
+                setPaystackToast(
+                  `Payment verified for ${verified.courseCode} (${verified.courseTitle}). Create or sign in with ${verified.studentEmail} to unlock full course access.`
+                );
+                playTone('success', false);
+                openAuthModal('signup', {
+                  email: verified.studentEmail,
+                  name: verified.studentName,
+                  note: `Receipt ${verified.receiptNumber} (${verified.courseCode}) is verified! Create your student account with ${verified.studentEmail} (or Google) to unlock your course immediately.`,
+                });
+              }
+            } catch (err) {
+              if (!cancelled) {
+                setPaystackToast(
+                  err instanceof Error ? err.message : 'Could not verify Paystack checkout.'
+                );
+              }
+            } finally {
+              cleanCallbackParams(params);
+            }
+          }
+        }
+        return;
+      }
+
+      if (callbackRef) {
+        try {
+          const verified = await verifyPaystackPayment(callbackRef);
+          if (!cancelled) {
+            setPaystackToast(
+              `Paystack payment verified for ${verified.courseCode}: ${verified.courseTitle} (₦${verified.amountNaira.toLocaleString('en-NG')}).`
+            );
+            setPortalInitialSection('progress');
+            setCurrentRoute('/portal');
+            playTone('success', false);
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setPaystackToast(
+              err instanceof Error ? err.message : 'Could not verify Paystack callback.'
+            );
+          }
+        } finally {
+          cleanCallbackParams(params);
+        }
+      }
+
+      const pendingGuestClaims = loadVerifiedGuestPayments();
+      let claimedCourseMsg = '';
+      for (const item of pendingGuestClaims) {
+        try {
+          const claimed = await claimGuestPaystackPayment({
+            reference: item.payment.reference,
+            guestVerifyToken: item.guestVerifyToken,
+          });
+          removeVerifiedGuestPayment(item.payment.reference);
+          claimedCourseMsg = `${claimed.courseCode}: ${claimed.courseTitle}`;
+        } catch (claimErr) {
+          const msg = claimErr instanceof Error ? claimErr.message.toLowerCase() : '';
+          if (msg.includes('not found') || msg.includes('expired')) {
+            removeVerifiedGuestPayment(item.payment.reference);
+          }
+        }
+      }
+
+      if (!cancelled) {
+        setGuestPayments(loadVerifiedGuestPayments());
+        if (claimedCourseMsg) {
+          setPaystackToast(
+            `Course unlocked! Your verified payment for ${claimedCourseMsg} is now linked to ${firebaseUser.email}.`
+          );
+          playTone('success', false);
+        }
+      }
+
+      try {
+        const res = await fetchMyPaystackPayments();
+        if (!cancelled) {
+          setMyPaystackPayments(res.payments);
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    };
+
+    void syncPayments();
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser, openAuthModal]);
 
   const refreshAuthUser = useCallback(async () => {
     const user = auth.currentUser;
@@ -856,6 +1039,24 @@ export default function App() {
       />
 
       <main className="flex-1 w-full">
+        {paystackToast && (
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 pt-4">
+            <div
+              role="status"
+              className="rounded-xl border border-[#81C784] dark:border-emerald-700 bg-[#E8F5E9] dark:bg-emerald-950/50 px-4 py-3 text-xs sm:text-sm font-bold text-[#1B5E20] dark:text-emerald-200 flex items-center justify-between gap-3"
+            >
+              <span>{paystackToast}</span>
+              <button
+                type="button"
+                onClick={() => setPaystackToast('')}
+                className="text-xs underline underline-offset-2 shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {currentRoute === '/' && (
           <HomePageView
             appConfig={appConfig}
@@ -865,8 +1066,11 @@ export default function App() {
             isSignedIn={Boolean(firebaseUser)}
             isAdmin={isAdminUser}
             upcomingVotes={upcomingVotes}
+            paidCourseIds={paidCourseIds}
+            coursePricingMap={coursePricingMap}
             onNavigate={navigateToRoute}
             onOpenCourseAt={openCourseAt}
+            onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
             onToggleSparkSave={handleToggleSparkSave}
             onToggleSparkLike={handleToggleSparkLike}
             onOpenAllSparks={() => {
@@ -888,11 +1092,16 @@ export default function App() {
                 onAwardXp={handleAwardXp}
                 totalXp={totalXp}
                 isSignedIn={Boolean(firebaseUser)}
+                isAdmin={isAdminUser}
                 studentUid={firebaseUser?.uid ?? null}
                 studentName={profile?.displayName || firebaseUser?.displayName || ''}
                 studentUsername={profile?.username || ''}
                 studentEmail={firebaseUser?.email || ''}
+                paidCourseIds={paidCourseIds}
+                coursePricingMap={coursePricingMap}
+                guestPaidPayments={guestPayments}
                 onOpenAuth={openAuthModal}
+                onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
                 initialCourseId={courseInitialCourseId}
                 initialModuleId={courseInitialModuleId}
                 initialSetId={courseInitialSetId}
@@ -908,8 +1117,11 @@ export default function App() {
           ) : (
             <CoursesCatalogPage
               isSignedIn={Boolean(firebaseUser)}
+              paidCourseIds={paidCourseIds}
+              coursePricingMap={coursePricingMap}
               onNavigate={navigateToRoute}
               onOpenCourseAt={openCourseAt}
+              onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
             />
           ))}
 
@@ -923,7 +1135,10 @@ export default function App() {
         )}
 
         {currentRoute === '/admission' && (
-          <AdmissionPage onNavigate={navigateToRoute} />
+          <AdmissionPage
+            onNavigate={navigateToRoute}
+            onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+          />
         )}
 
         {currentRoute === '/contact-us' && (
@@ -966,6 +1181,13 @@ export default function App() {
               totalXp={totalXp}
               promoFlyers={publishedFlyers}
               initialSection={portalInitialSection}
+              paystackPayments={myPaystackPayments}
+              coursePricingMap={coursePricingMap}
+              onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+              onRefreshPaystackPayments={async () => {
+                const res = await fetchMyPaystackPayments();
+                setMyPaystackPayments(res.payments);
+              }}
               onAwardXp={handleAwardXp}
               onOpenAuth={openAuthModal}
               onOpenModule={(courseId, moduleId, setId, quizMode) =>
@@ -982,6 +1204,8 @@ export default function App() {
               isAdmin={isAdminUser}
               adminEmail={firebaseUser?.email ?? null}
               adminUid={firebaseUser?.uid ?? null}
+              coursePricingMap={coursePricingMap}
+              onCoursePricingUpdated={setCoursePricingMap}
               onConfigSaved={setAppConfig}
             />
           </div>
@@ -1066,19 +1290,61 @@ export default function App() {
           profile={profile}
           isAdmin={isAdminUser}
           initialMode={authInitialMode}
+          authPrefill={authPrefill}
           savedSparks={savedSparksList}
           localXp={totalXp}
           onProfileUpdated={(saved) => setProfile(saved)}
           onOpenAdmin={() => {
             setAuthModalOpen(false);
+            setAuthPrefill(null);
             navigateToRoute('/admin');
           }}
           onOpenStudentPortal={() => {
             setAuthModalOpen(false);
+            setAuthPrefill(null);
             navigateToRoute('/portal');
           }}
           onAuthRefresh={refreshAuthUser}
-          onClose={() => setAuthModalOpen(false)}
+          onClose={() => {
+            setAuthModalOpen(false);
+            setAuthPrefill(null);
+          }}
+        />
+      )}
+
+      {checkoutCourseId && (
+        <PaystackCheckoutModal
+          initialCourseId={checkoutCourseId}
+          coursePricingMap={coursePricingMap}
+          isSignedIn={Boolean(firebaseUser)}
+          studentName={profile?.displayName || firebaseUser?.displayName || ''}
+          studentEmail={firebaseUser?.email || ''}
+          studentUsername={profile?.username || ''}
+          paidCourseIds={paidCourseIds}
+          onOpenAuth={openAuthModal}
+          onPaymentVerified={(payment) => {
+            setMyPaystackPayments((prev) => {
+              const without = prev.filter((p) => p.reference !== payment.reference);
+              return [payment, ...without];
+            });
+          }}
+          onGuestPaymentVerified={(entry) => {
+            setGuestPayments((prev) => {
+              const without = prev.filter(
+                (item) => item.payment.reference !== entry.payment.reference
+              );
+              return [entry, ...without];
+            });
+          }}
+          onOpenCourse={(courseId) => {
+            setCheckoutCourseId(null);
+            openCourseAt(courseId, getCourseById(courseId).modules[0].id, null, null, 'study');
+          }}
+          onOpenPortal={() => {
+            setPortalInitialSection('progress');
+            navigateToRoute('/portal');
+          }}
+          onClose={() => setCheckoutCourseId(null)}
         />
       )}
     </div>

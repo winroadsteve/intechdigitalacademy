@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   CloudCheck,
   Code2,
+  CreditCard,
   Download,
   Eye,
   Film,
@@ -32,12 +33,19 @@ import {
   getCourseById,
   TOTAL_ACADEMY_QUESTIONS,
 } from '../data/coursesCatalog';
+import {
+  buildDefaultCoursePricingMap,
+  formatNairaAmount,
+} from '../data/coursePricing';
 import { playTone } from '../lib/soundFx';
 import type {
   CourseCatalogItem,
+  CourseId,
   CourseModuleData,
+  CoursePricingRuntimeItem,
   CourseTestBestScores,
   CourseTestSetId,
+  GuestPaystackPayment,
   ModuleVideoRecord,
   TestAttemptRecord,
 } from '../types/academy';
@@ -72,11 +80,16 @@ interface CourseWorkspaceViewProps {
   onAwardXp: (xp: number) => void;
   totalXp: number;
   isSignedIn: boolean;
+  isAdmin?: boolean;
   studentUid?: string | null;
   studentName?: string;
   studentUsername?: string;
   studentEmail?: string;
+  paidCourseIds?: Set<string>;
+  coursePricingMap?: Record<CourseId, CoursePricingRuntimeItem>;
+  guestPaidPayments?: GuestPaystackPayment[];
   onOpenAuth: (mode?: 'signin' | 'signup') => void;
+  onOpenCheckout?: (courseId: CourseId) => void;
   initialCourseId?: CourseCatalogItem['id'] | null;
   initialModuleId?: string | null;
   initialSetId?: CourseTestSetId | null;
@@ -216,11 +229,16 @@ export function CourseWorkspaceView({
   onAwardXp,
   totalXp,
   isSignedIn,
+  isAdmin = false,
   studentUid = null,
   studentName = '',
   studentUsername = '',
   studentEmail = '',
+  paidCourseIds,
+  coursePricingMap,
+  guestPaidPayments = [],
   onOpenAuth,
+  onOpenCheckout,
   initialCourseId = null,
   initialModuleId = null,
   initialSetId = null,
@@ -554,6 +572,27 @@ export function CourseWorkspaceView({
     );
   }, [activeCourse, activeModule, focusedCourseView, onStudyModuleChange]);
 
+  const pricingMap = useMemo(
+    () => coursePricingMap ?? buildDefaultCoursePricingMap(),
+    [coursePricingMap]
+  );
+
+  const isGuestPaidForCourse = useCallback(
+    (courseId: CourseId) =>
+      guestPaidPayments.some(
+        (g) => g.payment.status === 'success' && g.payment.courseId === courseId
+      ),
+    [guestPaidPayments]
+  );
+
+  const activePricing = pricingMap[activeCourse.id];
+  const isCourseFree = Boolean(activePricing?.isFree);
+  const isActiveGuestPaid = isGuestPaidForCourse(activeCourse.id);
+  const isPaidForActive = Boolean(
+    paidCourseIds?.has(activeCourse.id) || isActiveGuestPaid
+  );
+  const canAccessCourseSlides = Boolean(isAdmin || isCourseFree || isPaidForActive);
+
   // 20-slide deck per module
   const lessonSlides = useMemo(
     () => buildModuleLessonSlides(activeCourse, activeModule),
@@ -563,7 +602,7 @@ export function CourseWorkspaceView({
   // Slide-by-slide calculation (20 full slides per module)
   const totalStudyPages = lessonSlides.length;
   const rawStudyPage = studyPageByModule[activeModule.id] ?? 0;
-  const safeStudyPageIndex = isSignedIn
+  const safeStudyPageIndex = canAccessCourseSlides
     ? Math.max(0, Math.min(rawStudyPage, Math.max(totalStudyPages - 1, 0)))
     : 0;
   const activeStudySection = lessonSlides[safeStudyPageIndex] ?? lessonSlides[0];
@@ -583,8 +622,12 @@ export function CourseWorkspaceView({
       : totalStudyPages;
 
   const handleSetStudyPage = (nextPage: number) => {
-    if (!isSignedIn && nextPage > 0) {
-      onOpenAuth('signup');
+    if (!canAccessCourseSlides && nextPage > 0) {
+      if (onOpenCheckout) {
+        onOpenCheckout(activeCourse.id);
+      } else {
+        onOpenAuth('signup');
+      }
       return;
     }
     const clamped = Math.max(0, Math.min(nextPage, Math.max(totalStudyPages - 1, 0)));
@@ -1204,10 +1247,31 @@ export function CourseWorkspaceView({
                     {course.audienceNote}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
-                  <span>Open Course</span>
-                  <ChevronRight className="w-4 h-4" />
-                </span>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                    <span>Open Course</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                  {(() => {
+                    const cardPrice = pricingMap[course.id];
+                    const isCardPaid =
+                      Boolean(paidCourseIds?.has(course.id)) || isGuestPaidForCourse(course.id);
+                    if (cardPrice?.isFree) {
+                      return (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-[#1B5E20] dark:text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide">
+                          FREE
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="text-xs font-mono font-bold text-[#1B5E20] dark:text-emerald-300 tabular-nums">
+                        {isCardPaid
+                          ? 'Paid'
+                          : formatNairaAmount(cardPrice.fullTuitionNaira)}
+                      </span>
+                    );
+                  })()}
+                </div>
               </button>
             ))}
           </div>
@@ -1254,26 +1318,74 @@ export function CourseWorkspaceView({
                 </p>
               </div>
 
-          <div className="flex items-center gap-6 shrink-0 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] rounded-xl px-5 py-3.5">
-            <div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Sets Passed
-              </p>
-              <p className="text-xl font-bold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
-                {passedSetsCount} / {totalCourseSets}
-              </p>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="flex items-center gap-6 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] rounded-xl px-5 py-3.5">
+              <div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Sets Passed
+                </p>
+                <p className="text-xl font-bold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
+                  {passedSetsCount} / {totalCourseSets}
+                </p>
+              </div>
+              <div className="h-8 w-px bg-slate-200 dark:bg-slate-800" />
+              <div>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Academy XP
+                </p>
+                <p className="text-xl font-bold font-display tabular-nums">
+                  {totalXp.toLocaleString()}
+                </p>
+              </div>
             </div>
-            <div className="h-8 w-px bg-slate-200 dark:bg-slate-800" />
-            <div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Academy XP
-              </p>
-              <p className="text-xl font-bold font-display tabular-nums">
-                {totalXp.toLocaleString()}
-              </p>
-            </div>
+
+            {isCourseFree ? (
+              <span className="min-h-11 px-4 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-[#1B5E20] dark:text-emerald-300 text-xs font-extrabold inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Free Course · Open Access</span>
+              </span>
+            ) : (
+              onOpenCheckout && (
+                <button
+                  type="button"
+                  onClick={() => onOpenCheckout(activeCourse.id)}
+                  className="min-h-11 px-4 py-2.5 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-extrabold inline-flex items-center gap-2 shadow-sm transition-colors"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>
+                    {isPaidForActive
+                      ? 'Tuition Paid (View Receipt)'
+                      : `Pay Tuition · ${formatNairaAmount(activePricing.fullTuitionNaira)}`}
+                  </span>
+                </button>
+              )
+            )}
           </div>
         </div>
+
+        {isActiveGuestPaid && !isSignedIn && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-200">
+                  Guest Tuition Verified &middot; Full Slides Unlocked
+                </p>
+                <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300">
+                  Create or sign in with your payment email to permanently save your XP, take graded exams, and earn your PDF certificate.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenAuth('signup')}
+              className="min-h-9 px-3.5 py-1.5 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 transition-colors inline-flex items-center gap-1.5 shrink-0"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Create Account / Sign In</span>
+            </button>
+          </div>
+        )}
 
         {activeCourseCertificate?.earned && (
           <div className="rounded-xl border border-[#81C784] dark:border-emerald-700/60 bg-[#E8F5E9] dark:bg-emerald-950/35 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -1391,7 +1503,9 @@ export function CourseWorkspaceView({
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>{isSignedIn ? `Lesson Slides (${totalStudyPages})` : 'Slide 1 Preview'}</span>
+              <span>
+                {canAccessCourseSlides ? `Lesson Slides (${totalStudyPages})` : 'Slide 1 Preview'}
+              </span>
             </button>
             <button
               type="button"
@@ -1766,7 +1880,7 @@ export function CourseWorkspaceView({
               </div>
             )}
 
-            {isSignedIn ? (
+            {canAccessCourseSlides ? (
               <LessonAudioPlayer
                 title={`Module ${activeModule.romanNumeral} · Slide ${safeStudyPageIndex + 1}: ${stripInlineMarkdown(activeStudySection?.title ?? activeModule.title)}`}
                 text={audioLessonText}
@@ -1777,19 +1891,22 @@ export function CourseWorkspaceView({
                   <Lock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="text-sm font-bold font-display text-slate-900 dark:text-slate-100">
-                      Slide 1 Preview · Sign up free to unlock all {totalStudyPages} full slides
+                      Slide 1 Preview · Pay tuition to unlock all {totalStudyPages} full slides
                     </p>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                      Create a free student account to step through all {totalStudyPages} lesson slides, watch attached class videos, listen to built-in audio, and take graded tests.
+                      Complete Paystack tuition ({formatNairaAmount(activePricing.fullTuitionNaira)} full or 50% deposit) to unlock all {totalStudyPages} lesson slides, built-in audio, class videos, and certification.
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('signup')}
-                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors shrink-0"
+                  onClick={() =>
+                    onOpenCheckout ? onOpenCheckout(activeCourse.id) : onOpenAuth('signup')
+                  }
+                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition-colors shrink-0 inline-flex items-center justify-center gap-2"
                 >
-                  Sign Up to Start Course
+                  <CreditCard className="w-4 h-4" />
+                  <span>Pay Tuition &middot; {formatNairaAmount(activePricing.fullTuitionNaira)}</span>
                 </button>
               </div>
             )}
@@ -1811,7 +1928,7 @@ export function CourseWorkspaceView({
                   </div>
                 </div>
 
-                {isSignedIn ? (
+                {canAccessCourseSlides ? (
                   <div className="aspect-video w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black">
                     <iframe
                       src={activeModuleEmbedUrl}
@@ -1827,15 +1944,17 @@ export function CourseWorkspaceView({
                     <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                       <Lock className="w-4 h-4 text-emerald-500 shrink-0" />
                       <span>
-                        A class video lesson is available for signed-in learners. Sign up free to watch.
+                        A class video lesson is included with this course. Unlock tuition to watch.
                       </span>
                     </div>
                     <button
                       type="button"
-                      onClick={() => onOpenAuth('signup')}
+                      onClick={() =>
+                        onOpenCheckout ? onOpenCheckout(activeCourse.id) : onOpenAuth('signup')
+                      }
                       className="min-h-10 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors"
                     >
-                      Sign Up Free
+                      Unlock Course ({formatNairaAmount(activePricing.fullTuitionNaira)})
                     </button>
                   </div>
                 )}
@@ -1938,7 +2057,7 @@ export function CourseWorkspaceView({
                 {lessonSlides.slice(stepperStartIdx, stepperEndIdx).map((sec, offset) => {
                   const idx = stepperStartIdx + offset;
                   const isActivePage = idx === safeStudyPageIndex;
-                  const isLockedPage = !isSignedIn && idx > 0;
+                  const isLockedPage = !canAccessCourseSlides && idx > 0;
                   return (
                     <button
                       key={`${sec.code}-${idx}`}
@@ -2086,10 +2205,10 @@ export function CourseWorkspaceView({
                       onClick={() => handleSetStudyPage(safeStudyPageIndex + 1)}
                       className="min-h-12 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 text-sm sm:text-base font-extrabold hover:bg-emerald-400 transition-colors flex items-center justify-center gap-2"
                     >
-                      {!isSignedIn ? (
+                      {!canAccessCourseSlides ? (
                         <>
                           <Lock className="w-4 h-4" />
-                          <span>Sign Up for Slide {safeStudyPageIndex + 2}</span>
+                          <span>Pay Tuition for Slide {safeStudyPageIndex + 2}</span>
                         </>
                       ) : (
                         <>

@@ -3,6 +3,7 @@ import {
   COURSES_CATALOG,
   TOTAL_ACADEMY_QUESTIONS,
 } from '../data/coursesCatalog';
+import { COURSE_PRICING, buildDefaultCoursePricingMap, formatNairaAmount } from '../data/coursePricing';
 import heroStudentSkillsImg from '../assets/images/hero_student_skills_1796980031388.jpg';
 import whyChooseClassroomImg from '../assets/images/why_choose_classroom_1796980030916.jpg';
 import { WhyLearnSection } from './WhyLearnSection';
@@ -10,6 +11,8 @@ import type { PageRoute } from '../lib/routes';
 import type {
   AppConfig,
   CourseCatalogItem,
+  CourseId,
+  CoursePricingRuntimeItem,
   CourseTestSetId,
   DailySpark,
   SavedSparkState,
@@ -72,6 +75,8 @@ interface HomePageViewProps {
   isSignedIn: boolean;
   isAdmin: boolean;
   upcomingVotes: Record<string, boolean>;
+  paidCourseIds?: Set<string>;
+  coursePricingMap?: Record<CourseId, CoursePricingRuntimeItem>;
   onNavigate: (route: PageRoute, hash?: string) => void;
   onOpenCourseAt: (
     courseId: CourseCatalogItem['id'],
@@ -89,6 +94,7 @@ interface HomePageViewProps {
       | 'video'
       | null
   ) => void;
+  onOpenCheckout: (courseId: CourseId) => void;
   onToggleSparkSave: (spark: DailySpark) => void;
   onToggleSparkLike: (spark: DailySpark) => void;
   onOpenAllSparks: () => void;
@@ -106,8 +112,11 @@ export function HomePageView({
   isSignedIn,
   isAdmin,
   upcomingVotes,
+  paidCourseIds,
+  coursePricingMap,
   onNavigate,
   onOpenCourseAt,
+  onOpenCheckout,
   onToggleSparkSave,
   onToggleSparkLike,
   onOpenAllSparks,
@@ -117,6 +126,13 @@ export function HomePageView({
   onVoteUpcoming,
 }: HomePageViewProps) {
   const [showAllTracks, setShowAllTracks] = useState(false);
+  const pricingMap = coursePricingMap ?? buildDefaultCoursePricingMap();
+  const formatFeaturedCta = (id: CourseId) => {
+    const p = pricingMap[id] ?? COURSE_PRICING[id];
+    if (p && 'isFree' in p && p.isFree) return 'Free Access';
+    if (paidCourseIds?.has(id)) return 'Enrolled';
+    return `Pay ${formatNairaAmount(p.fullTuitionNaira)}`;
+  };
 
   const featuredLiked = Boolean(savedSparksMap[featuredSpark.id]?.liked);
   const featuredSaved = Boolean(savedSparksMap[featuredSpark.id]?.saved);
@@ -342,6 +358,14 @@ export function HomePageView({
                     <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
                     <span>Formula Lab</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course06')}
+                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course06')}</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -388,6 +412,14 @@ export function HomePageView({
                   >
                     <span>All Office Modules</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course05')}
+                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course05')}</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -418,7 +450,7 @@ export function HomePageView({
                   <span>Learn More</span>
                   <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
                 </a>
-                <div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -428,6 +460,14 @@ export function HomePageView({
                   >
                     <i className="fa-solid fa-shield text-[10px]" aria-hidden="true" />
                     <span>Open Cyber Defense Lab</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course07')}
+                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course07')}</span>
                   </button>
                 </div>
               </div>
@@ -494,6 +534,14 @@ export function HomePageView({
                     <i className="fa-solid fa-laptop-code text-[10px]" aria-hidden="true" />
                     <span>20 Coding Challenges</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course02')}
+                    className="text-xs font-extrabold text-[#FFF9C4] hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course02')}</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -549,6 +597,14 @@ export function HomePageView({
                   >
                     <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
                     <span>16 Ads Projects</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course08')}
+                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course08')}</span>
                   </button>
                 </div>
               </div>
@@ -606,6 +662,14 @@ export function HomePageView({
                     <i className="fa-solid fa-scissors text-[10px]" aria-hidden="true" />
                     <span>16 CapCut Projects</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCheckout('course09')}
+                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  >
+                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
+                    <span>{formatFeaturedCta('course09')}</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -657,6 +721,15 @@ export function HomePageView({
                     <h4 className="text-base font-bold font-heading text-[var(--dark-text-color)]">
                       {course.shortTitle}
                     </h4>
+                    <p className="text-xs font-bold text-[#1B5E20] dark:text-emerald-400 font-mono tabular-nums">
+                      {pricingMap[course.id]?.isFree
+                        ? 'FREE · Open Access'
+                        : formatNairaAmount(
+                            pricingMap[course.id]?.fullTuitionNaira ??
+                              COURSE_PRICING[course.id].fullTuitionNaira
+                          )}
+                      {paidCourseIds?.has(course.id) ? ' · Paid' : ''}
+                    </p>
                     <p className="text-xs text-gray-600 dark:text-slate-400 line-clamp-2">{course.audienceNote}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -676,6 +749,20 @@ export function HomePageView({
                     >
                       Practice
                     </button>
+                    {!pricingMap[course.id]?.isFree && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCheckout(course.id)}
+                        className="w-full py-1.5 px-3 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-bold transition-colors"
+                      >
+                        {paidCourseIds?.has(course.id)
+                          ? 'Enrolled · View Payment'
+                          : `Pay ${formatNairaAmount(
+                              pricingMap[course.id]?.fullTuitionNaira ??
+                                COURSE_PRICING[course.id].fullTuitionNaira
+                            )} (Paystack)`}
+                      </button>
+                    )}
                     {course.id === 'course01' && (
                       <button
                         type="button"

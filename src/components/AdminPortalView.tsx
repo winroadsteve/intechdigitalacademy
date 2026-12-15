@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  CreditCard,
   Download,
   ExternalLink,
   Eye,
@@ -60,6 +61,16 @@ import {
 } from '../lib/firebase';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
 import {
+  buildDefaultCoursePricingMap,
+  formatNairaAmount,
+  formatStudyModeLabel,
+} from '../data/coursePricing';
+import {
+  fetchAdminPaystackTransactions,
+  updateAdminCoursePricing,
+  verifyPaystackPayment,
+} from '../lib/paystackClient';
+import {
   DEFAULT_PROMO_FLYERS,
   FLYER_IMAGE_OPTIONS,
   FLYER_THEMES,
@@ -93,8 +104,12 @@ import { ReceiptPreviewModal } from './ReceiptPreviewModal';
 import type {
   AppConfig,
   CourseCatalogItem,
+  CourseId,
+  CoursePricingRuntimeItem,
   FlyerTheme,
   ModuleVideoRecord,
+  PaystackMode,
+  PaystackPaymentRecord,
   PromoFlyerRecord,
   PublicStreak,
   ReceiptStatus,
@@ -113,12 +128,15 @@ interface AdminPortalViewProps {
   isAdmin: boolean;
   adminEmail: string | null;
   adminUid: string | null;
+  coursePricingMap?: Record<CourseId, CoursePricingRuntimeItem>;
+  onCoursePricingUpdated?: (next: Record<CourseId, CoursePricingRuntimeItem>) => void;
   onConfigSaved: (next: AppConfig) => void;
 }
 
 type AdminSectionTab =
   | 'overview'
   | 'students'
+  | 'paystack'
   | 'scores'
   | 'testimonials'
   | 'videos'
@@ -303,6 +321,8 @@ export function AdminPortalView({
   isAdmin,
   adminEmail,
   adminUid,
+  coursePricingMap,
+  onCoursePricingUpdated,
   onConfigSaved,
 }: AdminPortalViewProps) {
   const isAuthorizedAdmin =
@@ -408,6 +428,28 @@ export function AdminPortalView({
   const [inquiriesLoading, setInquiriesLoading] = useState(false);
   const [inquiriesError, setInquiriesError] = useState('');
 
+  // Paystack Transactions Ledger State
+  const [paystackTransactions, setPaystackTransactions] = useState<PaystackPaymentRecord[]>([]);
+  const [paystackMode, setPaystackMode] = useState<PaystackMode>('unconfigured');
+  const [paystackConfigured, setPaystackConfigured] = useState(false);
+  const [paystackRevenueNaira, setPaystackRevenueNaira] = useState(0);
+  const [paystackLoading, setPaystackLoading] = useState(false);
+  const [paystackError, setPaystackError] = useState('');
+  const [paystackNotice, setPaystackNotice] = useState('');
+  const [manualVerifyRef, setManualVerifyRef] = useState('');
+  const [verifyingRefBusy, setVerifyingRefBusy] = useState(false);
+  const [syncingTxRef, setSyncingTxRef] = useState<string | null>(null);
+
+  // Course Pricing & Free/Paid Toggle State
+  const effectivePricingMap = useMemo(
+    () => coursePricingMap ?? buildDefaultCoursePricingMap(),
+    [coursePricingMap]
+  );
+  const [pricingDraftTuition, setPricingDraftTuition] = useState<Record<string, string>>({});
+  const [pricingBusyCourseId, setPricingBusyCourseId] = useState<CourseId | null>(null);
+  const [pricingNotice, setPricingNotice] = useState('');
+  const [pricingError, setPricingError] = useState('');
+
   useEffect(() => {
     setAnnouncement(config.announcement);
     setWhatsappUrl(config.whatsappUrl);
@@ -415,6 +457,147 @@ export function AdminPortalView({
     setCohortBannerSubtitle(config.cohortBannerSubtitle);
     setActiveLearnersBaseline(config.activeLearnersBaseline);
   }, [config]);
+
+  const handleSaveCoursePricing = async (
+    courseId: CourseId,
+    nextIsFree: boolean,
+    rawTuitionStr?: string
+  ) => {
+    if (!isAuthorizedAdmin) return;
+    const currentItem = effectivePricingMap[courseId];
+    const parsed = Math.round(
+      Number((rawTuitionStr ?? pricingDraftTuition[courseId] ?? String(currentItem.fullTuitionNaira)).replace(/,/g, '').trim())
+    );
+    if (!nextIsFree && (!Number.isFinite(parsed) || parsed < 100)) {
+      setPricingError('Please enter a valid tuition amount (at least ₦100).');
+      setPricingNotice('');
+      return;
+    }
+
+    setPricingBusyCourseId(courseId);
+    setPricingError('');
+    setPricingNotice('');
+    try {
+      const tuitionToSend =
+        Number.isFinite(parsed) && parsed >= 100 ? parsed : currentItem.fullTuitionNaira;
+      const res = await updateAdminCoursePricing(courseId, {
+        isFree: nextIsFree,
+        fullTuitionNaira: tuitionToSend,
+      });
+      onCoursePricingUpdated?.(res.pricing);
+      setPricingDraftTuition((prev) => {
+        const next = { ...prev };
+        delete next[courseId];
+        return next;
+      });
+      setPricingNotice(
+        res.course.isFree
+          ? `${res.course.code} (${res.course.shortTitle}) is now FREE & Open Access.`
+          : `${res.course.code} (${res.course.shortTitle}) is set to Paid · ${formatNairaAmount(res.course.fullTuitionNaira)}.`
+      );
+    } catch (err) {
+      setPricingError(
+        err instanceof Error ? err.message : 'Could not update course pricing.'
+      );
+    } finally {
+      setPricingBusyCourseId(null);
+    }
+  };
+
+  const loadPaystackTransactions = async () => {
+    const user = auth.currentUser;
+    if (!user || !isAuthorizedAdmin) return;
+    setPaystackLoading(true);
+    setPaystackError('');
+    try {
+      const data = await fetchAdminPaystackTransactions();
+      setPaystackTransactions(data.transactions);
+      setPaystackMode(data.mode);
+      setPaystackConfigured(data.configured);
+      setPaystackRevenueNaira(data.totalRevenueNaira);
+      if (data.paystackError) {
+        setPaystackError(data.paystackError);
+      }
+    } catch (err) {
+      setPaystackError(
+        err instanceof Error ? err.message : 'Could not load Paystack transactions.'
+      );
+    } finally {
+      setPaystackLoading(false);
+    }
+  };
+
+  const handleManualVerifyPaystackRef = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanRef = manualVerifyRef.trim();
+    if (!cleanRef) return;
+    setVerifyingRefBusy(true);
+    setPaystackError('');
+    setPaystackNotice('');
+    try {
+      const verified = await verifyPaystackPayment(cleanRef);
+      setManualVerifyRef('');
+      setPaystackNotice(
+        `Verified Paystack ref ${verified.reference} (${formatNairaAmount(verified.amountNaira)} · ${verified.courseCode}).`
+      );
+      await loadPaystackTransactions();
+    } catch (err) {
+      setPaystackError(
+        err instanceof Error ? err.message : 'Paystack transaction verification failed.'
+      );
+    } finally {
+      setVerifyingRefBusy(false);
+    }
+  };
+
+  const handleSyncPaystackToStudent = async (tx: PaystackPaymentRecord) => {
+    if (!adminUid || !tx.uid) {
+      setPaystackError('This transaction does not have a student account UID linked yet.');
+      return;
+    }
+    setSyncingTxRef(tx.reference);
+    setPaystackError('');
+    setPaystackNotice('');
+    try {
+      const existing = studyMetaByUid[tx.uid];
+      await saveStudentStudyMeta({
+        uid: tx.uid,
+        fullName: existing?.fullName || tx.studentName || 'Student',
+        passportPhotoUrl: existing?.passportPhotoUrl || '',
+        sex: existing?.sex || '',
+        dateOfBirth: existing?.dateOfBirth || '',
+        phone: existing?.phone || tx.phone || '',
+        address: existing?.address || '',
+        studyDuration: existing?.studyDuration || formatStudyModeLabel(tx.studyMode),
+        adminNote: existing?.adminNote || '',
+        amountPaidNaira: tx.amountNaira,
+        receiptNumber: tx.receiptNumber || generateReceiptNumber(tx.uid),
+        paymentCourse: `${tx.courseCode} · ${tx.courseTitle}`,
+        paymentMethod: `Paystack${tx.channel ? ` (${tx.channel})` : ''}${
+          tx.mode === 'test' ? ' · Test' : ''
+        }`,
+        paymentDate: (tx.paidAt || new Date().toISOString()).slice(0, 10),
+        receiptStatus: 'processed',
+        receiptNote: `Paystack Ref: ${tx.reference} · ${
+          tx.paymentPlan === 'deposit50' ? '50% Seat Deposit' : 'Full Tuition'
+        } (${formatStudyModeLabel(tx.studyMode)})`,
+        testimonialCourse:
+          existing?.testimonialCourse || `${tx.courseCode} · ${tx.courseTitle}`,
+        adminUid,
+      });
+      setPaystackNotice(
+        `Synced ${formatNairaAmount(tx.amountNaira)} receipt (${tx.receiptNumber}) to ${
+          tx.studentName || tx.studentEmail
+        }.`
+      );
+    } catch (err) {
+      setPaystackError(
+        err instanceof Error ? err.message : 'Could not sync receipt to student record.'
+      );
+    } finally {
+      setSyncingTxRef(null);
+    }
+  };
 
   const loadInquiries = async () => {
     const user = auth.currentUser;
@@ -445,6 +628,7 @@ export function AdminPortalView({
   useEffect(() => {
     if (isAuthorizedAdmin) {
       void loadInquiries();
+      void loadPaystackTransactions();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthorizedAdmin]);
@@ -1929,6 +2113,11 @@ export function AdminPortalView({
             id: 'students',
             label: `Students & Courses (${mergedStudents.length})`,
             icon: Users,
+          },
+          {
+            id: 'paystack',
+            label: `Paystack Payments (${paystackTransactions.length})`,
+            icon: CreditCard,
           },
           {
             id: 'scores',
@@ -3779,6 +3968,321 @@ export function AdminPortalView({
                   )}
                 </div>
               ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 8: PAYSTACK PAYMENTS & VERIFICATION LEDGER */}
+      {sectionTab === 'paystack' && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold font-display flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-emerald-500" />
+                  <span>Paystack Course Payments Ledger</span>
+                </h2>
+                <span
+                  className={`px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${
+                    paystackMode === 'live'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : paystackMode === 'test'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {paystackMode === 'live'
+                    ? 'Live Mode'
+                    : paystackMode === 'test'
+                      ? 'Test Mode (sk_test)'
+                      : 'Key Not Set'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Real-time verified course tuition transactions tagged for Intech Academy (`site: intech-academy`) so scratch card payments stay isolated.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void loadPaystackTransactions()}
+              disabled={paystackLoading}
+              className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 flex items-center gap-2 disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-emerald-500 ${paystackLoading ? 'animate-spin' : ''}`} />
+              <span>{paystackLoading ? 'Syncing...' : 'Refresh from Paystack'}</span>
+            </button>
+          </div>
+
+          {!paystackConfigured && (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+              <p className="font-bold">Connect Your Paystack Secret Key</p>
+              <p>
+                Open <strong>Settings → Secrets</strong> in AI Studio and add{' '}
+                <code className="font-mono font-bold">PAYSTACK_SECRET_KEY</code> with your{' '}
+                <code className="font-mono">sk_test_...</code> key from Paystack Dashboard → Settings → API Keys &amp; Webhooks. Optional webhook URL:{' '}
+                <code className="font-mono">/api/paystack/webhook</code>.
+              </p>
+            </div>
+          )}
+
+          {/* Summary KPI Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Verified Tuition Revenue</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
+                {formatNairaAmount(paystackRevenueNaira)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Successful Checkouts</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums">
+                {paystackTransactions.length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Webhook &amp; Key Status</p>
+              <p className="text-sm font-bold mt-1">
+                {paystackConfigured
+                  ? paystackMode === 'live'
+                    ? 'Active · Live Payments'
+                    : 'Active · Test Mode Ready'
+                  : 'Waiting for PAYSTACK_SECRET_KEY'}
+              </p>
+            </div>
+          </div>
+
+          {/* Course Access & Tuition Controls (Free / Paid Toggle) */}
+          <div className="rounded-xl border border-emerald-500/30 bg-slate-50/70 dark:bg-[#080D0B] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold font-display text-slate-900 dark:text-white">
+                  Course Access &amp; Tuition Controls (Free / Paid Toggle)
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Switch any course between Free Open Access and Paid Tuition, or update its Naira tuition across the academy.
+                </p>
+              </div>
+              <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {Object.values(effectivePricingMap).filter((c) => c.isFree).length} Free ·{' '}
+                {Object.values(effectivePricingMap).filter((c) => !c.isFree).length} Paid
+              </span>
+            </div>
+
+            {pricingNotice && (
+              <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{pricingNotice}</span>
+              </div>
+            )}
+
+            {pricingError && (
+              <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{pricingError}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {Object.values(effectivePricingMap).map((item) => {
+                const draftVal = pricingDraftTuition[item.courseId] ?? String(item.fullTuitionNaira);
+                const isBusy = pricingBusyCourseId === item.courseId;
+                return (
+                  <div
+                    key={item.courseId}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-3.5 space-y-3 flex flex-col justify-between"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                          {item.code}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide tabular-nums ${
+                            item.isFree
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {item.isFree ? 'FREE · Open' : `Paid · ${formatNairaAmount(item.fullTuitionNaira)}`}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                        {item.shortTitle}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                          Tuition (₦)
+                        </label>
+                        <input
+                          type="number"
+                          min={100}
+                          step={500}
+                          value={draftVal}
+                          onChange={(e) =>
+                            setPricingDraftTuition((prev) => ({
+                              ...prev,
+                              [item.courseId]: e.target.value,
+                            }))
+                          }
+                          disabled={isBusy}
+                          className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-2.5 text-xs font-mono tabular-nums"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleSaveCoursePricing(item.courseId, !item.isFree, draftVal)
+                          }
+                          className={`flex-1 min-h-9 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-60 ${
+                            item.isFree
+                              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 hover:opacity-90'
+                              : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                          }`}
+                        >
+                          {isBusy ? 'Saving...' : item.isFree ? 'Switch to Paid' : 'Set Free'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleSaveCoursePricing(item.courseId, item.isFree, draftVal)
+                          }
+                          className="min-h-9 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:border-emerald-500 transition-colors disabled:opacity-60"
+                        >
+                          Save ₦
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Verify Reference Manually */}
+          <form
+            onSubmit={handleManualVerifyPaystackRef}
+            className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-3.5"
+          >
+            <input
+              type="text"
+              value={manualVerifyRef}
+              onChange={(e) => setManualVerifyRef(e.target.value)}
+              placeholder="Paste Paystack reference (e.g. INT-COURSE01-...) to verify manually"
+              className="flex-1 min-w-[240px] min-h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B110F] px-3 text-xs font-mono"
+            />
+            <button
+              type="submit"
+              disabled={verifyingRefBusy || !manualVerifyRef.trim()}
+              className="min-h-10 px-4 py-2 rounded-lg bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 text-xs font-bold hover:bg-[#1B5E20] dark:hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {verifyingRefBusy ? 'Verifying...' : 'Verify Reference'}
+            </button>
+          </form>
+
+          {paystackNotice && (
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{paystackNotice}</span>
+            </div>
+          )}
+
+          {paystackError && (
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{paystackError}</span>
+            </div>
+          )}
+
+          {paystackTransactions.length === 0 ? (
+            <p className="text-sm text-slate-500 py-10 text-center">
+              {paystackLoading
+                ? 'Loading Paystack course transactions...'
+                : 'No verified Paystack course payments recorded yet.'}
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              {paystackTransactions.map((tx) => {
+                const existingMeta = tx.uid ? studyMetaByUid[tx.uid] : undefined;
+                const isAlreadySynced =
+                  Boolean(existingMeta) &&
+                  existingMeta?.receiptNumber === tx.receiptNumber &&
+                  existingMeta?.receiptStatus === 'processed';
+                const isSyncingThis = syncingTxRef === tx.reference;
+
+                return (
+                  <div
+                    key={tx.reference}
+                    className="p-4 sm:p-5 bg-white dark:bg-[#0B110F] flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          {tx.courseCode}
+                        </span>
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {tx.studentName || tx.studentEmail || 'Student'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
+                          {tx.paymentPlan === 'deposit50' ? '50% Deposit' : 'Full Tuition'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold">
+                          {formatStudyModeLabel(tx.studyMode)}
+                        </span>
+                        {tx.mode === 'test' && (
+                          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase">
+                            Test
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                        {tx.courseTitle} · {tx.studentEmail}
+                        {tx.phone ? ` · ${tx.phone}` : ''}
+                      </p>
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        Ref: {tx.reference} · Receipt: {tx.receiptNumber} · Channel:{' '}
+                        {tx.channel || 'card'} ·{' '}
+                        {formatDateTimeShort(Date.parse(tx.paidAt) || 0)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <p className="text-base sm:text-lg font-extrabold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {formatNairaAmount(tx.amountNaira)}
+                      </p>
+                      {tx.uid && (
+                        <button
+                          type="button"
+                          disabled={isSyncingThis || isAlreadySynced}
+                          onClick={() => void handleSyncPaystackToStudent(tx)}
+                          className={`min-h-9 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+                            isAlreadySynced
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 cursor-default'
+                              : 'bg-[#2E7D32] dark:bg-emerald-500 text-white dark:text-slate-950 hover:bg-[#1B5E20] dark:hover:bg-emerald-400 disabled:opacity-60'
+                          }`}
+                        >
+                          <Receipt className="w-3.5 h-3.5" />
+                          <span>
+                            {isAlreadySynced
+                              ? 'Synced to Student'
+                              : isSyncingThis
+                                ? 'Syncing...'
+                                : 'Sync to Student Receipt'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>
