@@ -1,15 +1,24 @@
 import { useState, type FormEvent } from 'react';
 import { COURSES_CATALOG } from '../data/coursesCatalog';
-import { COURSE_PRICING, formatNairaAmount } from '../data/coursePricing';
+import {
+  buildDefaultCoursePricingMap,
+  formatNairaAmount,
+} from '../data/coursePricing';
 import type { PageRoute } from '../lib/routes';
-import type { CourseId } from '../types/academy';
+import type { CourseId, CoursePricingRuntimeItem } from '../types/academy';
 
 interface AdmissionPageProps {
+  coursePricingMap?: Record<CourseId, CoursePricingRuntimeItem>;
   onNavigate: (route: PageRoute) => void;
   onOpenCheckout?: (courseId: CourseId) => void;
 }
 
-export function AdmissionPage({ onNavigate, onOpenCheckout }: AdmissionPageProps) {
+export function AdmissionPage({
+  coursePricingMap,
+  onNavigate,
+  onOpenCheckout,
+}: AdmissionPageProps) {
+  const pricingMap = coursePricingMap ?? buildDefaultCoursePricingMap();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -152,7 +161,14 @@ export function AdmissionPage({ onNavigate, onOpenCheckout }: AdmissionPageProps
                 >
                   <i className="fa-solid fa-credit-card" aria-hidden="true" />
                   <span>
-                    Pay Online with Paystack (From {formatNairaAmount(COURSE_PRICING.course01.fullTuitionNaira)})
+                    {(() => {
+                      const paidCourses = Object.values(pricingMap).filter((c) => !c.isFree);
+                      if (paidCourses.length === 0) {
+                        return 'Start Free Courses Today';
+                      }
+                      const lowestPaid = Math.min(...paidCourses.map((c) => c.fullTuitionNaira));
+                      return `Enroll & Pay via Paystack (From ${formatNairaAmount(lowestPaid)})`;
+                    })()}
                   </span>
                 </button>
               </div>

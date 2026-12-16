@@ -1,5 +1,5 @@
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -180,50 +180,52 @@ async function fetchFirestoreCoursePricingOverrides(): Promise<
 > {
   const projectId = firebaseConfig.projectId;
   const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-    projectId
-  )}/databases/${encodeURIComponent(dbId)}/documents/coursePricing?pageSize=50`;
+  const courseIds = Object.keys(COURSE_PRICING) as CourseId[];
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 4000);
-  try {
-    const resp = await fetch(url, { signal: controller.signal });
-    if (!resp.ok) return {};
-    const json = (await resp.json().catch(() => ({}))) as {
-      documents?: FirestoreDocumentJson[];
-    };
-    const result: Partial<Record<CourseId, CoursePricingOverrideRecord>> = {};
-    for (const docItem of json.documents ?? []) {
-      const fields = docItem.fields;
-      if (!fields) continue;
-      const docIdFromName = docItem.name ? docItem.name.split('/').pop() || '' : '';
-      const rawCourseId = fields.courseId?.stringValue || docIdFromName;
-      const valid = getCoursePricing(rawCourseId);
-      if (!valid) continue;
+  const result: Partial<Record<CourseId, CoursePricingOverrideRecord>> = {};
+  await Promise.all(
+    courseIds.map(async (courseId) => {
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        projectId
+      )}/databases/${encodeURIComponent(dbId)}/documents/coursePricing/${encodeURIComponent(
+        courseId
+      )}`;
 
-      const rawTuition =
-        fields.fullTuitionNaira?.integerValue !== undefined
-          ? Number(fields.fullTuitionNaira.integerValue)
-          : fields.fullTuitionNaira?.doubleValue !== undefined
-          ? Number(fields.fullTuitionNaira.doubleValue)
-          : valid.fullTuitionNaira;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      try {
+        const resp = await fetch(url, { signal: controller.signal });
+        if (!resp.ok) return;
+        const docItem = (await resp.json().catch(() => null)) as FirestoreDocumentJson | null;
+        const fields = docItem?.fields;
+        if (!fields) return;
+        const valid = getCoursePricing(courseId);
+        if (!valid) return;
 
-      result[valid.courseId] = {
-        isFree: Boolean(fields.isFree?.booleanValue),
-        fullTuitionNaira:
-          Number.isFinite(rawTuition) && rawTuition >= 100 && rawTuition <= 10000000
-            ? Math.round(rawTuition)
-            : valid.fullTuitionNaira,
-        updatedAt: new Date().toISOString(),
-        updatedBy: fields.updatedBy?.stringValue || ADMIN_EMAIL,
-      };
-    }
-    return result;
-  } catch {
-    return {};
-  } finally {
-    clearTimeout(timeoutId);
-  }
+        const rawTuition =
+          fields.fullTuitionNaira?.integerValue !== undefined
+            ? Number(fields.fullTuitionNaira.integerValue)
+            : fields.fullTuitionNaira?.doubleValue !== undefined
+            ? Number(fields.fullTuitionNaira.doubleValue)
+            : valid.fullTuitionNaira;
+
+        result[valid.courseId] = {
+          isFree: Boolean(fields.isFree?.booleanValue),
+          fullTuitionNaira:
+            Number.isFinite(rawTuition) && rawTuition >= 100 && rawTuition <= 10000000
+              ? Math.round(rawTuition)
+              : valid.fullTuitionNaira,
+          updatedAt: new Date().toISOString(),
+          updatedBy: fields.updatedBy?.stringValue || ADMIN_EMAIL,
+        };
+      } catch {
+        // Ignore individual course fetch failure and fall back to default/local cache
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    })
+  );
+  return result;
 }
 
 async function persistCoursePricingToFirestoreRest(
@@ -235,29 +237,40 @@ async function persistCoursePricingToFirestoreRest(
 ): Promise<boolean> {
   const projectId = firebaseConfig.projectId;
   const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
+  const docName = `projects/${projectId}/databases/${dbId}/documents/coursePricing/${courseId}`;
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     projectId
-  )}/databases/${encodeURIComponent(dbId)}/documents/coursePricing/${encodeURIComponent(
-    courseId
-  )}`;
+  )}/databases/${encodeURIComponent(dbId)}/documents:commit`;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000);
   try {
     const resp = await fetch(url, {
-      method: 'PATCH',
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${bearerIdToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        fields: {
-          courseId: { stringValue: courseId },
-          isFree: { booleanValue: isFree },
-          fullTuitionNaira: { integerValue: String(Math.round(fullTuitionNaira)) },
-          updatedBy: { stringValue: updatedBy.slice(0, 160) },
-          updatedAt: { timestampValue: new Date().toISOString() },
-        },
+        writes: [
+          {
+            update: {
+              name: docName,
+              fields: {
+                courseId: { stringValue: courseId },
+                isFree: { booleanValue: isFree },
+                fullTuitionNaira: { integerValue: String(Math.round(fullTuitionNaira)) },
+                updatedBy: { stringValue: updatedBy.slice(0, 160) },
+              },
+            },
+            updateTransforms: [
+              {
+                fieldPath: 'updatedAt',
+                setToServerValue: 'REQUEST_TIME',
+              },
+            ],
+          },
+        ],
       }),
       signal: controller.signal,
     });
@@ -1352,8 +1365,24 @@ ${exclusionText}`,
     }
   });
 
-  // Keep unused COURSE_PRICING reference clean for build verification
-  void COURSE_PRICING;
+  // Ensure unknown /api/* requests and server exceptions always return clean JSON (never HTML)
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Internal API server error.',
+      });
+      return;
+    }
+    next(err);
+  });
 
   return app;
 }

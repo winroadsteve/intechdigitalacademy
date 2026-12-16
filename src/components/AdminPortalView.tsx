@@ -33,6 +33,7 @@ import {
   Search,
   Shield,
   Star,
+  Tag,
   Target,
   Trash2,
   TrendingDown,
@@ -136,6 +137,7 @@ interface AdminPortalViewProps {
 type AdminSectionTab =
   | 'overview'
   | 'students'
+  | 'pricing'
   | 'paystack'
   | 'scores'
   | 'testimonials'
@@ -2138,6 +2140,11 @@ export function AdminPortalView({
             icon: Users,
           },
           {
+            id: 'pricing',
+            label: 'Course Pricing & Fees',
+            icon: Tag,
+          },
+          {
             id: 'paystack',
             label: `Paystack Payments (${paystackTransactions.length})`,
             icon: CreditCard,
@@ -4077,118 +4084,24 @@ export function AdminPortalView({
             </div>
           </div>
 
-          {/* Course Access & Tuition Controls (Free / Paid Toggle) */}
-          <div className="rounded-xl border border-emerald-500/30 bg-slate-50/70 dark:bg-[#080D0B] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm sm:text-base font-bold font-display text-slate-900 dark:text-white">
-                  Course Access &amp; Tuition Controls (Free / Paid Toggle)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Switch any course between Free Open Access and Paid Tuition, or update its Naira tuition across the academy.
-                </p>
-              </div>
-              <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                {Object.values(effectivePricingMap).filter((c) => c.isFree).length} Free ·{' '}
-                {Object.values(effectivePricingMap).filter((c) => !c.isFree).length} Paid
-              </span>
+          {/* Quick Link to Dedicated Course Pricing Section */}
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                Course Tuition Prices &amp; Free/Paid Access
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Manage custom Naira fees or toggle any course Free/Paid—updates reflect live on the public homepage, catalog, and checkout.
+              </p>
             </div>
-
-            {pricingNotice && (
-              <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{pricingNotice}</span>
-              </div>
-            )}
-
-            {pricingError && (
-              <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{pricingError}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {Object.values(effectivePricingMap).map((item) => {
-                const draftVal = pricingDraftTuition[item.courseId] ?? String(item.fullTuitionNaira);
-                const isBusy = pricingBusyCourseId === item.courseId;
-                return (
-                  <div
-                    key={item.courseId}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-3.5 space-y-3 flex flex-col justify-between"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                          {item.code}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide tabular-nums ${
-                            item.isFree
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                          }`}
-                        >
-                          {item.isFree ? 'FREE · Open' : `Paid · ${formatNairaAmount(item.fullTuitionNaira)}`}
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
-                        {item.shortTitle}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                          Tuition (₦)
-                        </label>
-                        <input
-                          type="number"
-                          min={100}
-                          step={500}
-                          value={draftVal}
-                          onChange={(e) =>
-                            setPricingDraftTuition((prev) => ({
-                              ...prev,
-                              [item.courseId]: e.target.value,
-                            }))
-                          }
-                          disabled={isBusy}
-                          className="w-full min-h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#080D0B] px-2.5 text-xs font-mono tabular-nums"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() =>
-                            void handleSaveCoursePricing(item.courseId, !item.isFree, draftVal)
-                          }
-                          className={`flex-1 min-h-9 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-60 ${
-                            item.isFree
-                              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 hover:opacity-90'
-                              : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                          }`}
-                        >
-                          {isBusy ? 'Saving...' : item.isFree ? 'Switch to Paid' : 'Set Free'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() =>
-                            void handleSaveCoursePricing(item.courseId, item.isFree, draftVal)
-                          }
-                          className="min-h-9 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-bold hover:border-emerald-500 transition-colors disabled:opacity-60"
-                        >
-                          Save ₦
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setSectionTab('pricing')}
+              className="min-h-10 px-4 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Tag className="w-3.5 h-3.5" />
+              <span>Open Course Pricing &amp; Fees</span>
+            </button>
           </div>
 
           {/* Verify Reference Manually */}
@@ -4309,6 +4222,198 @@ export function AdminPortalView({
               })}
             </div>
           )}
+        </section>
+      )}
+
+      {/* TAB 9: DEDICATED COURSE PRICING & FEES SECTION */}
+      {sectionTab === 'pricing' && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold font-display flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-emerald-500" />
+                  <span>Course Pricing &amp; Free/Paid Access Manager</span>
+                </h2>
+                <span className="px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold uppercase tracking-wide">
+                  Instant Live Sync
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Set tuition fees in Naira (₦) or switch any course between Paid Tuition and Free Open Access. Every saved price updates the public Homepage, Course Catalog, Admissions Page, and Paystack Checkout immediately.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSectionTab('paystack')}
+              className="min-h-10 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 flex items-center gap-2"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-emerald-500" />
+              <span>View Paystack Transactions</span>
+            </button>
+          </div>
+
+          {/* Pricing Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Total Courses</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums">
+                {Object.values(effectivePricingMap).length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Paid Courses</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums text-emerald-600 dark:text-emerald-400">
+                {Object.values(effectivePricingMap).filter((c) => !c.isFree).length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Free Open Access</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums">
+                {Object.values(effectivePricingMap).filter((c) => c.isFree).length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#080D0B] p-4 space-y-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400">Lowest Paid Tuition</p>
+              <p className="text-2xl font-extrabold font-display tabular-nums">
+                {(() => {
+                  const paid = Object.values(effectivePricingMap).filter((c) => !c.isFree);
+                  if (paid.length === 0) return 'FREE';
+                  return formatNairaAmount(Math.min(...paid.map((c) => c.fullTuitionNaira)));
+                })()}
+              </p>
+            </div>
+          </div>
+
+          {pricingNotice && (
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300 font-semibold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{pricingNotice}</span>
+            </div>
+          )}
+
+          {pricingError && (
+            <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{pricingError}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Object.values(effectivePricingMap).map((item) => {
+              const draftVal = pricingDraftTuition[item.courseId] ?? String(item.fullTuitionNaira);
+              const isBusy = pricingBusyCourseId === item.courseId;
+              const isModified =
+                item.isFree || item.fullTuitionNaira !== item.defaultTuitionNaira;
+
+              return (
+                <div
+                  key={item.courseId}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#080D0B] p-4 sm:p-5 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                        {item.code}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wide tabular-nums ${
+                          item.isFree
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-white dark:bg-[#0B110F] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100'
+                        }`}
+                      >
+                        {item.isFree
+                          ? 'FREE · Open Access'
+                          : formatNairaAmount(item.fullTuitionNaira)}
+                      </span>
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
+                      {item.shortTitle}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      Default fee: {formatNairaAmount(item.defaultTuitionNaira)} &middot; 50% Deposit:{' '}
+                      {item.isFree
+                        ? '₦0'
+                        : formatNairaAmount(Math.round(item.fullTuitionNaira / 2))}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor={`admin-price-${item.courseId}`}
+                        className="block text-[11px] font-bold text-slate-600 dark:text-slate-300"
+                      >
+                        Set Tuition Fee (₦ NGN)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id={`admin-price-${item.courseId}`}
+                          type="number"
+                          min={100}
+                          step={500}
+                          value={draftVal}
+                          onChange={(e) =>
+                            setPricingDraftTuition((prev) => ({
+                              ...prev,
+                              [item.courseId]: e.target.value,
+                            }))
+                          }
+                          disabled={isBusy}
+                          className="w-full min-h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B110F] px-3 text-sm font-mono font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleSaveCoursePricing(item.courseId, item.isFree, draftVal)
+                          }
+                          className="min-h-10 px-4 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-extrabold shrink-0 transition-colors disabled:opacity-60"
+                        >
+                          {isBusy ? 'Saving...' : 'Save Price'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void handleSaveCoursePricing(item.courseId, !item.isFree, draftVal)
+                        }
+                        className={`flex-1 min-h-9 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors disabled:opacity-60 ${
+                          item.isFree
+                            ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 hover:opacity-90'
+                            : 'border border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10'
+                        }`}
+                      >
+                        {item.isFree ? 'Switch to Paid' : 'Make Course Free'}
+                      </button>
+                      {isModified && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleSaveCoursePricing(
+                              item.courseId,
+                              false,
+                              String(item.defaultTuitionNaira)
+                            )
+                          }
+                          className="min-h-9 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-500 transition-colors disabled:opacity-60"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 

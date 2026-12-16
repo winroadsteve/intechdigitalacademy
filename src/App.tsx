@@ -460,49 +460,74 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Sync live course tuition & Free/Paid overrides from Firestore (and backend fallback)
+  // Sync live course tuition & Free/Paid overrides from Firestore (per-document get) + backend fallback
   useEffect(() => {
     let active = true;
+    let backendBaseMap: Record<CourseId, CoursePricingRuntimeItem> | null = null;
+    const docOverrides: Partial<
+      Record<CourseId, { isFree: boolean; fullTuitionNaira: number }>
+    > = {};
+
+    const applyCombinedPricing = () => {
+      if (!active) return;
+      const baseMap = backendBaseMap ?? buildDefaultCoursePricingMap();
+      const nextMap = { ...baseMap };
+      for (const cid of Object.keys(nextMap) as CourseId[]) {
+        const ov = docOverrides[cid];
+        if (!ov) continue;
+        nextMap[cid] = {
+          ...nextMap[cid],
+          isFree: ov.isFree,
+          fullTuitionNaira: ov.fullTuitionNaira,
+        };
+      }
+      setCoursePricingMap(nextMap);
+    };
+
     fetchCoursePricingMap().then((map) => {
-      if (active) setCoursePricingMap(map);
+      backendBaseMap = map;
+      applyCombinedPricing();
     });
 
-    const unsub = onSnapshot(
-      collection(db, 'coursePricing'),
-      (snap) => {
-        if (!active || snap.empty) return;
-        const nextMap = buildDefaultCoursePricingMap();
-        snap.forEach((docSnap) => {
-          const data = docSnap.data() as {
-            courseId?: string;
-            isFree?: boolean;
-            fullTuitionNaira?: number;
-          };
-          const cid = (data.courseId || docSnap.id) as CourseId;
-          if (!nextMap[cid]) return;
-          const tuition =
-            typeof data.fullTuitionNaira === 'number' &&
-            Number.isFinite(data.fullTuitionNaira) &&
-            data.fullTuitionNaira >= 100 &&
-            data.fullTuitionNaira <= 10000000
-              ? Math.round(data.fullTuitionNaira)
-              : nextMap[cid].defaultTuitionNaira;
-          nextMap[cid] = {
-            ...nextMap[cid],
-            isFree: Boolean(data.isFree),
-            fullTuitionNaira: tuition,
-          };
-        });
-        setCoursePricingMap(nextMap);
-      },
-      () => {
-        // Fallback to backend/default pricing map if listener is offline
-      }
+    const defaults = buildDefaultCoursePricingMap();
+    const courseIds = Object.keys(defaults) as CourseId[];
+    const unsubs = courseIds.map((cid) =>
+      onSnapshot(
+        doc(db, 'coursePricing', cid),
+        (docSnap) => {
+          if (!active) return;
+          if (docSnap.exists()) {
+            const data = docSnap.data() as {
+              isFree?: boolean;
+              fullTuitionNaira?: number;
+            };
+            const tuition =
+              typeof data.fullTuitionNaira === 'number' &&
+              Number.isFinite(data.fullTuitionNaira) &&
+              data.fullTuitionNaira >= 100 &&
+              data.fullTuitionNaira <= 10000000
+                ? Math.round(data.fullTuitionNaira)
+                : defaults[cid].defaultTuitionNaira;
+            docOverrides[cid] = {
+              isFree: Boolean(data.isFree),
+              fullTuitionNaira: tuition,
+            };
+          } else {
+            delete docOverrides[cid];
+          }
+          applyCombinedPricing();
+        },
+        () => {
+          // Fallback to backend/default pricing map if listener is offline
+        }
+      )
     );
 
     return () => {
       active = false;
-      unsub();
+      for (const unsub of unsubs) {
+        unsub();
+      }
     };
   }, []);
 
@@ -1171,6 +1196,7 @@ export default function App() {
 
         {currentRoute === '/admission' && (
           <AdmissionPage
+            coursePricingMap={coursePricingMap}
             onNavigate={navigateToRoute}
             onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
           />

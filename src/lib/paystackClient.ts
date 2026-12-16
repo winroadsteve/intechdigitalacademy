@@ -245,7 +245,7 @@ export async function initializePaystackCheckout(
   if (!resp.ok || !data?.accessCode || !data?.reference) {
     throw new Error(
       data?.error ||
-        'Could not reach the Paystack backend (/api/paystack/initialize). Ensure your deployment includes the /api serverless route and PAYSTACK_SECRET_KEY.'
+        `Could not reach the Paystack backend (/api/paystack/initialize, HTTP ${resp.status}). Ensure your Vercel deployment includes /api/[...path].ts and PAYSTACK_SECRET_KEY.`
     );
   }
   return data as InitializePaystackResult;

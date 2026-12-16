@@ -127,11 +127,19 @@ export function HomePageView({
 }: HomePageViewProps) {
   const [showAllTracks, setShowAllTracks] = useState(false);
   const pricingMap = coursePricingMap ?? buildDefaultCoursePricingMap();
-  const formatFeaturedCta = (id: CourseId) => {
-    const p = pricingMap[id] ?? COURSE_PRICING[id];
-    if (p && 'isFree' in p && p.isFree) return 'Free Access';
-    if (paidCourseIds?.has(id)) return 'Enrolled';
-    return `Pay ${formatNairaAmount(p.fullTuitionNaira)}`;
+  const getLivePricing = (id: CourseId) => pricingMap[id] ?? COURSE_PRICING[id];
+  const isCourseFree = (id: CourseId) => Boolean(pricingMap[id]?.isFree);
+  const formatFeaturedBadge = (id: CourseId) => {
+    const p = getLivePricing(id);
+    if (isCourseFree(id)) return 'FREE · Open';
+    if (paidCourseIds?.has(id)) return 'Paid · Enrolled';
+    return formatNairaAmount(p.fullTuitionNaira);
+  };
+  const formatFeaturedPrimaryCta = (id: CourseId) => {
+    const p = getLivePricing(id);
+    if (isCourseFree(id)) return 'Start Free Course';
+    if (paidCourseIds?.has(id)) return 'Open Paid Course';
+    return `Enroll & Pay ${formatNairaAmount(p.fullTuitionNaira)}`;
   };
 
   const featuredLiked = Boolean(savedSparksMap[featuredSpark.id]?.liked);
@@ -314,8 +322,13 @@ export function HomePageView({
             {/* Card 1: Microsoft Excel */}
             <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
               <div className="space-y-4">
-                <div className="w-16 h-16 rounded-2xl tint-accent-12 text-[var(--accent-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
-                  <i className="fa-solid fa-table" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-16 h-16 rounded-2xl tint-accent-12 text-[var(--accent-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                    <i className="fa-solid fa-table" aria-hidden="true" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-xs font-extrabold font-mono tabular-nums bg-[#E8F5E9] dark:bg-emerald-950/60 text-[#1B5E20] dark:text-emerald-300">
+                    {formatFeaturedBadge('course06')}
+                  </span>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
                   Microsoft Excel
@@ -325,18 +338,36 @@ export function HomePageView({
                   PivotTables, Power Query &amp; a live Formula Lab
                 </p>
               </div>
-              <div className="space-y-2.5 pt-2">
-                <a
-                  href="/courses#excel"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#excel');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course06') || paidCourseIds?.has('course06')
+                        ? onOpenCourseAt('course06', 'course06-mod-1', null, null, 'study')
+                        : onOpenCheckout('course06')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course06') || paidCourseIds?.has('course06')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course06')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#excel')}
+                    className="btn-secondary-cta px-3.5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -358,14 +389,6 @@ export function HomePageView({
                     <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
                     <span>Formula Lab</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course06')}
-                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course06')}</span>
-                  </button>
                 </div>
               </div>
             </article>
@@ -373,8 +396,13 @@ export function HomePageView({
             {/* Card 2: MS-Office Suite */}
             <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
               <div className="space-y-4">
-                <div className="w-16 h-16 rounded-2xl tint-accent2-15 text-[var(--accent2-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
-                  <i className="fa-solid fa-file-word" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-16 h-16 rounded-2xl tint-accent2-15 text-[var(--accent2-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                    <i className="fa-solid fa-file-word" aria-hidden="true" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-xs font-extrabold font-mono tabular-nums bg-[#E8F5E9] dark:bg-emerald-950/60 text-[#1B5E20] dark:text-emerald-300">
+                    {formatFeaturedBadge('course05')}
+                  </span>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
                   MS-Office Suite
@@ -384,18 +412,36 @@ export function HomePageView({
                   plus Windows 10/11, Excel Basics &amp; PowerPoint
                 </p>
               </div>
-              <div className="space-y-2.5 pt-2">
-                <a
-                  href="/courses#ms-office"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#ms-office');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course05') || paidCourseIds?.has('course05')
+                        ? onOpenCourseAt('course05', 'course01-mod-3', null, null, 'study')
+                        : onOpenCheckout('course05')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course05') || paidCourseIds?.has('course05')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course05')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#ms-office')}
+                    className="btn-secondary-cta px-3.5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -412,14 +458,6 @@ export function HomePageView({
                   >
                     <span>All Office Modules</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course05')}
-                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course05')}</span>
-                  </button>
                 </div>
               </div>
             </article>
@@ -427,8 +465,13 @@ export function HomePageView({
             {/* Card 3: Cybersecurity Fundamentals */}
             <article className="group rounded-2xl border border-[var(--light-border-color)] bg-white dark:bg-[#0B110F] p-5 sm:p-7 flex flex-col justify-between gap-6 shadow-sm hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
               <div className="space-y-4">
-                <div className="w-16 h-16 rounded-2xl tint-sky-15 text-[var(--primary-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
-                  <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-2">
+                  <div className="w-16 h-16 rounded-2xl tint-sky-15 text-[var(--primary-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
+                    <i className="fa-solid fa-shield-halved" aria-hidden="true" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded text-xs font-extrabold font-mono tabular-nums bg-[#E8F5E9] dark:bg-emerald-950/60 text-[#1B5E20] dark:text-emerald-300">
+                    {formatFeaturedBadge('course07')}
+                  </span>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
                   Cybersecurity Fundamentals
@@ -438,18 +481,36 @@ export function HomePageView({
                   security workflows
                 </p>
               </div>
-              <div className="space-y-2.5 pt-2">
-                <a
-                  href="/courses#cybersecurity"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#cybersecurity');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course07') || paidCourseIds?.has('course07')
+                        ? onOpenCourseAt('course07', 'course07-mod-1', null, null, 'cyber')
+                        : onOpenCheckout('course07')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course07') || paidCourseIds?.has('course07')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course07')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#cybersecurity')}
+                    className="btn-secondary-cta px-3.5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -460,14 +521,6 @@ export function HomePageView({
                   >
                     <i className="fa-solid fa-shield text-[10px]" aria-hidden="true" />
                     <span>Open Cyber Defense Lab</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course07')}
-                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course07')}</span>
                   </button>
                 </div>
               </div>
@@ -486,12 +539,17 @@ export function HomePageView({
                   <div className="w-16 h-16 rounded-full tint-white-20 text-white flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
                     <i className="fa-solid fa-code" aria-hidden="true" />
                   </div>
-                  <span
-                    className="px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wide text-white"
-                    style={{ backgroundColor: 'var(--accent-color)' }}
-                  >
-                    POPULAR
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span
+                      className="px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wide text-white"
+                      style={{ backgroundColor: 'var(--accent-color)' }}
+                    >
+                      POPULAR
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded text-xs font-extrabold font-mono tabular-nums bg-white/20 text-white">
+                      {formatFeaturedBadge('course02')}
+                    </span>
+                  </div>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-white">
                   Responsive Web Design
@@ -501,18 +559,36 @@ export function HomePageView({
                   coding challenges, live split-screen previews, Box Model, Flexbox &amp; Grid
                 </p>
               </div>
-              <div className="relative z-10 space-y-2.5 pt-2">
-                <a
-                  href="/courses#web-design"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#web-design');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-white transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="relative z-10 space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course02') || paidCourseIds?.has('course02')
+                        ? onOpenCourseAt('course02', 'course02-mod-1', null, null, 'study')
+                        : onOpenCheckout('course02')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-white text-[#1B5E20] hover:bg-[#E8F5E9] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course02') || paidCourseIds?.has('course02')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course02')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#web-design')}
+                    className="px-3.5 py-2.5 rounded-[var(--button-rounded-radius)] tint-white-20 text-white hover:opacity-90 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -534,14 +610,6 @@ export function HomePageView({
                     <i className="fa-solid fa-laptop-code text-[10px]" aria-hidden="true" />
                     <span>20 Coding Challenges</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course02')}
-                    className="text-xs font-extrabold text-[#FFF9C4] hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course02')}</span>
-                  </button>
                 </div>
               </div>
             </article>
@@ -553,9 +621,14 @@ export function HomePageView({
                   <div className="w-16 h-16 rounded-2xl tint-accent-12 text-[var(--accent-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
                     <i className="fa-solid fa-bullseye" aria-hidden="true" />
                   </div>
-                  <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-accent-12 text-[var(--accent-color)]">
-                    Best Seller
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-accent-12 text-[var(--accent-color)]">
+                      Best Seller
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded text-xs font-extrabold font-mono tabular-nums bg-[#E8F5E9] dark:bg-emerald-950/60 text-[#1B5E20] dark:text-emerald-300">
+                      {formatFeaturedBadge('course08')}
+                    </span>
+                  </div>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
                   Google Ads Mastery (Incl. YouTube)
@@ -565,18 +638,36 @@ export function HomePageView({
                   Google Search, GTM/GA4 Conversions, YouTube ABCD &amp; Shorts funnels, and PMax
                 </p>
               </div>
-              <div className="space-y-2.5 pt-2">
-                <a
-                  href="/courses#google-ads"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#google-ads');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course08') || paidCourseIds?.has('course08')
+                        ? onOpenCourseAt('course08', 'course08-mod-1', null, null, 'study')
+                        : onOpenCheckout('course08')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course08') || paidCourseIds?.has('course08')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course08')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#google-ads')}
+                    className="btn-secondary-cta px-3.5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -598,14 +689,6 @@ export function HomePageView({
                     <i className="fa-solid fa-play text-[10px]" aria-hidden="true" />
                     <span>16 Ads Projects</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course08')}
-                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course08')}</span>
-                  </button>
                 </div>
               </div>
             </article>
@@ -617,9 +700,14 @@ export function HomePageView({
                   <div className="w-16 h-16 rounded-2xl tint-sky-15 text-[var(--primary-color)] flex items-center justify-center text-2xl transition-transform duration-300 group-hover:scale-110">
                     <i className="fa-solid fa-clapperboard" aria-hidden="true" />
                   </div>
-                  <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-primary-15 text-[var(--primary-color)]">
-                    Best Seller
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wide tint-primary-15 text-[var(--primary-color)]">
+                      Best Seller
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded text-xs font-extrabold font-mono tabular-nums bg-[#E8F5E9] dark:bg-emerald-950/60 text-[#1B5E20] dark:text-emerald-300">
+                      {formatFeaturedBadge('course09')}
+                    </span>
+                  </div>
                 </div>
                 <h3 className="text-xl font-bold font-heading text-[var(--dark-text-color)]">
                   Video Editing &amp; CapCut Edit
@@ -629,18 +717,36 @@ export function HomePageView({
                   projects covering J-Cuts, -14 LUFS sound, Safe-Zone captions &amp; Rec.709 grading
                 </p>
               </div>
-              <div className="space-y-2.5 pt-2">
-                <a
-                  href="/courses#video-editing"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/courses', '#video-editing');
-                  }}
-                  className="inline-flex items-center gap-2 group-hover:gap-3 font-semibold text-[var(--primary-color)] transition-all"
-                >
-                  <span>Learn More</span>
-                  <i className="fa-solid fa-arrow-right text-sm" aria-hidden="true" />
-                </a>
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isCourseFree('course09') || paidCourseIds?.has('course09')
+                        ? onOpenCourseAt('course09', 'course09-mod-1', null, null, 'study')
+                        : onOpenCheckout('course09')
+                    }
+                    className="flex-1 min-w-[160px] px-4 py-2.5 rounded-[var(--button-rounded-radius)] bg-[#2E7D32] hover:bg-[#1B5E20] dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <i
+                      className={`fa-solid ${
+                        isCourseFree('course09') || paidCourseIds?.has('course09')
+                          ? 'fa-play'
+                          : 'fa-credit-card'
+                      } text-xs`}
+                      aria-hidden="true"
+                    />
+                    <span>{formatFeaturedPrimaryCta('course09')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/courses', '#video-editing')}
+                    className="btn-secondary-cta px-3.5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <span>View Syllabus</span>
+                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                   <button
                     type="button"
@@ -661,14 +767,6 @@ export function HomePageView({
                   >
                     <i className="fa-solid fa-scissors text-[10px]" aria-hidden="true" />
                     <span>16 CapCut Projects</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCheckout('course09')}
-                    className="text-xs font-extrabold text-[#1B5E20] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <i className="fa-solid fa-credit-card text-[10px]" aria-hidden="true" />
-                    <span>{formatFeaturedCta('course09')}</span>
                   </button>
                 </div>
               </div>
