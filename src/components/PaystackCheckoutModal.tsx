@@ -109,6 +109,16 @@ export function PaystackCheckoutModal({
       .then((info) => {
         if (active) setConfigInfo(info);
       })
+      .catch(() => {
+        if (active) {
+          setConfigInfo({
+            configured: false,
+            mode: 'unconfigured',
+            publicKey: '',
+            currency: 'NGN',
+          });
+        }
+      })
       .finally(() => {
         if (active) setLoadingConfig(false);
       });
@@ -443,9 +453,12 @@ export function PaystackCheckoutModal({
           <div className="p-5 sm:p-6 space-y-5">
             {!loadingConfig && configInfo && !configInfo.configured && !isFreeCourse && (
               <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-                <p className="font-extrabold">Paystack Test Secret Key Not Added Yet</p>
+                <p className="font-extrabold">Paystack Secret Key Not Active on This Deployment</p>
                 <p>
-                  Add your new account&apos;s <code className="font-mono font-bold">PAYSTACK_SECRET_KEY</code> (<code className="font-mono">sk_test_...</code>) in AI Studio Settings &rarr; Secrets and restart the server to activate live test transactions.
+                  Make sure <code className="font-mono font-bold">PAYSTACK_SECRET_KEY</code> (
+                  <code className="font-mono">sk_test_...</code>) is saved in{' '}
+                  <strong>Vercel Project Settings &rarr; Environment Variables</strong> (and trigger a fresh <strong>Redeploy</strong> after pushing), or in{' '}
+                  <strong>AI Studio Settings &rarr; Secrets</strong> (with server restart).
                 </p>
               </div>
             )}

@@ -1010,6 +1010,38 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "CoursePricingOverride": {
+      "title": "CoursePricingOverride",
+      "description": "Admin-controlled Free/Paid access toggle and custom Naira tuition per course.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "enum": ["course01", "course02", "course03", "course04", "course05", "course06", "course07", "course08", "course09"]
+        },
+        "isFree": {
+          "type": "boolean"
+        },
+        "fullTuitionNaira": {
+          "type": "integer"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "courseId",
+        "isFree",
+        "fullTuitionNaira",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1092,6 +1124,10 @@
     "/testimonials/{uid}": {
       "schema": { "$ref": "#/entities/Testimonial" },
       "description": "Student-written front-page testimonials linked with their name and passport face."
+    },
+    "/coursePricing/{courseId}": {
+      "schema": { "$ref": "#/entities/CoursePricingOverride" },
+      "description": "Admin-managed live Free/Paid access toggle and Naira tuition per course."
     }
   }
 }

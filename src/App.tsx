@@ -460,14 +460,49 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  // Fetch live course tuition & Free/Paid overrides from backend
+  // Sync live course tuition & Free/Paid overrides from Firestore (and backend fallback)
   useEffect(() => {
     let active = true;
     fetchCoursePricingMap().then((map) => {
       if (active) setCoursePricingMap(map);
     });
+
+    const unsub = onSnapshot(
+      collection(db, 'coursePricing'),
+      (snap) => {
+        if (!active || snap.empty) return;
+        const nextMap = buildDefaultCoursePricingMap();
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as {
+            courseId?: string;
+            isFree?: boolean;
+            fullTuitionNaira?: number;
+          };
+          const cid = (data.courseId || docSnap.id) as CourseId;
+          if (!nextMap[cid]) return;
+          const tuition =
+            typeof data.fullTuitionNaira === 'number' &&
+            Number.isFinite(data.fullTuitionNaira) &&
+            data.fullTuitionNaira >= 100 &&
+            data.fullTuitionNaira <= 10000000
+              ? Math.round(data.fullTuitionNaira)
+              : nextMap[cid].defaultTuitionNaira;
+          nextMap[cid] = {
+            ...nextMap[cid],
+            isFree: Boolean(data.isFree),
+            fullTuitionNaira: tuition,
+          };
+        });
+        setCoursePricingMap(nextMap);
+      },
+      () => {
+        // Fallback to backend/default pricing map if listener is offline
+      }
+    );
+
     return () => {
       active = false;
+      unsub();
     };
   }, []);
 

@@ -151,15 +151,27 @@ export function removeVerifiedGuestPayment(reference: string): GuestPaystackPaym
   return next;
 }
 
+async function parseApiJson<T>(resp: Response): Promise<T | null> {
+  const contentType = resp.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return null;
+  }
+  try {
+    return (await resp.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchCoursePricingMap(): Promise<Record<CourseId, CoursePricingRuntimeItem>> {
   const defaults = buildDefaultCoursePricingMap();
   try {
     const resp = await fetch('/api/courses/pricing');
     if (!resp.ok) return defaults;
-    const data = (await resp.json()) as {
+    const data = await parseApiJson<{
       pricing?: Partial<Record<CourseId, CoursePricingRuntimeItem>>;
-    };
-    if (!data.pricing) return defaults;
+    }>(resp);
+    if (!data?.pricing) return defaults;
     const merged = { ...defaults };
     for (const id of Object.keys(defaults) as CourseId[]) {
       if (data.pricing[id]) {
@@ -188,13 +200,13 @@ export async function updateAdminCoursePricing(
     headers,
     body: JSON.stringify(payload),
   });
-  const data = (await resp.json().catch(() => ({}))) as {
+  const data = await parseApiJson<{
     course?: CoursePricingRuntimeItem;
     pricing?: Record<CourseId, CoursePricingRuntimeItem>;
     error?: string;
-  };
-  if (!resp.ok || !data.course || !data.pricing) {
-    throw new Error(data.error || 'Could not update course pricing.');
+  }>(resp);
+  if (!resp.ok || !data?.course || !data?.pricing) {
+    throw new Error(data?.error || 'Could not update course pricing.');
   }
   return {
     course: data.course,
@@ -203,11 +215,19 @@ export async function updateAdminCoursePricing(
 }
 
 export async function fetchPaystackConfig(): Promise<PaystackConfigInfo> {
-  const resp = await fetch('/api/paystack/config');
-  if (!resp.ok) {
+  try {
+    const resp = await fetch('/api/paystack/config');
+    if (!resp.ok) {
+      return { configured: false, mode: 'unconfigured', publicKey: '', currency: 'NGN' };
+    }
+    const data = await parseApiJson<PaystackConfigInfo>(resp);
+    if (!data || typeof data.configured !== 'boolean') {
+      return { configured: false, mode: 'unconfigured', publicKey: '', currency: 'NGN' };
+    }
+    return data;
+  } catch {
     return { configured: false, mode: 'unconfigured', publicKey: '', currency: 'NGN' };
   }
-  return (await resp.json()) as PaystackConfigInfo;
 }
 
 export async function initializePaystackCheckout(
@@ -219,11 +239,14 @@ export async function initializePaystackCheckout(
     headers,
     body: JSON.stringify(payload),
   });
-  const data = (await resp.json().catch(() => ({}))) as Partial<InitializePaystackResult> & {
-    error?: string;
-  };
-  if (!resp.ok || !data.accessCode || !data.reference) {
-    throw new Error(data.error || 'Could not start Paystack checkout.');
+  const data = await parseApiJson<
+    Partial<InitializePaystackResult> & { error?: string }
+  >(resp);
+  if (!resp.ok || !data?.accessCode || !data?.reference) {
+    throw new Error(
+      data?.error ||
+        'Could not reach the Paystack backend (/api/paystack/initialize). Ensure your deployment includes the /api serverless route and PAYSTACK_SECRET_KEY.'
+    );
   }
   return data as InitializePaystackResult;
 }

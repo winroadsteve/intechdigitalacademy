@@ -458,6 +458,23 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidCoursePricingOverride(data, courseId) {
+      return data.keys().hasAll(['courseId', 'isFree', 'fullTuitionNaira', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['courseId', 'isFree', 'fullTuitionNaira', 'updatedBy', 'updatedAt']) &&
+        isValidId(data.courseId) &&
+        data.courseId == courseId &&
+        data.courseId in ['course01', 'course02', 'course03', 'course04', 'course05', 'course06', 'course07', 'course08', 'course09'] &&
+        data.isFree is bool &&
+        data.fullTuitionNaira is int &&
+        data.fullTuitionNaira >= 100 &&
+        data.fullTuitionNaira <= 10000000 &&
+        data.updatedBy is string &&
+        data.updatedBy.size() >= 1 &&
+        data.updatedBy.size() <= 160 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /test/connection {
       allow get: if true;
@@ -777,6 +794,13 @@ service cloud.firestore {
           )
         );
       allow delete: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /coursePricing/{courseId} {
+      allow get: if isValidId(courseId);
+      allow list: if isAdmin() || existing().courseId in ['course01', 'course02', 'course03', 'course04', 'course05', 'course06', 'course07', 'course08', 'course09'];
+      allow create, update: if isAdmin() && isValidId(courseId) && isValidCoursePricingOverride(incoming(), courseId);
+      allow delete: if isAdmin() && isValidId(courseId);
     }
   }
 }

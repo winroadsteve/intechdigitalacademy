@@ -480,20 +480,43 @@ export function AdminPortalView({
     try {
       const tuitionToSend =
         Number.isFinite(parsed) && parsed >= 100 ? parsed : currentItem.fullTuitionNaira;
-      const res = await updateAdminCoursePricing(courseId, {
+
+      await setDoc(doc(db, 'coursePricing', courseId), {
+        courseId,
         isFree: nextIsFree,
         fullTuitionNaira: tuitionToSend,
+        updatedBy: adminEmail || adminUid || ADMIN_EMAIL,
+        updatedAt: serverTimestamp(),
       });
-      onCoursePricingUpdated?.(res.pricing);
+
+      const updatedItem: CoursePricingRuntimeItem = {
+        ...currentItem,
+        isFree: nextIsFree,
+        fullTuitionNaira: tuitionToSend,
+      };
+      const nextMap: Record<CourseId, CoursePricingRuntimeItem> = {
+        ...effectivePricingMap,
+        [courseId]: updatedItem,
+      };
+      onCoursePricingUpdated?.(nextMap);
+
+      // Best-effort sync to Express local override cache if running on Node/AI Studio
+      void updateAdminCoursePricing(courseId, {
+        isFree: nextIsFree,
+        fullTuitionNaira: tuitionToSend,
+      }).catch(() => {
+        // Firestore already persisted the live pricing across all deployments
+      });
+
       setPricingDraftTuition((prev) => {
         const next = { ...prev };
         delete next[courseId];
         return next;
       });
       setPricingNotice(
-        res.course.isFree
-          ? `${res.course.code} (${res.course.shortTitle}) is now FREE & Open Access.`
-          : `${res.course.code} (${res.course.shortTitle}) is set to Paid · ${formatNairaAmount(res.course.fullTuitionNaira)}.`
+        updatedItem.isFree
+          ? `${updatedItem.code} (${updatedItem.shortTitle}) is now FREE & Open Access.`
+          : `${updatedItem.code} (${updatedItem.shortTitle}) is set to Paid · ${formatNairaAmount(updatedItem.fullTuitionNaira)}.`
       );
     } catch (err) {
       setPricingError(
@@ -4019,9 +4042,10 @@ export function AdminPortalView({
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <p className="font-bold">Connect Your Paystack Secret Key</p>
               <p>
-                Open <strong>Settings → Secrets</strong> in AI Studio and add{' '}
-                <code className="font-mono font-bold">PAYSTACK_SECRET_KEY</code> with your{' '}
-                <code className="font-mono">sk_test_...</code> key from Paystack Dashboard → Settings → API Keys &amp; Webhooks. Optional webhook URL:{' '}
+                Add <code className="font-mono font-bold">PAYSTACK_SECRET_KEY</code> (
+                <code className="font-mono">sk_test_...</code>) in{' '}
+                <strong>Vercel Project Settings → Environment Variables</strong> (then{' '}
+                <strong>Redeploy</strong>) or in <strong>AI Studio Settings → Secrets</strong> (and restart the server). Optional webhook URL:{' '}
                 <code className="font-mono">/api/paystack/webhook</code>.
               </p>
             </div>
