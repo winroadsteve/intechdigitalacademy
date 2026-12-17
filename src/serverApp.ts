@@ -4,8 +4,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
-import { getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 import {
   COURSE_PRICING,
   buildDefaultCoursePricingMap,
@@ -48,7 +47,11 @@ import type {
   StudyMode,
 } from './types/academy.ts';
 
-dotenv.config();
+try {
+  dotenv.config();
+} catch {
+  // Vercel injects environment variables directly without a .env file
+}
 
 const ADMIN_EMAIL = 'e.iheanyinnamdi@gmail.com';
 const PAYSTACK_API_BASE = 'https://api.paystack.co';
@@ -98,10 +101,7 @@ interface FirestoreDocumentJson {
   >;
 }
 
-// Initialize Firebase Admin ONLY for verifyIdToken (works across all Firebase projects with zero IAM)
-if (getApps().length === 0) {
-  initializeApp({ projectId: firebaseConfig.projectId });
-}
+// Firebase Admin is initialized lazily on first authenticated token verification
 
 function cleanEnvValue(raw: string | undefined): string {
   return (raw || '').trim().replace(/^["']|["']$/g, '').trim();
@@ -391,6 +391,13 @@ async function verifyFirebaseBearerToken(req: Request): Promise<DecodedIdToken |
   const idToken = authHeader.slice(7).trim();
   if (!idToken) return null;
   try {
+    const [{ getApps, initializeApp }, { getAuth }] = await Promise.all([
+      import('firebase-admin/app'),
+      import('firebase-admin/auth'),
+    ]);
+    if (getApps().length === 0) {
+      initializeApp({ projectId: firebaseConfig.projectId });
+    }
     return await getAuth().verifyIdToken(idToken);
   } catch {
     return null;
