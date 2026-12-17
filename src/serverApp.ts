@@ -11,7 +11,7 @@ import {
   computeCheckoutAmountNaira,
   formatStudyModeLabel,
   getCoursePricing,
-} from './data/coursePricing.ts';
+} from './data/coursePricing.js';
 
 function loadFirebaseIdentifiers(): { projectId: string; firestoreDatabaseId: string } {
   try {
@@ -45,7 +45,7 @@ import type {
   PaystackMode,
   PaystackPaymentRecord,
   StudyMode,
-} from './types/academy.ts';
+} from './types/academy.js';
 
 try {
   dotenv.config();
