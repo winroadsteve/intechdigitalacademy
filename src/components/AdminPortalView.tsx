@@ -102,6 +102,7 @@ import {
   updateTestimonialCourseAdmin,
 } from '../lib/studentTracking';
 import { ReceiptPreviewModal } from './ReceiptPreviewModal';
+import { AdminGrowthAnalyticsPanel } from './AdminGrowthAnalyticsPanel';
 import type {
   AppConfig,
   CourseCatalogItem,
@@ -121,6 +122,7 @@ import type {
   TestimonialRecord,
   TestAttemptRecord,
   TrackScope,
+  TrafficLogRecord,
   UserProfile,
 } from '../types/academy';
 
@@ -338,6 +340,7 @@ export function AdminPortalView({
   const [streaksList, setStreaksList] = useState<Array<PublicStreak & { updatedAt?: unknown }>>([]);
   const [attemptsList, setAttemptsList] = useState<TestAttemptRecord[]>([]);
   const [visitsList, setVisitsList] = useState<SiteVisitRecord[]>([]);
+  const [trafficLogs, setTrafficLogs] = useState<TrafficLogRecord[]>([]);
   const [listenerErrors, setListenerErrors] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
@@ -668,8 +671,16 @@ export function AdminPortalView({
     let streaksLoaded = false;
     let attemptsLoaded = false;
     let visitsLoaded = false;
+    let trafficLogsLoaded = false;
     const checkDone = () => {
-      if (usersLoaded && activityLoaded && streaksLoaded && attemptsLoaded && visitsLoaded) {
+      if (
+        usersLoaded &&
+        activityLoaded &&
+        streaksLoaded &&
+        attemptsLoaded &&
+        visitsLoaded &&
+        trafficLogsLoaded
+      ) {
         setLoadingData(false);
       }
     };
@@ -769,6 +780,22 @@ export function AdminPortalView({
       }
     );
 
+    const unsubTrafficLogs = onSnapshot(
+      query(collection(db, 'trafficLogs'), orderBy('createdAt', 'desc'), limit(2000)),
+      (snap) => {
+        const rows: TrafficLogRecord[] = [];
+        snap.forEach((docSnap) => rows.push(docSnap.data() as TrafficLogRecord));
+        setTrafficLogs(rows);
+        trafficLogsLoaded = true;
+        checkDone();
+      },
+      (err) => {
+        trafficLogsLoaded = true;
+        checkDone();
+        recordError('trafficLogs', err);
+      }
+    );
+
     const unsubModuleVideos = subscribeModuleVideos(
       (videosMap) => {
         setModuleVideos(videosMap);
@@ -829,6 +856,7 @@ export function AdminPortalView({
       unsubStreaks();
       unsubAttempts();
       unsubVisits();
+      unsubTrafficLogs();
       unsubModuleVideos();
       unsubPromoFlyers();
       unsubStudyMeta();
@@ -1352,13 +1380,53 @@ export function AdminPortalView({
       (s) => s.lastActiveAtMs >= fourteenDaysAgoMs && s.lastActiveAtMs < sevenDaysAgoMs
     ).length;
 
-    const visits7d = studentVisits.filter(
-      (v) => toMillis(v.visitedAt) >= sevenDaysAgoMs
-    ).length;
-    const visitsPrev7d = studentVisits.filter((v) => {
+    const cleanPageViews = trafficLogs.filter(
+      (l) => l.eventType === 'page_view' && !l.path?.startsWith('/admin')
+    );
+    const todayKeyStr = toDayKey(nowMs);
+    const trafficLogDaysWithData = new Set(cleanPageViews.map((l) => l.dayKey));
+
+    const todayVisitorSet = new Set<string>();
+    const visitors7dSet = new Set<string>();
+    const visitorsPrev7dSet = new Set<string>();
+    let pageViews7d = 0;
+    let pageViewsPrev7d = 0;
+
+    for (const l of cleanPageViews) {
+      const ms = toMillis(l.createdAt);
+      const visId = l.visitorId || l.sessionId || l.logId;
+      if (l.dayKey === todayKeyStr) {
+        todayVisitorSet.add(visId);
+      }
+      if (ms >= sevenDaysAgoMs) {
+        pageViews7d += 1;
+        visitors7dSet.add(visId);
+      } else if (ms >= fourteenDaysAgoMs && ms < sevenDaysAgoMs) {
+        pageViewsPrev7d += 1;
+        visitorsPrev7dSet.add(visId);
+      }
+    }
+
+    for (const v of studentVisits) {
       const ms = toMillis(v.visitedAt);
-      return ms >= fourteenDaysAgoMs && ms < sevenDaysAgoMs;
-    }).length;
+      if (!ms) continue;
+      const dk = toDayKey(ms);
+      if (trafficLogDaysWithData.has(dk)) continue;
+      if (dk === todayKeyStr) todayVisitorSet.add(`uid_${v.uid}`);
+      if (ms >= sevenDaysAgoMs) {
+        pageViews7d += 1;
+        visitors7dSet.add(`uid_${v.uid}`);
+      } else if (ms >= fourteenDaysAgoMs && ms < sevenDaysAgoMs) {
+        pageViewsPrev7d += 1;
+        visitorsPrev7dSet.add(`uid_${v.uid}`);
+      }
+    }
+
+    const todayVisitorsCount = todayVisitorSet.size;
+    const people7dCount = visitors7dSet.size;
+    const visits7d = pageViews7d;
+    const visitsPrev7d = pageViewsPrev7d;
+    const peoplePrev7dCount = visitorsPrev7dSet.size;
 
     const tests7d = studentAttempts.filter(
       (a) => toMillis(a.submittedAt) >= sevenDaysAgoMs
@@ -1508,11 +1576,18 @@ export function AdminPortalView({
     }));
 
     const routeMap = new Map<string, number>();
-    for (const v of studentVisits) {
+    for (const l of cleanPageViews) {
+      const route = l.path || '/';
+      routeMap.set(route, (routeMap.get(route) ?? 0) + 1);
+    }
+    const legacyVisitsOutsideTrafficDays = studentVisits.filter(
+      (v) => !trafficLogDaysWithData.has(toDayKey(toMillis(v.visitedAt)))
+    );
+    for (const v of legacyVisitsOutsideTrafficDays) {
       const route = v.path || '/home';
       routeMap.set(route, (routeMap.get(route) ?? 0) + 1);
     }
-    const totalTrackedVisits = studentVisits.length;
+    const totalTrackedVisits = cleanPageViews.length + legacyVisitsOutsideTrafficDays.length;
     const routeBreakdown = Array.from(routeMap.entries())
       .map(([path, count]) => ({
         path,
@@ -1526,6 +1601,9 @@ export function AdminPortalView({
       signupsPrev7d,
       active7d,
       activePrev7d,
+      todayVisitorsCount,
+      people7dCount,
+      peoplePrev7dCount,
       visits7d,
       visitsPrev7d,
       tests7d,
@@ -1547,7 +1625,7 @@ export function AdminPortalView({
       routeBreakdown,
       totalTrackedVisits,
     };
-  }, [mergedStudents, studentVisits, studentAttempts, nowMs, sevenDaysAgoMs, fourteenDaysAgoMs]);
+  }, [mergedStudents, studentVisits, trafficLogs, studentAttempts, nowMs, sevenDaysAgoMs, fourteenDaysAgoMs]);
 
   const filteredStudents = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
@@ -2216,40 +2294,42 @@ export function AdminPortalView({
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Traffic Visits (7d)</span>
+            <span>Visitors Today / 7d</span>
             <Activity className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold font-display tabular-nums">
-            {loadingData ? '—' : analytics.visits7d.toLocaleString()}
+            {loadingData
+              ? '—'
+              : `${analytics.todayVisitorsCount.toLocaleString()} today`}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {analytics.visitDelta.label} · {analytics.totalTrackedVisits.toLocaleString()} total
+            {analytics.people7dCount.toLocaleString()} people ({analytics.visits7d.toLocaleString()} views) in 7d
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Active Learners (7d)</span>
+            <span>Active Learners &amp; Leads</span>
             <BookOpen className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold font-display tabular-nums">
             {loadingData ? '—' : analytics.active7d.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            {analytics.activeDelta.label}
+            {analytics.activeDelta.label} · {inquiriesList.length} total leads
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span>Tests Completed</span>
+            <span>Paystack Revenue &amp; Tests</span>
             <GraduationCap className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold font-display tabular-nums">
-            {loadingData ? '—' : studentAttempts.length.toLocaleString()}
+            {loadingData ? '—' : formatNairaAmount(paystackRevenueNaira)}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            Avg {analytics.avgTestScore}% · {analytics.passRate}% pass rate
+            {studentAttempts.length.toLocaleString()} tests · {analytics.avgTestScore}% avg · {analytics.passRate}% pass
           </p>
         </div>
       </section>
@@ -2311,76 +2391,24 @@ export function AdminPortalView({
             </div>
           </section>
 
-          {/* 14-Day Traffic & Sign-ups Chart */}
-          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold font-display">
-                  14-Day Student Traffic &amp; New Sign-Ups
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Daily learner visits compared against new sign-ups over the past two weeks.
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
-                  Visits
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block" />
-                  New Sign-Ups
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-14 gap-1.5 sm:gap-2 items-end h-44 pt-4 border-b border-slate-200 dark:border-slate-800 pb-2">
-              {analytics.dailyBuckets.map((day) => {
-                const visitHeight =
-                  day.visits > 0
-                    ? Math.max(10, Math.round((day.visits / analytics.maxDailyVisits) * 100))
-                    : 4;
-                const signupHeight =
-                  day.signups > 0
-                    ? Math.max(12, Math.round((day.signups / analytics.maxDailySignups) * 100))
-                    : 4;
-                return (
-                  <div
-                    key={day.key}
-                    title={`${day.label}: ${day.visits} visits, ${day.signups} sign-ups, ${day.tests} tests`}
-                    className="flex flex-col items-center justify-end h-full gap-1 group"
-                  >
-                    <div className="w-full flex items-end justify-center gap-0.5 flex-1">
-                      <div
-                        style={{ height: `${visitHeight}%` }}
-                        className={`w-1/2 max-w-[14px] rounded-t transition-all ${
-                          day.visits > 0
-                            ? 'bg-emerald-500'
-                            : 'bg-slate-200 dark:bg-slate-800'
-                        }`}
-                      />
-                      <div
-                        style={{ height: `${signupHeight}%` }}
-                        className={`w-1/2 max-w-[14px] rounded-t transition-all ${
-                          day.signups > 0
-                            ? 'bg-sky-500'
-                            : 'bg-slate-200 dark:bg-slate-800/70'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-7 sm:grid-cols-14 gap-1 text-[10px] text-slate-500 dark:text-slate-400 text-center tabular-nums">
-              {analytics.dailyBuckets.map((day, idx) => (
-                <span key={day.key} className={idx % 2 === 1 ? 'hidden sm:inline' : ''}>
-                  {day.label}
-                </span>
-              ))}
-            </div>
-          </section>
+          {/* Detailed Daily Visitors, Funnel, Day-by-Day Table & Course Matrix */}
+          <AdminGrowthAnalyticsPanel
+            mode="overview"
+            loading={loadingData}
+            nowMs={nowMs}
+            trafficLogs={trafficLogs}
+            legacyVisits={studentVisits}
+            students={mergedStudents}
+            attempts={studentAttempts}
+            inquiries={inquiriesList}
+            paystackTransactions={paystackTransactions}
+            studyMetaByUid={studyMetaByUid}
+            coursePricingMap={effectivePricingMap}
+            studentLookupByUid={studentLookupByUid}
+            onOpenStudentsTab={() => setSectionTab('students')}
+            onOpenPaystackTab={() => setSectionTab('paystack')}
+            onOpenInquiriesTab={() => setSectionTab('inquiries')}
+          />
 
           {/* Courses Currently Taken + Course 01 Module Pass Rates */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -3714,95 +3742,25 @@ export function AdminPortalView({
 
       {/* TAB 6: TRAFFIC & LIVE CONFIG */}
       {sectionTab === 'traffic' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="space-y-6">
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold font-display">
-                  Traffic by Section
-                </h2>
-                <span className="text-xs text-slate-500 tabular-nums">
-                  {analytics.totalTrackedVisits.toLocaleString()} student visits
-                </span>
-              </div>
-
-              {analytics.routeBreakdown.length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center">
-                  Route breakdown appears as signed-in learners browse the academy.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {analytics.routeBreakdown.map((route) => (
-                    <div key={route.path} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs tabular-nums">
-                        <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
-                          {route.path}
-                        </span>
-                        <span className="text-slate-500 dark:text-slate-400">
-                          {route.count} ({route.sharePct}%)
-                        </span>
-                      </div>
-                      <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div
-                          style={{ width: `${Math.max(4, route.sharePct)}%` }}
-                          className="h-full rounded-full bg-emerald-500"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold font-display flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-emerald-500" />
-                  <span>Recent Authenticated Visits</span>
-                </h2>
-                <span className="text-xs text-slate-500 tabular-nums">
-                  Latest {Math.min(40, studentVisits.length)}
-                </span>
-              </div>
-
-              {studentVisits.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">
-                  Visitor logs appear as signed-in learners navigate the academy.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-200 dark:divide-slate-800/80 max-h-80 overflow-y-auto">
-                  {studentVisits.slice(0, 40).map((v) => {
-                    const who = studentLookupByUid.get(v.uid);
-                    return (
-                      <div
-                        key={v.visitId}
-                        className="py-2.5 flex items-center justify-between gap-3 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                            {v.path}
-                          </span>
-                          <span className="text-slate-400 mx-1.5">·</span>
-                          <span className="text-slate-500 dark:text-slate-400 truncate">
-                            {who
-                              ? `${who.displayName}${who.username ? ` (@${who.username})` : ''}`
-                              : v.uid.slice(0, 10)}
-                          </span>
-                        </div>
-                        <span className="text-slate-400 tabular-nums shrink-0">
-                          {formatRelativeTime(toMillis(v.visitedAt), nowMs)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </div>
+        <div className="space-y-6">
+          <AdminGrowthAnalyticsPanel
+            mode="traffic"
+            loading={loadingData}
+            nowMs={nowMs}
+            trafficLogs={trafficLogs}
+            legacyVisits={studentVisits}
+            students={mergedStudents}
+            attempts={studentAttempts}
+            inquiries={inquiriesList}
+            paystackTransactions={paystackTransactions}
+            studyMetaByUid={studyMetaByUid}
+            coursePricingMap={effectivePricingMap}
+            studentLookupByUid={studentLookupByUid}
+          />
 
           <form
             onSubmit={handleSaveConfig}
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4 h-fit"
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B110F] p-6 space-y-4 max-w-3xl"
           >
             <h2 className="text-base font-bold font-display">
               Live Academy Configuration

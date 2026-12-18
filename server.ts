@@ -2,7 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import { createApiApp } from './src/serverApp.ts';
+import { createApiApp } from './src/serverApp.js';
 
 const PORT = 3000;
 const app = createApiApp();

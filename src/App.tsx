@@ -33,6 +33,7 @@ import { DEFAULT_PROMO_FLYERS } from './data/promoFlyers';
 import { CURATED_SPARKS } from './data/sparks';
 import { playTone } from './lib/soundFx';
 import { normalizePathname, ROUTE_META, type PageRoute } from './lib/routes';
+import { trackTrafficEvent } from './lib/trafficAnalytics';
 import type {
   AppConfig,
   CourseCatalogItem,
@@ -739,11 +740,25 @@ export default function App() {
     return () => unsub();
   }, [firebaseUser, profile]);
 
-  // Log authenticated student visits for admin traffic analytics (exclude admin clicks)
+  // Log daily public & authenticated visitor traffic for admin analytics (exclude admin clicks)
   useEffect(() => {
+    if (currentRoute === '/admin' || isAdminUser) return;
+    if (
+      firebaseUser &&
+      (firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    ) {
+      return;
+    }
+
+    void trackTrafficEvent({
+      eventType: 'page_view',
+      path: currentRoute,
+      courseId: courseInitialCourseId ?? '',
+      isAuthenticated: Boolean(firebaseUser),
+      skip: isAdminUser,
+    });
+
     if (!firebaseUser) return;
-    if (currentRoute === '/admin') return;
-    if ((firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
     const visitId = `v_${Date.now()}_${firebaseUser.uid.slice(0, 6)}`;
     setDoc(doc(db, 'siteVisits', visitId), {
       visitId,
@@ -753,7 +768,7 @@ export default function App() {
     }).catch(() => {
       // Non-fatal analytics write
     });
-  }, [firebaseUser, currentRoute]);
+  }, [firebaseUser, isAdminUser, currentRoute, courseInitialCourseId]);
 
   useEffect(() => {
     try {
@@ -1054,8 +1069,29 @@ export default function App() {
       setCurrentRoute('/courses');
       pushRouteUrl('/courses');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      void trackTrafficEvent({
+        eventType: 'course_open',
+        path: '/courses',
+        courseId: targetCourse.id,
+        isAuthenticated: Boolean(firebaseUser),
+        skip: isAdminUser,
+      });
     },
-    [pushRouteUrl]
+    [pushRouteUrl, firebaseUser, isAdminUser]
+  );
+
+  const openCourseCheckout = useCallback(
+    (courseId: CourseId) => {
+      setCheckoutCourseId(courseId);
+      void trackTrafficEvent({
+        eventType: 'checkout_open',
+        path: currentRoute,
+        courseId,
+        isAuthenticated: Boolean(firebaseUser),
+        skip: isAdminUser,
+      });
+    },
+    [currentRoute, firebaseUser, isAdminUser]
   );
 
   const handleVoteUpcoming = (upcomingId: string) => {
@@ -1130,7 +1166,7 @@ export default function App() {
             coursePricingMap={coursePricingMap}
             onNavigate={navigateToRoute}
             onOpenCourseAt={openCourseAt}
-            onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+            onOpenCheckout={openCourseCheckout}
             onToggleSparkSave={handleToggleSparkSave}
             onToggleSparkLike={handleToggleSparkLike}
             onOpenAllSparks={() => {
@@ -1161,7 +1197,7 @@ export default function App() {
                 coursePricingMap={coursePricingMap}
                 guestPaidPayments={guestPayments}
                 onOpenAuth={openAuthModal}
-                onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+                onOpenCheckout={openCourseCheckout}
                 initialCourseId={courseInitialCourseId}
                 initialModuleId={courseInitialModuleId}
                 initialSetId={courseInitialSetId}
@@ -1181,7 +1217,7 @@ export default function App() {
               coursePricingMap={coursePricingMap}
               onNavigate={navigateToRoute}
               onOpenCourseAt={openCourseAt}
-              onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+              onOpenCheckout={openCourseCheckout}
             />
           ))}
 
@@ -1198,7 +1234,7 @@ export default function App() {
           <AdmissionPage
             coursePricingMap={coursePricingMap}
             onNavigate={navigateToRoute}
-            onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+            onOpenCheckout={openCourseCheckout}
           />
         )}
 
@@ -1244,7 +1280,7 @@ export default function App() {
               initialSection={portalInitialSection}
               paystackPayments={myPaystackPayments}
               coursePricingMap={coursePricingMap}
-              onOpenCheckout={(courseId) => setCheckoutCourseId(courseId)}
+              onOpenCheckout={openCourseCheckout}
               onRefreshPaystackPayments={async () => {
                 const res = await fetchMyPaystackPayments();
                 setMyPaystackPayments(res.payments);
@@ -1354,7 +1390,19 @@ export default function App() {
           authPrefill={authPrefill}
           savedSparks={savedSparksList}
           localXp={totalXp}
-          onProfileUpdated={(saved) => setProfile(saved)}
+          onProfileUpdated={(saved) => {
+            const wasFirstProfile = !profile;
+            setProfile(saved);
+            if (wasFirstProfile) {
+              void trackTrafficEvent({
+                eventType: 'signup_complete',
+                path: currentRoute,
+                courseId: courseInitialCourseId ?? '',
+                isAuthenticated: true,
+                skip: isAdminUser,
+              });
+            }
+          }}
           onOpenAdmin={() => {
             setAuthModalOpen(false);
             setAuthPrefill(null);

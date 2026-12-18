@@ -84,6 +84,44 @@ export interface SiteVisitRecord {
   visitedAt?: unknown;
 }
 
+export type TrafficEventType =
+  | 'page_view'
+  | 'course_open'
+  | 'checkout_open'
+  | 'inquiry_submit'
+  | 'signup_complete';
+
+export type TrafficChannel =
+  | 'direct'
+  | 'whatsapp'
+  | 'google'
+  | 'instagram'
+  | 'facebook'
+  | 'youtube'
+  | 'x'
+  | 'linkedin'
+  | 'utm'
+  | 'referral';
+
+export type TrafficDevice = 'mobile' | 'tablet' | 'desktop';
+
+export interface TrafficLogRecord {
+  logId: string;
+  visitorId: string;
+  sessionId: string;
+  dayKey: string;
+  eventType: TrafficEventType;
+  path: string;
+  courseId: string;
+  channel: TrafficChannel;
+  utmSource: string;
+  utmCampaign: string;
+  device: TrafficDevice;
+  isReturning: boolean;
+  isAuthenticated: boolean;
+  createdAt?: unknown;
+}
+
 export type CourseTestSetId = 'setA' | 'setB';
 
 export interface ModuleQuizQuestion {

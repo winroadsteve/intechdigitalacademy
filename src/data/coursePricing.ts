@@ -3,7 +3,7 @@ import type {
   CoursePricingRuntimeItem,
   PaymentPlan,
   StudyMode,
-} from '../types/academy';
+} from '../types/academy.js';
 
 export interface CoursePricingItem {
   courseId: CourseId;

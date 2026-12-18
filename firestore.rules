@@ -238,6 +238,37 @@ service cloud.firestore {
         data.visitedAt == request.time;
     }
 
+    function isValidTrafficLog(data, logId) {
+      return data.keys().hasAll([
+          'logId', 'visitorId', 'sessionId', 'dayKey', 'eventType', 'path',
+          'courseId', 'channel', 'utmSource', 'utmCampaign', 'device',
+          'isReturning', 'isAuthenticated', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'logId', 'visitorId', 'sessionId', 'dayKey', 'eventType', 'path',
+          'courseId', 'channel', 'utmSource', 'utmCampaign', 'device',
+          'isReturning', 'isAuthenticated', 'createdAt'
+        ]) &&
+        isValidId(data.logId) && data.logId == logId &&
+        data.visitorId is string && data.visitorId.size() >= 4 && data.visitorId.size() <= 80 &&
+        data.visitorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.sessionId is string && data.sessionId.size() >= 4 && data.sessionId.size() <= 80 &&
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.dayKey is string && data.dayKey.size() == 10 &&
+        data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.eventType in ['page_view', 'course_open', 'checkout_open', 'inquiry_submit', 'signup_complete'] &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 120 &&
+        data.courseId is string && data.courseId.size() <= 40 &&
+        data.channel in ['direct', 'whatsapp', 'google', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'utm', 'referral'] &&
+        data.utmSource is string && data.utmSource.size() <= 60 &&
+        data.utmCampaign is string && data.utmCampaign.size() <= 80 &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        data.isReturning is bool &&
+        data.isAuthenticated is bool &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
     function isValidAdminDoc(data) {
       return data.keys().hasAll(['uid', 'email', 'grantedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'grantedAt']) &&
@@ -683,6 +714,13 @@ service cloud.firestore {
       allow get: if isAdmin() && isValidId(visitId);
       allow list: if isAdmin();
       allow create: if isSignedIn() && isValidId(visitId) && isValidSiteVisit(incoming());
+      allow update, delete: if false;
+    }
+
+    match /trafficLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidTrafficLog(incoming(), logId);
       allow update, delete: if false;
     }
 

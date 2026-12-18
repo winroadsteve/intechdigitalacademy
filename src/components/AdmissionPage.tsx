@@ -5,6 +5,7 @@ import {
   formatNairaAmount,
 } from '../data/coursePricing';
 import type { PageRoute } from '../lib/routes';
+import { trackTrafficEvent } from '../lib/trafficAnalytics';
 import type { CourseId, CoursePricingRuntimeItem } from '../types/academy';
 
 interface AdmissionPageProps {
@@ -63,6 +64,18 @@ export function AdmissionPage({
         return;
       }
       setSubmittedRef(data.referenceId || `IDA-${Date.now().toString().slice(-6)}`);
+      const matchedCourseId =
+        COURSES_CATALOG.find(
+          (c) =>
+            c.shortTitle === course ||
+            c.title === course ||
+            course.toLowerCase().includes(c.interestCategory)
+        )?.id ?? '';
+      void trackTrafficEvent({
+        eventType: 'inquiry_submit',
+        path: '/admission',
+        courseId: matchedCourseId,
+      });
       setFullName('');
       setEmail('');
       setPhone('');

@@ -94,4 +94,18 @@ export const dirtyDozenSecurityVectors = [
     operation: 'list',
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: 'TrafficLogs Non-Admin List Scrape',
+    collection: 'trafficLogs',
+    auth: { uid: 'user_1', token: { email: 'user@example.com', email_verified: true } },
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'TrafficLogs Shadow Field & Update Tamper',
+    collection: 'trafficLogs/log_1',
+    operation: 'update',
+    payload: { visitorId: 'hijacked', extraField: true },
+    expected: 'PERMISSION_DENIED',
+  },
 ];

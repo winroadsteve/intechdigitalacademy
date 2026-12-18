@@ -7,7 +7,8 @@
 4. **Master Gate**: Subcollections `users/{uid}/days/{dayNumber}` and `users/{uid}/sparksSaved/{sparkId}` require the parent `users/{uid}` document to exist.
 5. **Temporal Integrity**: `createdAt`, `updatedAt`, `completedAt`, `activeAt`, `visitedAt`, `grantedAt`, `submittedAt`, and `lastActiveAt` must match `request.time`.
 6. **Email Verification Gate**: All authenticated profile, test, and activity writes require `request.auth.token.email_verified == true`.
-7. **Admin Roster & Test Score Isolation**: `users`, `studentActivity`, `siteVisits`, and cross-student `testAttempts` list queries are strictly restricted to verified `isAdmin()` (`e.iheanyinnamdi@gmail.com`).
+7. **Admin Roster & Test Score Isolation**: `users`, `studentActivity`, `siteVisits`, `trafficLogs`, and cross-student `testAttempts` list queries are strictly restricted to verified `isAdmin()` (`e.iheanyinnamdi@gmail.com`).
+8. **Write-Once Traffic Logs**: `trafficLogs/{logId}` accepts strictly schema-validated creates with `createdAt == request.time`, zero PII, and denies all non-admin reads as well as all updates and deletes.
 
 ## 2. The "Dirty Dozen+" Attack Payloads
 1. **Shadow Field Injection on Profile**: Create `users/{uid}` with extra field `isAdmin: true`. -> `PERMISSION_DENIED` (`hasOnly` rejects).
@@ -23,3 +24,4 @@
 11. **Arbitrary Likes Jump**: Update `comments/{id}` changing `likesCount` from `0` to `999`. -> `PERMISSION_DENIED`.
 12. **Non-Admin Config Tamper**: Regular user updates `appConfig/main` `whatsappUrl`. -> `PERMISSION_DENIED`.
 13. **Score Tampering / Score > Total**: Create `testAttempts/{id}` with `score: 99`, `total: 50`, or update an existing attempt. -> `PERMISSION_DENIED`.
+14. **TrafficLogs Non-Admin Scrape or Tamper**: Non-admin lists `trafficLogs`, updates an existing log, or creates a log with shadow fields / client timestamp. -> `PERMISSION_DENIED`.

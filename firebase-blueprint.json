@@ -1042,6 +1042,87 @@
         "updatedBy",
         "updatedAt"
       ]
+    },
+    "TrafficLog": {
+      "title": "TrafficLog",
+      "description": "Write-once public and authenticated visitor session, page view, channel attribution, and conversion funnel event for admin growth analytics.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visitorId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["page_view", "course_open", "checkout_open", "inquiry_submit", "signup_complete"]
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["direct", "whatsapp", "google", "instagram", "facebook", "youtube", "x", "linkedin", "utm", "referral"]
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "isReturning": {
+          "type": "boolean"
+        },
+        "isAuthenticated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "visitorId",
+        "sessionId",
+        "dayKey",
+        "eventType",
+        "path",
+        "courseId",
+        "channel",
+        "utmSource",
+        "utmCampaign",
+        "device",
+        "isReturning",
+        "isAuthenticated",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -1092,6 +1173,10 @@
     "/siteVisits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisit" },
       "description": "Visitor analytics log for admin dashboard."
+    },
+    "/trafficLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TrafficLog" },
+      "description": "Anonymous and authenticated visitor traffic, channel, device, and conversion funnel logs readable strictly by admin."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

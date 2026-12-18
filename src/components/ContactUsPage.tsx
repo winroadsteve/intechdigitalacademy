@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { PageRoute } from '../lib/routes';
+import { trackTrafficEvent } from '../lib/trafficAnalytics';
 
 interface ContactUsPageProps {
   whatsappUrl: string;
@@ -54,6 +55,10 @@ export function ContactUsPage({ whatsappUrl, onNavigate }: ContactUsPageProps) {
         return;
       }
       setSubmittedRef(data.referenceId || `MSG-${Date.now().toString().slice(-6)}`);
+      void trackTrafficEvent({
+        eventType: 'inquiry_submit',
+        path: '/contact-us',
+      });
       setFullName('');
       setEmail('');
       setPhone('');
